@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -24,9 +23,6 @@ import (
 
 type winPlatform struct {
 	dataDir string
-	mu      sync.Mutex
-	prn     []string
-	prnOK   bool
 }
 
 func newPlatform(dataDir string) platform { return &winPlatform{dataDir: dataDir} }
@@ -49,11 +45,9 @@ func (*winPlatform) blocked() string {
 func (*winPlatform) set(u unit, to core.ServiceStart) []core.Command { return scSet(u, to) }
 func (*winPlatform) restore(u unit) []core.Command                   { return scRestore(u) }
 
-// unitsScript reads the services and, in the same run, the printers.
-// Virtual printers (PDF, XPS, OneNote…) don't count, as in StellarHub.
+// unitsScript reads the services.
 const unitsScript = `$o=@{}
 $o.svc=@(Get-CimInstance Win32_Service -ErrorAction Stop|?{$names -contains $_.Name}|%{@{name=[string]$_.Name;mode=[string]$_.StartMode;state=[string]$_.State;delayed=[bool]$_.DelayedAutoStart}})
-try{$o.prn=@(Get-CimInstance Win32_Printer -ErrorAction Stop|%{[string]$_.Name});$o.prnok=$true}catch{$o.prnok=$false}
 $o|ConvertTo-Json -Compress -Depth 4`
 
 func (p *winPlatform) units(ctx context.Context, names []string) (map[string]unit, error) {
@@ -66,8 +60,6 @@ func (p *winPlatform) units(ctx context.Context, names []string) (map[string]uni
 			Name, Mode, State string
 			Delayed           bool
 		} `json:"svc"`
-		Prn   []string `json:"prn"`
-		PrnOK bool     `json:"prnok"`
 	}
 	if err := winps.JSON(ctx, "$names=@("+strings.Join(q, ",")+");"+unitsScript, &out); err != nil {
 		return nil, fmt.Errorf("couldn't read the services from Windows: %w", err)
@@ -83,24 +75,33 @@ func (p *winPlatform) units(ctx context.Context, names []string) (map[string]uni
 		}
 		res[s.Name] = unit{Name: s.Name, Start: start, Delayed: start == core.StartAuto && s.Delayed, Running: s.State == "Running", Raw: s.Mode}
 	}
-	virt := []string{"pdf", "xps", "onenote", "fax", "anydesk", "send to", "evernote", "snagit", "cutepdf", "writer"}
-	var prn []string
-	for _, n := range out.Prn {
-		l := strings.ToLower(n)
-		if n != "" && !slices.ContainsFunc(virt, func(v string) bool { return strings.Contains(l, v) }) {
-			prn = append(prn, n)
-		}
-	}
-	p.mu.Lock()
-	p.prn, p.prnOK = prn, out.PrnOK
-	p.mu.Unlock()
 	return res, nil
 }
 
+// printers lists installed printers from where the print spooler keeps
+// them, so it works while the spooler is stopped: local printers and the
+// user's network connections. Virtual printers (PDF, XPS, OneNote…) don't
+// count, as in StellarHub.
 func (p *winPlatform) printers(context.Context) ([]string, bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.prn, p.prnOK
+	var names []string
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\Print\Printers`, registry.ENUMERATE_SUB_KEYS|registry.WOW64_64KEY)
+	if err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return nil, false
+	}
+	if err == nil {
+		local, _ := k.ReadSubKeyNames(-1)
+		k.Close()
+		names = append(names, local...)
+	}
+	if c, err := registry.OpenKey(registry.CURRENT_USER, `Printers\Connections`, registry.ENUMERATE_SUB_KEYS); err == nil {
+		conns, _ := c.ReadSubKeyNames(-1)
+		c.Close()
+		for _, n := range conns {
+			// ",,server,printer" → "\\server\printer"
+			names = append(names, `\\`+strings.ReplaceAll(strings.TrimLeft(n, ","), ",", `\`))
+		}
+	}
+	return realPrinters(names), true
 }
 
 func (p *winPlatform) repairs() []repairDef {

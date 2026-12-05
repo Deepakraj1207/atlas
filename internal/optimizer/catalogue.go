@@ -2,6 +2,7 @@ package optimizer
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/deepakraj1207/atlas/internal/core"
@@ -44,6 +45,20 @@ var linuxServices = []entry{
 	{id: "avahi", units: []string{"avahi-daemon.service", "avahi-daemon.socket"}, name: "Network discovery (Avahi)", desc: "Finds printers, speakers and shared folders on your network.", max: manual, warn: "Network printers and shared folders may no longer show up by themselves."},
 	{id: "geoclue", units: []string{"geoclue.service"}, name: "Geolocation", desc: "Gives your location to apps that ask for it.", max: disabled, warn: "Apps that use your location will no longer know it."},
 	{id: "bluetooth", units: []string{"bluetooth.service"}, name: "Bluetooth", desc: "Wireless headphones, mice, keyboards and phones.", warn: "If you use anything wireless through Bluetooth, don't touch it."},
+}
+
+// realPrinters drops virtual printers (PDF, XPS, OneNote, fax…), which
+// don't need the print spooler to be useful, as in StellarHub.
+func realPrinters(names []string) []string {
+	virt := []string{"pdf", "xps", "onenote", "fax", "anydesk", "send to", "evernote", "snagit", "cutepdf", "writer"}
+	var out []string
+	for _, n := range names {
+		l := strings.ToLower(n)
+		if n != "" && !slices.ContainsFunc(virt, func(v string) bool { return strings.Contains(l, v) }) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // ---- Windows commands ----
