@@ -153,14 +153,14 @@ func TestCheckForUpdatesFlow(t *testing.T) {
 	if !strings.Contains(strings.Join(screens.NextSteps(m.ctx()), "\n"), "2 updates are waiting") || !strings.Contains(dashboardText(m), "2 updates") {
 		t.Error("Home should recommend reviewing updates")
 	}
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	v := m.View()
 	for _, want := range []string{"Editor", "1.0", "1.1", "Pinned Tool (held)", "1 held back", "2 app updates · checked just now", "Press u to update all 2 apps.", "Manager a"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("Updates screen missing %q:\n%s", want, v)
 		}
 	}
-	m = press(t, m, "8")
+	m = open(t, m, nav.ScheduledTasks, "Log")
 	if !strings.Contains(m.View(), "Checked for updates") {
 		t.Error("the check should be in Activity History")
 	}
@@ -170,7 +170,7 @@ func TestUpdateAllPreviewsThenRunsAndRecords(t *testing.T) {
 	var out bytes.Buffer
 	e := newEnv(t, testManager{id: "a", ups: threeUpdates(), elev: core.ElevationSudo})
 	m := checkFromHome(t, scanFromHome(t, bootEnv(t, e, &out)))
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	m = press(t, m, "u")
 	if !m.PreviewOpen() {
 		t.Fatal("u must open a preview, never run directly")
@@ -222,10 +222,10 @@ func TestUpdateSelectedOnlyAndFailureIsReported(t *testing.T) {
 	e := newEnv(t, testManager{id: "a", ups: threeUpdates()})
 	e.exits["pm-a"] = 1
 	m := checkFromHome(t, bootEnv(t, e, &out))
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	m = press(t, m, "down") // Pinned Tool (sorted by name: Editor, Pinned Tool, Shell)
 	m = press(t, m, " ")
-	if len(m.Screen(nav.Updates).(*screens.Updates).Selected()) != 0 {
+	if len(leafOf(m, nav.ProgramUpdater).(*screens.Updates).Selected()) != 0 {
 		t.Error("held updates can't be selected")
 	}
 	m = press(t, m, "down")
@@ -245,7 +245,7 @@ func TestUpdateSelectedOnlyAndFailureIsReported(t *testing.T) {
 		t.Error("a failed update must stay in the list")
 	}
 	m = press(t, m, "m")
-	m = press(t, m, "8")
+	m = open(t, m, nav.ScheduledTasks, "Log")
 	if !strings.Contains(m.View(), "exit code 1") {
 		t.Error("Advanced history should show the exit code")
 	}
@@ -255,7 +255,7 @@ func TestBlockedStepsAreExplainedAndNotRun(t *testing.T) {
 	var out bytes.Buffer
 	e := newEnv(t, testManager{id: "a", ups: threeUpdates()[:1], blocked: "needs an administrator terminal"})
 	m := checkFromHome(t, bootEnv(t, e, &out))
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	m = press(t, m, "u")
 	v := m.View()
 	if !strings.Contains(v, "Not available") || !strings.Contains(v, "Not included: Editor. needs an administrator terminal") {
@@ -313,10 +313,15 @@ func TestUpToDateAndNeverCheckedStates(t *testing.T) {
 	var out bytes.Buffer
 	e := newEnv(t, testManager{id: "a"})
 	m := bootEnv(t, e, &out)
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	if !strings.Contains(m.View(), "You haven't checked for updates yet") {
 		t.Fatal("never-checked state expected")
 	}
+	m = press(t, m, "enter")
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Check for Updates") {
+		t.Fatalf("with nothing listed, Enter should offer the check:\n%s", m.View())
+	}
+	m = press(t, m, "esc")
 	m = press(t, m, "c")
 	if !m.PreviewOpen() {
 		t.Fatal("c should open the check preview")
@@ -339,7 +344,7 @@ func TestComponentsAreListedSeparatelyButIncludedInUpdateAll(t *testing.T) {
 	}
 	e := newEnv(t, testManager{id: "a", ups: ups})
 	m := checkFromHome(t, bootEnv(t, e, &out))
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	v := m.View()
 	if strings.Contains(v, "libx") || !strings.Contains(v, "1 system component update (f to show)") {
 		t.Errorf("components should be hidden but counted:\n%s", v)
@@ -361,7 +366,7 @@ func TestFailedCheckExplainsWhyOnUpdatesScreen(t *testing.T) {
 	if st := m.Status(); st.Kind != components.StatusError || !strings.Contains(st.Text, "Manager a: No package information downloaded yet") {
 		t.Errorf("status = %+v", st)
 	}
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	v := m.View()
 	for _, want := range []string{"The update check didn't work", "Manager a: No package information downloaded yet", "To fix: run 'sudo apt update'"} {
 		if !strings.Contains(v, want) {

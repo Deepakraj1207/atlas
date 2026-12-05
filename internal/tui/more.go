@@ -10,7 +10,6 @@ import (
 
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
-	"github.com/deepakraj1207/atlas/internal/tui/nav"
 	"github.com/deepakraj1207/atlas/internal/tui/screens"
 )
 
@@ -150,43 +149,47 @@ func waitBench(ch chan benchEvent) tea.Cmd {
 	return func() tea.Msg { return benchEventMsg{ev: <-ch, ch: ch} }
 }
 
+// leaf is the screen on show: the open tab when the section is a module.
+func (m Model) leaf() screens.Screen {
+	scr := m.screens[m.nav.Current()]
+	if mod, ok := scr.(*screens.Module); ok {
+		return mod.Active()
+	}
+	return scr
+}
+
 // ensureLoaded reads a tab's data the first time it comes on screen.
 func (m Model) ensureLoaded() (Model, tea.Cmd) {
 	x, d := &m.more, &m.data
-	switch m.nav.Current() {
-	case nav.System:
-		s, ok := m.screens[nav.System].(*screens.System)
-		if !ok {
-			return m, nil
-		}
+	switch s := m.leaf().(type) {
+	case *screens.System:
 		switch s.Tab() {
-		case 3:
+		case screens.SysDrivers:
 			if x.drv != nil && d.Drivers == nil && d.DriversErr == "" && !x.loading.drv {
 				x.loading.drv = true
 				return m, loadDrivers(x.drv)
 			}
-		case 4:
+		case screens.SysBench:
 			if x.bench != nil && !d.BenchLoaded && !x.loading.hist {
 				x.loading.hist = true
 				return m, loadBenchHistory(x.bench)
 			}
-		case 5:
+		case screens.SysDevices:
 			if x.devs != nil && !d.DevicesLoaded && d.DevicesErr == "" && !x.loading.dev {
 				x.loading.dev = true
 				return m, loadDevices(x.devs)
 			}
-		case 6:
+		case screens.SysSchedule:
 			if x.sched != nil && d.Schedule == nil && d.ScheduleErr == "" && !x.loading.sched {
 				x.loading.sched = true
 				return m, loadSchedule(x.sched)
 			}
 		}
-	case nav.Security:
-		s, ok := m.screens[nav.Security].(*screens.Security)
-		if !ok || x.sec == nil {
+	case *screens.Security:
+		if x.sec == nil {
 			return m, nil
 		}
-		if s.Tab() == 2 {
+		if s.Tab() == screens.SecDebloat {
 			if d.Debloat == nil && d.DebloatErr == "" && !x.loading.deb {
 				x.loading.deb = true
 				return m, loadDebloat(x.sec)

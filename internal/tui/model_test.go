@@ -187,20 +187,25 @@ func TestStartsOnHomeWithDefaults(t *testing.T) {
 func TestTabAndDigitsNavigate(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = press(t, m, "tab")
-	if m.Section() != nav.MySoftware {
-		t.Errorf("tab = %v, want My Software", m.Section())
+	if m.Section() != nav.LiveMonitor {
+		t.Errorf("tab = %v, want Live Monitor", m.Section())
 	}
 	m = press(t, m, "shift+tab")
 	m = press(t, m, "shift+tab")
-	if m.Section() != nav.Security {
-		t.Errorf("shift+tab twice from My Software = %v, want Security", m.Section())
+	if m.Section() != nav.Settings {
+		t.Errorf("shift+tab twice from Live Monitor = %v, want Settings", m.Section())
 	}
-	m = press(t, m, "7")
-	if m.Section() != nav.DiscoverApps {
-		t.Errorf("digit 7 = %v, want Discover Apps", m.Section())
+	m = press(t, m, "6")
+	if m.Section() != nav.AppHangar {
+		t.Errorf("6 = %v, want App Hangar", m.Section())
 	}
-	if !strings.Contains(m.View(), "Discover Apps") {
-		t.Error("section 7 should render Discover Apps")
+	if !strings.Contains(m.View(), "App Hangar") {
+		t.Error("6 should render App Hangar")
+	}
+	for k, want := range map[string]nav.Section{"0": nav.BenchmarkTesting, "-": nav.DeviceTester, "=": nav.ScheduledTasks, ".": nav.AITools, ",": nav.Settings} {
+		if m = press(t, m, k); m.Section() != want {
+			t.Errorf("%s = %v, want %v", k, m.Section(), want)
+		}
 	}
 }
 
@@ -284,7 +289,7 @@ func TestHelpOverlayOpensAndCloses(t *testing.T) {
 		t.Fatal("? should open help")
 	}
 	view := m.View()
-	if !strings.Contains(view, "Keyboard help") || !strings.Contains(view, "Dashboard:") {
+	if !strings.Contains(view, "Keyboard help") || !strings.Contains(view, "Home:") {
 		t.Error("help should be context sensitive and visible")
 	}
 	// Navigation keys are swallowed while help is open.
@@ -320,10 +325,10 @@ func TestQuickActionOpensPreviewAndChangesNothing(t *testing.T) {
 	}
 }
 
-// The Dashboard's last four actions open the section that does the job,
-// without a preview: opening a screen changes nothing.
+// Home's last four actions open the module that does the job, without a
+// preview: opening a screen changes nothing.
 func TestDashboardActionsOpenTheirSections(t *testing.T) {
-	for i, want := range map[int]nav.Section{3: nav.SmartAnalysis, 4: nav.Cleanup, 5: nav.DiscoverApps, 6: nav.MySoftware} {
+	for i, want := range map[int]nav.Section{2: nav.SuperOptimizer, 3: nav.PrivacySecurity, 4: nav.AppHangar, 5: nav.ProgramRemover} {
 		m, _ := newTestModel(t)
 		for j := 0; j < i; j++ {
 			m = press(t, m, "down")
@@ -337,7 +342,7 @@ func TestDashboardActionsOpenTheirSections(t *testing.T) {
 
 func TestSettingsScreenTogglesAndPersists(t *testing.T) {
 	m, path := newTestModel(t)
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	if m.Section() != nav.Settings {
 		t.Fatal("9 should open Settings")
 	}
@@ -367,7 +372,7 @@ func TestResizeChangesLayoutAndTooSmallMessage(t *testing.T) {
 	if m.Layout().Breakpoint != layout.Narrow || m.Layout().ShowSidebar {
 		t.Errorf("60 columns should be narrow without sidebar: %+v", m.Layout())
 	}
-	if !strings.Contains(m.View(), "1 Dashboard") {
+	if !strings.Contains(m.View(), "1 Home") {
 		t.Error("narrow layout should render the tab bar")
 	}
 	next, _ = m.Update(tea.WindowSizeMsg{Width: 30, Height: 8})
@@ -388,7 +393,7 @@ func TestContentScrollsOnShortTerminals(t *testing.T) {
 	m, _ := newTestModel(t)
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 14})
 	m = next.(Model)
-	m = press(t, m, "9") // Settings is root-scrolled and long
+	m = press(t, m, ",") // Settings is root-scrolled and long
 	if !strings.Contains(m.View(), "more below") {
 		t.Fatal("clipped Home content should show a 'more below' indicator")
 	}

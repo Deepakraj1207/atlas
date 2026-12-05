@@ -43,7 +43,7 @@ func (m Model) requestExplain(msg screens.RequestExplainMsg) (tea.Model, tea.Cmd
 	}
 	switch {
 	case !m.cfg.AI.Enabled:
-		return warn("AI explanations are off. Turn them on in Settings (9) if you want them. Nothing was sent.")
+		return warn("AI explanations are off. Turn them on in Settings (,) if you want them. Nothing was sent.")
 	case m.explain == nil:
 		return warn("AI explanations aren't available in this session. Nothing was sent.")
 	case m.explaining != nil:
@@ -78,7 +78,7 @@ func (m Model) explainDone(msg explainDoneMsg) (tea.Model, tea.Cmd) {
 		m.explaining()
 		m.explaining = nil
 	}
-	reload := loadData(m.inv) // Activity History has a new entry
+	reload := loadData(m.inv) // the log has a new entry
 	if msg.err != nil {
 		text := m.explain.Provider().Name + " couldn't answer"
 		var se *core.SourceError
@@ -89,7 +89,7 @@ func (m Model) explainDone(msg explainDoneMsg) (tea.Model, tea.Cmd) {
 		if errors.Is(msg.err, context.Canceled) || strings.HasPrefix(text, "Stopped") {
 			text, kind = "Stopped. Nothing more was sent", components.StatusWarning
 		}
-		return m, tea.Batch(m.setStatus(components.Status{Text: core.Sentence(text) + " See Activity History (8).", Kind: kind}), reload)
+		return m, tea.Batch(m.setStatus(components.Status{Text: core.Sentence(text) + " See Scheduled Tasks › Log (=).", Kind: kind}), reload)
 	}
 	name := m.explain.Provider().Name
 	m.answer = &answerView{subject: msg.subject, name: name, ex: msg.ex, sent: len([]rune(msg.question))}
@@ -112,7 +112,7 @@ func renderAnswer(t theme.Theme, width int, a answerView, advanced bool) string 
 		b.WriteString(t.Warning.Render(components.Wrap("The answer reached its length limit and was cut short. You can raise ai.max_output_tokens in the settings file.", w)))
 		b.WriteString("\n")
 	}
-	note := "The question and this answer are recorded in Activity History (8)."
+	note := "The question and this answer are recorded in Scheduled Tasks › Log (=)."
 	if advanced {
 		note += " Model: " + a.ex.Model + "."
 	}

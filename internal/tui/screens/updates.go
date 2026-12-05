@@ -73,7 +73,7 @@ func allPending(all []core.Update) []core.Update {
 	return out
 }
 
-func (u *Updates) listHeight(ctx Context) int { return max(ctx.Height()-5, 1) }
+func (u *Updates) listHeight(ctx Context) int { return max(ctx.Height()-5-headExtra(ctx), 1) }
 
 func (u *Updates) clamp(n, h int) {
 	u.cursor = min(max(u.cursor, 0), max(n-1, 0))
@@ -89,8 +89,8 @@ func (u *Updates) clamp(n, h int) {
 // Update handles movement, selection and actions.
 func (u *Updates) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	key, ok := msg.(tea.KeyMsg)
-	if !ok {
-		return u, nil
+	if !ok || !ctx.Data.UpdatesAvailable {
+		return u, nil // nothing to offer when updates can't be checked
 	}
 	all := ctx.Data.Updates
 	u.pruneSelection(all)
@@ -156,6 +156,9 @@ func (u *Updates) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 
 // Hints lists the Updates keys for the current state.
 func (u *Updates) Hints(ctx Context) []components.KeyHint {
+	if !ctx.Data.UpdatesAvailable {
+		return nil
+	}
 	if ctx.Data.UpdateSummary == nil || len(ctx.Data.Updates) == 0 {
 		return []components.KeyHint{{Key: "enter", Desc: "check for updates"}}
 	}
@@ -178,13 +181,13 @@ func (u *Updates) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	d := ctx.Data
-	title := components.PageHead(t, "Updates", "", w)
+	title := pageHead(ctx, "Programs", "", w)
 
 	switch {
 	case !d.UpdatesAvailable:
 		return title + "\n\n" + components.ErrorState{
 			Title:       "Updates can't be checked right now",
-			Summary:     "ATLAS couldn't open its saved data, so it can't check for or keep track of updates. Settings (9) shows where the data file lives.",
+			Summary:     "ATLAS couldn't open its saved data, so it can't check for or keep track of updates. Settings (,) shows where the data file lives.",
 			Details:     d.StoreErr,
 			ShowDetails: ctx.Advanced(),
 		}.Render(t, w)
@@ -214,7 +217,7 @@ func (u *Updates) View(ctx Context) string {
 	apps, comps := d.PendingUpdates()
 
 	var b strings.Builder
-	b.WriteString(components.PageHead(t, "Updates", u.summaryLine(ctx, apps, comps), w) + "\n")
+	b.WriteString(pageHead(ctx, "Programs", u.summaryLine(ctx, apps, comps), w) + "\n")
 	if apps+comps > 0 {
 		b.WriteString(components.Truncate(t.Accent.Render(updateAllHint(apps, comps)), w) + "\n")
 	}

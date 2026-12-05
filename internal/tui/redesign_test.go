@@ -45,20 +45,20 @@ func TestEscMovesFocusToTheSectionsAndBack(t *testing.T) {
 	}
 	m = press(t, m, "down")
 	m = press(t, m, "down")
-	if m.Section() != nav.Updates {
-		t.Errorf("down twice in the sections = %v, want Updates", m.Section())
+	if m.Section() != nav.DriverUpdater {
+		t.Errorf("down twice in the sections = %v, want Driver Updater", m.Section())
 	}
 	if f := m.Screen(nav.Home).(*screens.Home).Focus(); f != 1 {
 		t.Errorf("keys must not reach the screen while the sections have focus, focus = %d", f)
 	}
 	m = press(t, m, "up")
 	m = press(t, m, "enter")
-	if m.NavFocused() || m.Section() != nav.MySoftware {
+	if m.NavFocused() || m.Section() != nav.LiveMonitor {
 		t.Errorf("enter should open the section: focused=%v section=%v", m.NavFocused(), m.Section())
 	}
 	m = press(t, m, "esc")
 	m = press(t, m, "5")
-	if m.NavFocused() || m.Section() != nav.Dependencies {
+	if m.NavFocused() || m.Section() != nav.ProgramUpdater {
 		t.Errorf("a digit jumps and gives the screen focus: focused=%v section=%v", m.NavFocused(), m.Section())
 	}
 	m = press(t, m, "esc")
@@ -73,12 +73,12 @@ func TestNarrowTerminalsMoveThroughTabs(t *testing.T) {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 70, Height: 24})
 	m = press(t, next.(Model), "esc")
 	m = press(t, m, "right")
-	if m.Section() != nav.MySoftware {
-		t.Errorf("right in the tab bar = %v, want My Software", m.Section())
+	if m.Section() != nav.LiveMonitor {
+		t.Errorf("right in the tab bar = %v, want Live Monitor", m.Section())
 	}
 	m = press(t, m, "left")
 	if m.Section() != nav.Home {
-		t.Errorf("left in the tab bar = %v, want Dashboard", m.Section())
+		t.Errorf("left in the tab bar = %v, want Home", m.Section())
 	}
 }
 
@@ -86,10 +86,10 @@ func TestNarrowTerminalsMoveThroughTabs(t *testing.T) {
 func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	m := scanFromHome(t, bootWithSystem(t, testSystem))
 	m = press(t, m, "/")
-	if m.Section() != nav.MySoftware {
+	if m.Section() != nav.ProgramRemover {
 		t.Fatalf("/ should open My Software, got %v", m.Section())
 	}
-	sw := m.Screen(nav.MySoftware).(*screens.MySoftware)
+	sw := leafOf(m, nav.ProgramRemover).(*screens.MySoftware)
 	if !sw.CapturesInput() {
 		t.Fatal("/ should start typing a search")
 	}
@@ -106,7 +106,7 @@ func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	}
 	m = press(t, m, "enter")
 	m = press(t, m, "esc")
-	if m.NavFocused() || m.Screen(nav.MySoftware).(*screens.MySoftware).DetailOpen() {
+	if m.NavFocused() || leafOf(m, nav.ProgramRemover).(*screens.MySoftware).DetailOpen() {
 		t.Error("esc closes the details view before anything else")
 	}
 	m = press(t, m, "esc")
@@ -117,11 +117,11 @@ func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 
 func TestSearchActionOpensMySoftwareSearch(t *testing.T) {
 	m := scanFromHome(t, bootWithSystem(t, testSystem))
-	for i := 0; i < 6; i++ {
+	for i := 0; i < 5; i++ {
 		m = press(t, m, "down")
 	}
 	m = press(t, m, "enter")
-	if m.Section() != nav.MySoftware || !m.Screen(nav.MySoftware).(*screens.MySoftware).CapturesInput() {
+	if m.Section() != nav.ProgramRemover || !leafOf(m, nav.ProgramRemover).(*screens.MySoftware).CapturesInput() {
 		t.Errorf("Search software should open the search box: section %v", m.Section())
 	}
 }
@@ -221,63 +221,18 @@ func TestBigLogoWhereThereIsRoom(t *testing.T) {
 // preview first.
 func TestEnterDoesWhatAnEmptyScreenSuggests(t *testing.T) {
 	m := bootAnalysis(t, runtimeItems())
-	for _, section := range []string{"2", "4", "5"} {
-		m = press(t, m, section)
-		m = press(t, m, "enter")
-		if !m.PreviewOpen() || !strings.Contains(m.View(), "Scan My System") {
-			t.Errorf("section %s before a scan: Enter should offer the scan:\n%s", section, m.View())
-		}
-		m = press(t, m, "esc")
-	}
-
-	m = scanFromHome(t, m)
-	for _, section := range []string{"4", "5"} {
-		m = press(t, m, section)
-		if v := m.View(); !strings.Contains(v, "Press Enter to analyze") || !strings.Contains(v, "enter] analyze") {
-			t.Errorf("section %s should say Enter analyzes:\n%s", section, v)
-		}
-		m = press(t, m, "enter")
-		if !m.PreviewOpen() || !strings.Contains(m.View(), "Analyze My Software") {
-			t.Errorf("section %s: Enter should offer the analysis:\n%s", section, m.View())
-		}
-		m = press(t, m, "esc")
-	}
-
-	m = press(t, m, "3")
+	m = press(t, m, "4")
 	m = press(t, m, "enter")
-	if !m.PreviewOpen() || !strings.Contains(m.View(), "Check for Updates") {
-		t.Errorf("Updates with nothing listed: Enter should offer the check:\n%s", m.View())
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Scan My System") {
+		t.Errorf("Program Remover before a scan: Enter should offer the scan:\n%s", m.View())
 	}
 	m = press(t, m, "esc")
-	m = press(t, m, "6")
+
+	m = scanFromHome(t, m)
+	m = open(t, m, nav.SuperOptimizer, "Cleanup")
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "Look for things to tidy") {
 		t.Errorf("Cleanup with nothing listed: Enter should offer to look:\n%s", m.View())
-	}
-}
-
-// The path from the report: Dashboard → "Find unused applications" → Enter
-// starts the analysis (after its preview), and the results appear.
-func TestFindUnusedAppsThenEnterAnalyzes(t *testing.T) {
-	m := scanFromHome(t, bootAnalysis(t, runtimeItems()))
-	m = press(t, m, "1")
-	for i := 0; i < 3; i++ {
-		m = press(t, m, "down")
-	}
-	m = press(t, m, "enter")
-	if m.Section() != nav.SmartAnalysis {
-		t.Fatalf("Find unused applications should open Smart Analysis, got %v", m.Section())
-	}
-	m = press(t, m, "enter")
-	if !m.PreviewOpen() {
-		t.Fatalf("Enter should preview the analysis:\n%s", m.View())
-	}
-	m = press(t, m, "enter")
-	if m.Analyzing() || m.Data().Analysis == nil {
-		t.Fatalf("the analysis should have run")
-	}
-	if v := m.View(); !strings.Contains(v, "What ATLAS checked") {
-		t.Errorf("Smart Analysis should show its results:\n%s", v)
 	}
 }
 
@@ -309,72 +264,22 @@ func TestNextStepsPutWhatMattersFirst(t *testing.T) {
 	}
 }
 
-// As a first-time user: Enter on a finding did nothing. It now opens the
-// section where you act on it, and the hint says which.
-func TestEnterOnAFindingOpensWhereYouActOnIt(t *testing.T) {
-	m := analyzeFromHome(t, scanFromHome(t, bootAnalysis(t, runtimeItems())))
-	m = press(t, m, "4")
-	if v := m.View(); !strings.Contains(v, "no longer gets security fixes") || !strings.Contains(v, "enter] open Dependencies") {
-		t.Fatalf("the first finding is the unsupported runtime, with a hint:\n%s", v)
+// Analysis lives in Super Optimizer › Cleanup now: a analyzes (after its
+// preview) and what it suggests removing is listed there.
+func TestCleanupAnalyzesAndSuggests(t *testing.T) {
+	m := scanFromHome(t, bootAnalysis(t, runtimeItems()))
+	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	mustShow(t, m.View(), "Suggested by analysis", "press a")
+	m = press(t, m, "a")
+	if !m.PreviewOpen() {
+		t.Fatalf("a should preview the analysis:\n%s", m.View())
 	}
 	m = press(t, m, "enter")
-	if m.Section() != nav.Dependencies {
-		t.Errorf("Enter on a support finding should open Dependencies, got %v", m.Section())
+	if m.Analyzing() || m.Data().Analysis == nil {
+		t.Fatal("the analysis should have run")
 	}
-
-	m.data.Analysis = &core.AnalysisResult{Findings: []core.Finding{{Kind: "updates", Title: "2 updates are waiting"}, {Kind: "unneeded", Title: "Python 3.8 may no longer be needed"}}}
-	m = press(t, m, "4")
-	m = press(t, m, "enter")
-	if m.Section() != nav.Updates {
-		t.Errorf("Enter on waiting updates should open Updates, got %v", m.Section())
-	}
-	m = press(t, m, "4")
-	m = press(t, m, "down")
-	m = press(t, m, "enter")
-	if m.Section() != nav.Cleanup {
-		t.Errorf("Enter on something to remove should open Cleanup, got %v", m.Section())
-	}
-	m = press(t, m, "4")
-	m = press(t, m, "down") // "What ATLAS checked": nothing to open
-	if strings.Contains(m.View(), "enter] open") {
-		t.Errorf("no Enter hint on the list of checks:\n%s", m.View())
-	}
-	m = press(t, m, "enter")
-	if m.Section() != nav.SmartAnalysis {
-		t.Error("Enter on the list of checks stays put")
-	}
-}
-
-// As a Linux user: "Find unused applications" opened Smart Analysis on an
-// unrelated finding. It now selects the unused-apps finding, or says plainly
-// that none were found, or that it couldn't check and why.
-func TestFindUnusedApplicationsIsHonest(t *testing.T) {
-	m := analyzeFromHome(t, scanFromHome(t, bootAnalysis(t, runtimeItems())))
-	m = press(t, m, "1")
-	m = press(t, m, "down") // from "Analyze installed software" to "Find unused applications"
-	m = press(t, m, "enter")
-	if m.Section() != nav.SmartAnalysis || m.Status().Kind != components.StatusWarning ||
-		!strings.Contains(m.Status().Text, "ATLAS can't tell which apps are unused here: Linux doesn't keep a record of when programs are opened.") {
-		t.Errorf("couldn't check: say so and why. section %v, status %+v", m.Section(), m.Status())
-	}
-	if !strings.Contains(m.View(), "› What ATLAS checked") {
-		t.Errorf("the list of checks should be selected:\n%s", m.View())
-	}
-
-	open := func(r *core.AnalysisResult) Model {
-		m.data.Analysis = r
-		next, cmd := m.Update(screens.NavigateMsg{Section: nav.SmartAnalysis, Finding: core.FindingUnused})
-		return drain(t, next.(Model), cmd)
-	}
-	found := open(&core.AnalysisResult{Findings: []core.Finding{{Kind: "updates", Title: "2 updates are waiting"},
-		{Kind: core.FindingUnused, Title: "3 apps haven't been opened in over a year"}}})
-	if v := found.View(); !strings.Contains(v, "3 apps haven't been opened in over a year") || !strings.Contains(v, "enter] open Cleanup") {
-		t.Errorf("the unused-apps finding should be selected:\n%s", v)
-	}
-	none := open(&core.AnalysisResult{Findings: []core.Finding{{Kind: "updates", Title: "2 updates are waiting"}},
-		Checks: []core.CheckSummary{{Name: core.CheckUnusedApps, Available: true}}})
-	if st := none.Status(); st.Kind != components.StatusSuccess || st.Text != "No apps unused for over a year were found." {
-		t.Errorf("checked and found none: %+v", st)
+	if !strings.Contains(m.Status().Text, "Super Optimizer › Cleanup (8)") && !strings.Contains(m.Status().Text, "Analysis complete") {
+		t.Errorf("status %q", m.Status().Text)
 	}
 }
 
@@ -388,7 +293,7 @@ func TestUpdatesShowHowVersionsDiffer(t *testing.T) {
 	}
 	e := newEnv(t, testManager{id: "a", ups: long})
 	m := checkFromHome(t, bootEnv(t, e, &out))
-	m = press(t, m, "3")
+	m = press(t, m, "5")
 	v := m.View()
 	for _, want := range []string{"20260816ubuntu0.24.04.1", "20260816ubuntu0.24.04.2", "5:29.9.2-1~ubuntu.24.04~noble", "5:29.9.3-1~ubuntu.24.04~noble"} {
 		if !strings.Contains(v, want) {
@@ -416,7 +321,7 @@ func TestUpdatesShowHowVersionsDiffer(t *testing.T) {
 // As someone turning AI on without a key: say at once what is missing.
 func TestTurningAIOnSaysWhatIsMissing(t *testing.T) {
 	m := bootAI(t, &fakeExplain{ready: false}, "")
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	for i := 0; i < 5; i++ {
 		m = press(t, m, "down")
 	}
@@ -427,7 +332,7 @@ func TestTurningAIOnSaysWhatIsMissing(t *testing.T) {
 		t.Errorf("status = %+v", st)
 	}
 	// And asking without a key leads with what matters most.
-	m = press(t, m, "2")
+	m = press(t, m, "4")
 	m = press(t, m, "e")
 	if st := m.Status(); !strings.HasPrefix(st.Text, "Nothing was sent. No Anthropic API key found.") || strings.Contains(st.Text, "..") {
 		t.Errorf("status = %q", st.Text)
@@ -458,7 +363,7 @@ func TestNoScanOfferWhenSavedDataIsUnavailable(t *testing.T) {
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), StoreErr: "unable to open database file"})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = drain(t, next.(Model), m.Init())
-	for _, section := range []string{"2", "4", "5"} {
+	for _, section := range []string{"4", "5", "8"} {
 		m = press(t, m, section)
 		if v := m.View(); strings.Contains(v, "enter] scan") || strings.Contains(v, "enter] analyze") || strings.Contains(v, "Everything else still works") {
 			t.Errorf("section %s offers something that can't run:\n%s", section, v)
@@ -479,7 +384,7 @@ func TestShortTerminalShowsActionsNotTheTagline(t *testing.T) {
 	if strings.Contains(v, "Keep your software tidy") || !strings.Contains(v, "Welcome to ATLAS") {
 		t.Errorf("12 rows: greeting without the tagline:\n%s", v)
 	}
-	for _, want := range []string{"› Scan my system", "Check for updates", "Analyze installed software"} {
+	for _, want := range []string{"› Scan my system", "Check for updates", "Clean unnecessary files"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("12 rows should show the action %q:\n%s", want, v)
 		}
@@ -507,8 +412,7 @@ func TestUnfinishedRunIsShownAndComesFirst(t *testing.T) {
 	if steps := screens.NextSteps(m.ctx()); !strings.HasPrefix(steps[0], "ATLAS was closed while a package manager was working") {
 		t.Errorf("the unfinished run should be the first next step: %q", steps)
 	}
-	next, _ := m.Update(key("8"))
-	if v := next.(Model).View(); !strings.Contains(v, "Unfinished") || !strings.Contains(v, "Started updating ca-certificates") {
-		t.Errorf("Activity History should mark it unfinished:\n%s", v)
+	if v := open(t, m, nav.ScheduledTasks, "Log").View(); !strings.Contains(v, "Unfinished") || !strings.Contains(v, "Started updating ca-certificates") {
+		t.Errorf("the log should mark it unfinished:\n%s", v)
 	}
 }

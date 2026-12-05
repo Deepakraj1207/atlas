@@ -149,7 +149,7 @@ func (s *Service) fill(ctx context.Context, st *core.UpdateStep, p core.CatalogP
 		}
 		return core.Command{Program: "sudo", Args: append([]string{c.Program}, c.Args...)}, core.ElevationSudo
 	}
-	removal := "You can remove it later from My Software (select it and press r)."
+	removal := "You can remove it later from Program Remover (select it and press r)."
 	switch p.Manager {
 	case "winget":
 		st.Commands = []core.Command{{Program: "winget", Args: []string{"install", "--id", p.ID, "--exact", "--source", "winget"}}}
@@ -283,9 +283,9 @@ func (s *Service) RecordResults(ctx context.Context, results []core.StepResult) 
 	}
 	switch {
 	case len(done) == 1:
-		parts = append(parts, "Scan again to add it to My Software.")
+		parts = append(parts, "Scan again to add it to Program Remover.")
 	case len(done) > 1:
-		parts = append(parts, "Scan again to add them to My Software.")
+		parts = append(parts, "Scan again to add them to Program Remover.")
 	}
 	if restart {
 		parts = append(parts, "Restart your computer to finish.")

@@ -76,7 +76,7 @@ func (s *Service) tests() []test {
 	}
 }
 
-// Run runs every test, saves the result and records it in Activity History.
+// Run runs every test, saves the result and records it in the activity log.
 func (s *Service) Run(ctx context.Context, progress func(core.BenchProgress)) (core.BenchRun, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

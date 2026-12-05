@@ -108,7 +108,7 @@ func tidyResultStatus(r core.TidyReport) components.Status {
 	case r.Status == core.ScanCancelled:
 		return components.Status{Text: "Stopped looking. Nothing was changed."}
 	case r.Status == core.ScanFailed:
-		return components.Status{Text: "None of the places ATLAS checks could be read. See Activity History (8).", Kind: components.StatusError}
+		return components.Status{Text: "None of the places ATLAS checks could be read. See Scheduled Tasks › Log (=).", Kind: components.StatusError}
 	case len(r.Steps) == 0:
 		return components.Status{Text: "Nothing to tidy right now.", Kind: components.StatusSuccess}
 	}
@@ -116,7 +116,7 @@ func tidyResultStatus(r core.TidyReport) components.Status {
 	if b := r.Bytes(); b > 0 {
 		text += fmt.Sprintf(", about %s", humanBytes(b))
 	}
-	return components.Status{Text: text + ". Nothing was changed; review them in Cleanup (6).", Kind: components.StatusSuccess}
+	return components.Status{Text: text + ". Nothing was changed; review them in Super Optimizer › Cleanup (8).", Kind: components.StatusSuccess}
 }
 
 func cleanupResultStatus(results []core.StepResult, out core.RecordOutcome, recordErr error) components.Status {
@@ -131,23 +131,23 @@ func cleanupResultStatus(results []core.StepResult, out core.RecordOutcome, reco
 	var st components.Status
 	switch {
 	case count[core.StepDone] > 0 && count[core.StepFailed]+count[core.StepStopped] == 0:
-		st = components.Status{Text: "Cleanup finished. My Software is up to date.", Kind: components.StatusSuccess}
+		st = components.Status{Text: "Cleanup finished. Program Remover is up to date.", Kind: components.StatusSuccess}
 		if freed > 0 {
-			st.Text = "Cleanup finished, freeing about " + humanBytes(freed) + ". My Software is up to date."
+			st.Text = "Cleanup finished, freeing about " + humanBytes(freed) + ". Program Remover is up to date."
 		}
 	case count[core.StepDone] > 0:
-		st = components.Status{Text: "Cleanup partly finished. Details are in Activity History (8).", Kind: components.StatusWarning}
+		st = components.Status{Text: "Cleanup partly finished. Details are in Scheduled Tasks › Log (=).", Kind: components.StatusWarning}
 	case count[core.StepStopped] > 0:
 		st = components.Status{Text: "Cleanup stopped. Anything that didn't start was left as it was."}
 	case count[core.StepFailed] > 0:
-		st = components.Status{Text: "Cleanup didn't work. The package manager's message is in Activity History (8).", Kind: components.StatusError}
+		st = components.Status{Text: "Cleanup didn't work. The package manager's message is in Scheduled Tasks › Log (=).", Kind: components.StatusError}
 	default:
 		st = components.Status{Text: "Nothing was removed.", Kind: components.StatusWarning}
 	}
 	if n := len(out.Verifications); n > 0 {
 		if missed := n - out.Count(core.VerifyConfirmed); missed > 0 {
 			st = components.Status{Kind: components.StatusWarning, Text: fmt.Sprintf(
-				"Removal ran, but %s couldn't be confirmed (still installed, or ATLAS couldn't check), so the record is kept. See Activity History (8).",
+				"Removal ran, but %s couldn't be confirmed (still installed, or ATLAS couldn't check), so the record is kept. See Scheduled Tasks › Log (=).",
 				components.Plural(missed, "item"))}
 		} else if st.Kind == components.StatusSuccess {
 			st.Text = strings.Replace(st.Text, "Cleanup finished", "Cleanup finished and checked", 1)

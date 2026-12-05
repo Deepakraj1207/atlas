@@ -9,11 +9,12 @@ expect Is it safe?
 snap scan preview
 keys enter
 until 180 Scan complete || Scan finished with gaps
-expect See My Software (2) || See Activity History (8)
-keys 2
-until 10 My Software
+expect See Program Remover (4) || See Scheduled Tasks › Log (=)
+keys 4
+until 10 Program Remover
+expect [Programs]
 expect apps ·
-snap my software
+snap programs
 keys /
 type git
 keys enter
@@ -34,38 +35,33 @@ until 10 Check for Updates
 keys enter
 wait 1500
 gone 240 An update check is running
-keys 3
-until 10 Updates
+keys 5
+until 10 Program Updater
 snap updates
-keys 1
-keys right
-wait 300
-keys enter
+keys 8
+until 10 [Cleanup]
+keys a
 until 10 Analyze My Software
 keys enter
 until 180 Analysis complete
-keys 4
-until 10 What ATLAS checked
-snap smart analysis
-keys 5
-until 10 Runtimes are shared building blocks other software needs
-snap dependencies
-keys 6
-wait 600
+snap cleanup analyzed
 keys c
 until 10 Look for things to tidy
 keys enter
 wait 8000
 absent 1 things
 snap cleanup
-keys 7
-until 10 Discover Apps
-snap discover
-keys 8
-until 10 Activity History
+keys 6
+until 10 App Hangar
+expect [Catalog]
+snap catalog
+keys =
+until 10 [Routines]
+keys right
+until 10 [Log]
 expect Scanned your system || Scan finished with gaps
 expect Checked for updates || Update check finished with gaps
 expect Analyzed your software
 expect Looked for things to tidy
-snap activity
+snap log
 keys q

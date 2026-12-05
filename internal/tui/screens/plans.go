@@ -19,9 +19,9 @@ type QuickAction struct {
 	// Navigate opens Section instead of previewing a plan.
 	Navigate bool
 	Section  nav.Section
-	// Finding is the kind of Smart Analysis finding to show there.
-	Finding string
-	// Search opens My Software with the search box active.
+	// Tab is the module's tab to open there, if not the first.
+	Tab string
+	// Search opens Program Remover with the search box active.
 	Search bool
 }
 
@@ -29,7 +29,7 @@ type QuickAction struct {
 func ScanPlan(ctx Context) core.ActionPlan {
 	p := core.ActionPlan{
 		Title:       "Scan My System",
-		WhatHappens: "ATLAS will read this computer's list of installed programs and the package managers it supports, then save a list you can search in My Software.",
+		WhatHappens: "ATLAS will read this computer's list of installed programs and the package managers it supports, then save a list you can search in Program Remover.",
 		Why:         "You can't keep software tidy or up to date without knowing what is there.",
 		Safety:      "Safe. A scan only reads information. It never installs, removes or changes software, and it doesn't ask for administrator rights.",
 		Reversible:  "There is nothing to undo on your computer. ATLAS keeps the list in its own database; you can clear it from Settings at any time.",
@@ -55,7 +55,7 @@ func ScanPlan(ctx Context) core.ActionPlan {
 	return p
 }
 
-// AnalyzePlan describes "Analyze My Software".
+// AnalyzePlan describes "Analyze Program Remover".
 func AnalyzePlan(ctx Context) core.ActionPlan {
 	happens := "ATLAS will review your saved software list for things worth knowing: runtimes whose support has ended or ends soon, apps installed twice or in several versions, and updates waiting. It also maps which runtimes other software needs, using your package managers' own records."
 	reads := false
@@ -68,7 +68,7 @@ func AnalyzePlan(ctx Context) core.ActionPlan {
 		happens += " It also reads Windows' own record of when you last opened programs, to spot apps you haven't used in over a year."
 	}
 	p := core.ActionPlan{
-		Title:       "Analyze My Software",
+		Title:       "Analyze Program Remover",
 		WhatHappens: happens,
 		Why:         "It helps you decide what to keep, update or replace, without reading technical documentation.",
 		Safety:      "Safe. Analysis only reads information and never changes anything. Nothing leaves this computer.",
@@ -175,7 +175,7 @@ func ApplyPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Activity History.",
+		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
 		Why:         "Updates fix bugs and security problems.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),
@@ -217,8 +217,8 @@ func ClearPlan(ctx Context) core.ActionPlan {
 		Title:       "Clear saved software list",
 		WhatHappens: "ATLAS will delete the list of software it saved from your last scan.",
 		Why:         "Useful if you want to start fresh, or don't want ATLAS to keep this list.",
-		WhatChanges: []string{what, "Smart Analysis results based on the list are removed too"},
-		Safety:      "Safe. No software on your computer is installed, removed or changed. Activity History and update checks are kept.",
+		WhatChanges: []string{what, "Analysis results based on the list are removed too"},
+		Safety:      "Safe. No software on your computer is installed, removed or changed. The log and update checks are kept.",
 		Reversible:  "Not directly, but running a new scan rebuilds the list.",
 		Technical:   []string{"Deletes all rows from the software, scans and scan_sources tables in " + ctx.DBPath},
 		Available:   true,
@@ -234,16 +234,15 @@ func ClearPlan(ctx Context) core.ActionPlan {
 	return p
 }
 
-// quickActions are the Dashboard's actions. The first three preview a
-// read-only task; the rest open the section that does the job.
+// quickActions are Home's actions. The first two preview a read-only
+// task; the rest open the module that does the job.
 func quickActions(ctx Context) []QuickAction {
 	return []QuickAction{
 		{Label: "Scan my system", Desc: "Find what's installed. Only reads", Plan: ScanPlan(ctx), Confirm: StartScanMsg{}},
 		{Label: "Check for updates", Desc: "Newer versions of what you have", Plan: CheckPlan(ctx), Confirm: StartCheckMsg{}},
-		{Label: "Analyze installed software", Desc: "Support, duplicates and dependencies", Plan: AnalyzePlan(ctx), Confirm: StartAnalysisMsg{}},
-		{Label: "Find unused applications", Desc: "Not opened in a year · Smart Analysis", Navigate: true, Section: nav.SmartAnalysis, Finding: core.FindingUnused},
-		{Label: "Clean unnecessary files", Desc: "Caches, old versions and leftovers", Navigate: true, Section: nav.Cleanup},
-		{Label: "Discover useful applications", Desc: "Free tools that fit what you use", Navigate: true, Section: nav.DiscoverApps},
+		{Label: "Clean unnecessary files", Desc: "Caches, old versions and leftovers", Navigate: true, Section: nav.SuperOptimizer, Tab: "Cleanup"},
+		{Label: "Check privacy and security", Desc: "Protection, tracking, what's open", Navigate: true, Section: nav.PrivacySecurity},
+		{Label: "Find apps to install", Desc: "Free tools that fit what you use", Navigate: true, Section: nav.AppHangar},
 		{Label: "Search software", Desc: "Find anything installed · /", Search: true},
 	}
 }
@@ -361,7 +360,7 @@ func CleanupPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Activity History.",
+		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
 		Why:         "Software and files you don't use take space and still need updates.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),
@@ -460,8 +459,8 @@ func InstallPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 	safety = append(safety, "Press Ctrl+C to stop; nothing further starts after that.")
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to the package manager, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Activity History.",
-		Why:         "You picked these in Discover Apps.",
+		WhatHappens: "ATLAS will hand this terminal to the package manager, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
+		Why:         "You picked these in App Hangar.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),
 		Reversible:  strings.Join(notes, " "),

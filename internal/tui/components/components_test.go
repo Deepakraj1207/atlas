@@ -13,14 +13,14 @@ import (
 )
 
 func TestChooseTabModeDegradesWithWidth(t *testing.T) {
-	if got := ChooseTabMode(200, nav.Home, false); got != TabFull {
-		t.Errorf("200 cols: %v, want full", got)
+	if got := ChooseTabMode(240, nav.Home, false); got != TabFull {
+		t.Errorf("240 cols: %v, want full", got)
 	}
-	if got := ChooseTabMode(200, nav.Home, true); got != TabShort {
+	if got := ChooseTabMode(240, nav.Home, true); got != TabShort {
 		t.Errorf("preferShort should pick short when it fits, got %v", got)
 	}
 	if got := ChooseTabMode(80, nav.Home, false); got == TabFull {
-		t.Error("80 cols cannot fit full names for nine sections")
+		t.Error("80 cols cannot fit full names for fourteen sections")
 	}
 	if got := ChooseTabMode(40, nav.Home, true); got != TabCompact {
 		t.Errorf("40 cols: %v, want compact", got)
@@ -183,8 +183,8 @@ func TestTwoRowTabsNameEverySection(t *testing.T) {
 		t.Fatalf("layout thresholds are out of step with the section names: one row needs %d (layout says %d), two rows need %d (layout says %d)",
 			one, layout.ShortTabsWidth, two, layout.TwoRowTabsWidth)
 	}
-	for _, w := range []int{layout.TwoRowTabsWidth, 72, 80, 104} {
-		bar := NavTabs(th, nav.Updates, w, 2, w < 80, false)
+	for _, w := range []int{layout.TwoRowTabsWidth, 90, 104} {
+		bar := NavTabs(th, nav.ProgramUpdater, w, 2, w < 80, false)
 		lines := strings.Split(bar, "\n")
 		if len(lines) != 3 {
 			t.Fatalf("width %d: want two rows of tabs and a rule, got %d lines", w, len(lines))

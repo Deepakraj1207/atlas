@@ -4,9 +4,9 @@
 until 20 Press ? for help
 keys m
 until 5 Advanced mode
-# 2.13 Discover → jq → install preview
-keys 7
-until 10 Discover Apps
+# 2.13 App Hangar → jq → install preview
+keys 6
+until 10 App Hangar
 seek down 60 › [ ] jq ·
 keys enter
 until 10 What will happen
@@ -23,7 +23,7 @@ until 20 Installed 1 || install didn't finish
 expect Installed 1
 snap installed
 # rescan, then find jq in My Software
-keys 2
+keys 4
 keys s
 until 10 What will happen
 keys enter
@@ -50,7 +50,7 @@ keys enter
 until 30 Cleanup finished || Cleanup didn't work || Cleanup partly finished
 expect Cleanup finished
 # rescan and check jq is gone
-keys 2
+keys 4
 keys esc
 keys s
 until 10 What will happen
@@ -62,9 +62,10 @@ keys enter
 wait 800
 expect No apps match
 snap jq gone
-# 2.19 Activity History shows both, with commands and exit codes
-keys 8
-until 10 Activity History
-snap activity
+# 2.19 the log shows both, with commands and exit codes
+keys =
+keys right
+until 10 [Log]
+snap log
 keys m
 keys q

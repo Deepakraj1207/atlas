@@ -87,10 +87,10 @@ func analysisResultStatus(r core.AnalysisResult, err error) components.Status {
 		st.Kind = components.StatusWarning
 	}
 	if att+info > 0 {
-		st.Text += " See Smart Analysis (4)."
+		st.Text += " Suggestions to remove are in Super Optimizer › Cleanup (8)."
 	}
 	if r.Status == core.ScanPartial {
-		st.Text += " Some data couldn't be read; details are in Smart Analysis."
+		st.Text += " Some data couldn't be read."
 	}
 	return st
 }

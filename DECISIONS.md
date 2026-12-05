@@ -664,3 +664,77 @@ Short, dated records of choices that shape the code.
   Windows CI runs the real checks, a settings round trip and a Task Scheduler round trip
   (CI machines only), plus a read-only ConPTY walk through every new tab.
 
+
+## D90. StellarHub's structure, under the GPL
+
+- **Context:** The user asked for ATLAS to be StellarHub exactly ("remove our features or
+  modify, I want exact StellarHub"). They chose to:
+  - switch ATLAS to the GNU GPL v3.0, so StellarHub's code and text may be adapted, with
+    credit;
+  - keep the ATLAS name;
+  - remove the Smart Analysis, Dependencies and Activity History screens. ATLAS still
+    records everything; only the screens go.
+- **Decision:**
+  - **Licence:** GPL-3.0-only, like StellarHub, whose licence has no "or later". The
+    README credits StellarHub by Esteban Arosemena. The `.rpm` says `GPL-3.0-only`.
+  - **Modules:** the sections are StellarHub's modules, in its order, with its names and
+    descriptions:
+    - `1` Home
+    - `2` Live Monitor
+    - `3` Driver Updater
+    - `4` Program Remover
+    - `5` Program Updater
+    - `6` App Hangar
+    - `7` Storage Checker
+    - `8` Super Optimizer
+    - `9` Privacy & Security
+    - `0` Benchmark Testing
+    - `-` Device Tester
+    - `=` Scheduled Tasks
+
+    ATLAS keeps two extra sections:
+    - `.` AI Tools
+    - `,` Settings
+  - **Tabs:** each module draws its title and a row of StellarHub's tab names, and
+    `←`/`→` move between them (`screens.Module`). A module shows only the tabs ATLAS can
+    already fill, in StellarHub's order. A test checks every tab name and its order
+    against StellarHub's list. The tabs today:
+    - Live Monitor: Overview
+    - Driver Updater: All drivers
+    - Program Remover: Programs, History
+    - Program Updater: Programs
+    - App Hangar: Catalog, History
+    - Storage Checker: Folders
+    - Super Optimizer: Cleanup, Startup, Debloat
+    - Privacy & Security: App permissions, Protection, Network, Tracking. The security
+      checks were split into these four.
+    - Benchmark Testing: Overview
+    - Device Tester: Keyboard, Screen, Speakers, Camera, Mouse
+    - Scheduled Tasks: Routines, Log
+  - **History:** the recorded activity is shown where StellarHub shows history:
+    - Program Remover › History (removals);
+    - App Hangar › History (installs);
+    - Scheduled Tasks › Log (everything).
+
+    Messages that pointed at Activity History now point at the Log.
+  - **Analysis:** analysis is started with `a` in Super Optimizer › Cleanup, where its
+    suggestions appear. Home counts what it suggests removing.
+  - **Keys:**
+    - App Hangar's categories moved from `←`/`→` to `f`/`F`, and Program Remover's
+      details open with Enter only, so the arrows switch tabs everywhere.
+    - A device test or the schedule chooser still takes every key, the arrows included.
+  - **Unavailable screens:** Program Updater and Super Optimizer › Cleanup offer nothing
+    when their service is unavailable. Before, Enter opened a preview that couldn't run.
+  - **Layout:**
+    - The sidebar is 26 wide, so "Privacy & Security" fits.
+    - Two rows of short names split 7/7 and need 80 columns. One row needs 153.
+- **Next:** the missing tabs, adapted from StellarHub's engine, one module at a time:
+  - Privacy & Security Overview, the 20 tracking settings and Auto-starts;
+  - Super Optimizer's Overview, Services, Repair and Performance;
+  - Program Remover's Batch and Quarantine;
+  - Program Updater's other sources;
+  - Storage Checker's Map, File types and Duplicates;
+  - Live Monitor's per-component tabs;
+  - Benchmark Testing's per-component tabs;
+  - Device Tester's Microphone and Controller;
+  - Scheduled Tasks' Calendar and Notifications.

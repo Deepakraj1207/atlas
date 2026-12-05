@@ -78,7 +78,7 @@ func matches(it core.SoftwareItem, terms []string) bool {
 
 func (s *MySoftware) listHeight(ctx Context) int {
 	// title + summary + blank + (search) + header
-	used := 4
+	used := 4 + headExtra(ctx)
 	if s.searching || s.search.Value() != "" {
 		used++
 	}
@@ -123,7 +123,7 @@ func (s *MySoftware) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	visible := s.Visible(ctx.Data.Items)
 	if s.detail {
 		switch key.String() {
-		case "esc", "enter", "backspace", "q", "left", "h":
+		case "esc", "enter", "backspace", "q":
 			s.detail = false
 		case "r":
 			if s.cursor < len(visible) {
@@ -152,7 +152,7 @@ func (s *MySoftware) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		s.cursor = 0
 	case "end", "G":
 		s.cursor = len(visible) - 1
-	case "enter", "right", "l":
+	case "enter":
 		if len(visible) > 0 {
 			s.detail = true
 		} else if ctx.Data.Available && ctx.Data.Summary == nil && key.String() == "enter" {
@@ -191,7 +191,7 @@ func (s *MySoftware) HandlesBack(ctx Context) bool {
 	return s.detail || s.search.Value() != ""
 }
 
-// Hints lists My Software keys for the current state.
+// Hints lists Program Remover keys for the current state.
 func (s *MySoftware) Hints(ctx Context) []components.KeyHint {
 	switch {
 	case s.searching:
@@ -221,7 +221,7 @@ func (s *MySoftware) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	d := ctx.Data
-	title := components.PageHead(t, "My Software", "", w)
+	title := pageHead(ctx, "Programs", "", w)
 
 	switch {
 	case !d.Available:
@@ -230,7 +230,7 @@ func (s *MySoftware) View(ctx Context) string {
 			Summary:     "ATLAS couldn't open its saved data, so it can't show or save a software list right now. Scanning, updates and analysis need it too.",
 			Details:     d.StoreErr,
 			ShowDetails: ctx.Advanced(),
-			Hint:        "Settings (9) shows where the data file lives.",
+			Hint:        "Settings (,) shows where the data file lives.",
 		}.Render(t, w)
 	case !d.Loaded:
 		return title + "\n\n" + t.Muted.Render("Loading your saved software list…")
@@ -265,7 +265,7 @@ func (s *MySoftware) View(ctx Context) string {
 	}
 
 	var b strings.Builder
-	b.WriteString(components.PageHead(t, "My Software", s.summaryLine(ctx, len(visible)), w) + "\n")
+	b.WriteString(pageHead(ctx, "Programs", s.summaryLine(ctx, len(visible)), w) + "\n")
 	if s.searching || s.search.Value() != "" {
 		s.search.Width = max(w-10, 10)
 		label := t.Muted.Render("Search: ")
@@ -494,7 +494,7 @@ func (s *MySoftware) detailView(ctx Context, it core.SoftwareItem) string {
 	if it.Kind == core.KindComponent {
 		b.WriteString(t.Muted.Render(components.Wrap("System components support other software. Removing them can break things, so ATLAS will warn you before any change in later phases.", w)) + "\n")
 	}
-	b.WriteString(t.Subtle.Render(components.Wrap("Press r to remove it (ATLAS checks what depends on it first and shows a preview), or Esc to go back. Updates are in Updates (3).", w)))
+	b.WriteString(t.Subtle.Render(components.Wrap("Press r to remove it (ATLAS checks what depends on it first and shows a preview), or Esc to go back. Updates are in Program Updater (5).", w)))
 	return lipgloss.NewStyle().MaxWidth(w).Render(b.String())
 }
 

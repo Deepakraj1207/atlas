@@ -6,25 +6,29 @@ package nav
 // Section identifies one top-level area of the application.
 type Section int
 
-// Sections in display order. The order is the navigation order and the
-// number shortcut (Home, shown as "Dashboard", = 1 ... Settings = 9, then
-// AI Tools = 0, then System = -, then Security = =).
+// Sections in display order. The first twelve are StellarHub's modules, in
+// StellarHub's order; their shortcuts are 1 … 9, then 0, - and =. AI Tools
+// (".") and Settings (",") follow.
 const (
 	Home Section = iota
-	MySoftware
-	Updates
-	SmartAnalysis
-	Dependencies
-	Cleanup
-	DiscoverApps
-	ActivityHistory
-	Settings
-	// AITools is the tenth section; its shortcut is 0.
+	LiveMonitor
+	DriverUpdater
+	ProgramRemover
+	ProgramUpdater
+	AppHangar
+	StorageChecker
+	SuperOptimizer
+	PrivacySecurity
+	// BenchmarkTesting is the tenth module; its shortcut is 0.
+	BenchmarkTesting
+	// DeviceTester is the eleventh; its shortcut is "-", the key after 0.
+	DeviceTester
+	// ScheduledTasks is the twelfth; its shortcut is "=", the key after "-".
+	ScheduledTasks
+	// AITools is ATLAS's own; its shortcut is ".".
 	AITools
-	// System is the eleventh; its shortcut is "-", the key after 0.
-	System
-	// Security is the twelfth; its shortcut is "=", the key after "-".
-	Security
+	// Settings' shortcut is "," (StellarHub opens Settings with Ctrl+,).
+	Settings
 	sectionCount
 )
 
@@ -52,66 +56,77 @@ type Info struct {
 	Availability
 }
 
+// The module names and summaries are StellarHub's (GPL-3.0).
 var infos = [sectionCount]Info{
 	Home: {
-		Title:   "Dashboard",
-		Short:   "Dashboard",
-		Summary: "Your starting point: what to do next, your system at a glance, and what needs attention.",
+		Title:   "Home",
+		Short:   "Home",
+		Summary: "Your PC at a glance: live figures, its health and what needs attention.",
 	},
-	MySoftware: {
-		Title:   "My Software",
-		Short:   "Software",
-		Summary: "Everything installed on this computer, in one searchable list.",
+	LiveMonitor: {
+		Title:   "Live Monitor",
+		Short:   "Monitor",
+		Summary: "Your PC in real time: usage, temperatures, network, battery and health.",
 	},
-	Updates: {
-		Title:   "Updates",
-		Short:   "Updates",
-		Summary: "See which applications have newer versions and update them safely.",
+	DriverUpdater: {
+		Title:   "Driver Updater",
+		Short:   "Drivers",
+		Summary: "Your drivers, new versions from Windows Update and backups.",
 	},
-	SmartAnalysis: {
-		Title:   "Smart Analysis",
-		Short:   "Analysis",
-		Summary: "Plain-language insight into what you have and what you might not need.",
+	ProgramRemover: {
+		Title:   "Program Remover",
+		Short:   "Remover",
+		Summary: "Uninstall programs and clear everything they leave behind, with a quarantine to undo.",
 	},
-	Dependencies: {
-		Title:   "Dependencies",
-		Short:   "Depends",
-		Summary: "Understand which tools rely on which runtimes and libraries.",
+	ProgramUpdater: {
+		Title:   "Program Updater",
+		Short:   "Updater",
+		Summary: "Programs, Windows, Store and components up to date, in a single queue.",
 	},
-	Cleanup: {
-		Title:   "Cleanup",
-		Short:   "Cleanup",
-		Summary: "Reclaim space from leftovers, caches and unused software.",
+	AppHangar: {
+		Title:   "App Hangar",
+		Short:   "Hangar",
+		Summary: "Pick the apps you want and install them all at once.",
 	},
-	DiscoverApps: {
-		Title:   "Discover Apps",
-		Short:   "Discover",
-		Summary: "Find useful tools based on what you already use.",
+	StorageChecker: {
+		Title:   "Storage Checker",
+		Short:   "Storage",
+		Summary: "What every folder on your drives takes up, on a map you can explore.",
 	},
-	ActivityHistory: {
-		Title:   "Activity History",
-		Short:   "History",
-		Summary: "A record of everything ATLAS has done, so nothing happens silently.",
+	SuperOptimizer: {
+		Title:   "Super Optimizer",
+		Short:   "Optimizer",
+		Summary: "Clean, repair and speed up Windows. Always with a restore point and undo.",
 	},
-	Settings: {
-		Title:   "Settings",
-		Short:   "Settings",
-		Summary: "Choose Simple or Advanced mode, the theme, and other preferences.",
+	PrivacySecurity: {
+		Title:   "Privacy & Security",
+		Short:   "Privacy",
+		Summary: "What can see you, what is open and how well Windows protects you.",
+	},
+	BenchmarkTesting: {
+		Title:   "Benchmark Testing",
+		Short:   "Benchmark",
+		Summary: "Measure every component, stress-test it and get a score for your PC.",
+	},
+	DeviceTester: {
+		Title:   "Device Tester",
+		Short:   "Tester",
+		Summary: "Test your keyboard, screen, speakers, microphone, camera, mouse and game controller.",
+	},
+	ScheduledTasks: {
+		Title:   "Scheduled Tasks",
+		Short:   "Tasks",
+		Summary: "Automatic maintenance: you set the rules, ATLAS follows them.",
 	},
 	AITools: {
 		Title:   "AI Tools",
 		Short:   "AI Tools",
 		Summary: "The MCP servers, plugins and skills set up in your AI apps.",
 	},
-	System: {
-		Title:   "System",
-		Short:   "System",
-		Summary: "Live load, disks, startup programs, drivers, benchmarks, device tests and scheduled jobs.",
-	},
-	Security: {
-		Title:   "Security",
-		Short:   "Security",
-		Summary: "How well this computer is protected, privacy settings, and preinstalled apps you can remove.",
+	Settings: {
+		Title:   "Settings",
+		Short:   "Settings",
+		Summary: "Theme, mode, previews and almost everything else.",
 	},
 }
 
@@ -144,12 +159,16 @@ func (s Section) Shortcut() string {
 		return ""
 	}
 	switch s {
-	case AITools:
+	case BenchmarkTesting:
 		return "0"
-	case System:
+	case DeviceTester:
 		return "-"
-	case Security:
+	case ScheduledTasks:
 		return "="
+	case AITools:
+		return "."
+	case Settings:
+		return ","
 	}
 	return string(rune('1' + int(s)))
 }
@@ -187,15 +206,20 @@ func (s *State) Go(to Section) bool {
 	return true
 }
 
-// GoShortcut jumps to the section bound to a key ("1".."9", "0", "-", "=").
+// GoShortcut jumps to the section bound to a key ("1".."9", "0", "-", "=",
+// "." or ",").
 func (s *State) GoShortcut(key string) bool {
 	switch key {
 	case "0":
-		return s.Go(AITools)
+		return s.Go(BenchmarkTesting)
 	case "-":
-		return s.Go(System)
+		return s.Go(DeviceTester)
 	case "=":
-		return s.Go(Security)
+		return s.Go(ScheduledTasks)
+	case ".":
+		return s.Go(AITools)
+	case ",":
+		return s.Go(Settings)
 	}
 	if len(key) != 1 || key[0] < '1' || key[0] > '9' {
 		return false

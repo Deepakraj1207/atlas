@@ -96,7 +96,7 @@ func aiValue(ctx Context) string {
 }
 
 func aiHelp(ctx Context) string {
-	help := "Off unless you turn it on. When on, press e on a Smart Analysis finding or an app in My Software to ask an AI to explain it. " +
+	help := "Off unless you turn it on. When on, press e on an app in Program Remover to ask an AI to explain it. " +
 		"You always see exactly what will be sent first, and nothing else from your computer is sent. Answers are advice only; ATLAS never runs what they suggest. "
 	if ctx.AI.Provider.Local {
 		return help + "It uses Ollama on this computer: free, and nothing goes over the internet (ai.provider: ollama)."
@@ -228,7 +228,7 @@ func (s *Settings) fileStatus(ctx Context) string {
 		b.WriteString("\n")
 		b.WriteString(components.ErrorState{
 			Title:       "Saved data is unavailable",
-			Summary:     "ATLAS couldn't open its database, so scanning and Activity History are turned off this session. Your settings still work.",
+			Summary:     "ATLAS couldn't open its database, so scanning and the log are turned off this session. Your settings still work.",
 			Details:     ctx.Data.StoreErr,
 			ShowDetails: ctx.Advanced(),
 			Hint:        "Check that the data folder is writable, then restart ATLAS.",

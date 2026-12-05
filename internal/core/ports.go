@@ -518,7 +518,7 @@ type CheckSummary struct {
 	Available bool
 }
 
-// AnalysisResult is the outcome of Analyze My Software.
+// AnalysisResult is the outcome of Analyze Program Remover.
 type AnalysisResult struct {
 	StartedAt  time.Time
 	FinishedAt time.Time
@@ -814,7 +814,7 @@ type ActivityRecorder interface {
 	AddActivity(ctx context.Context, a Activity) (int64, error)
 }
 
-// ExplainService asks the AI and records every question in Activity History.
+// ExplainService asks the AI and records every question in the activity log.
 type ExplainService interface {
 	// Model, Instructions and Provider are shown in the preview.
 	Model() string

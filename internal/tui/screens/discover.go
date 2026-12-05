@@ -87,12 +87,12 @@ func (s *Discover) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		s.cursor = 0
 	case "end", "G":
 		s.cursor = len(rows) - 1
-	case "f", "right", "l":
+	case "f":
 		if len(cats) > 0 {
 			s.category = (s.category + 1) % len(cats)
 			s.cursor = 0
 		}
-	case "left", "h":
+	case "F":
 		if len(cats) > 0 {
 			s.category = (s.category + len(cats) - 1) % len(cats)
 			s.cursor = 0
@@ -143,7 +143,7 @@ func (s *Discover) Hints(ctx Context) []components.KeyHint {
 	if n := len(s.selected); n > 0 {
 		enter = fmt.Sprintf("install selected (%d)", n)
 	}
-	return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: enter}, {Key: "space", Desc: "select"}, {Key: "←/→", Desc: "category"}}
+	return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: enter}, {Key: "space", Desc: "select"}, {Key: "f/F", Desc: "category"}}
 }
 
 // View renders the screen.
@@ -155,10 +155,10 @@ func (s *Discover) View(ctx Context) string {
 	if d.Discovery != nil {
 		sub += " · catalogue " + d.Discovery.CatalogAsOf
 	}
-	head := components.PageHead(t, "Discover Apps", sub, w) + "\n\n"
+	head := pageHead(ctx, "Catalog", sub, w) + "\n\n"
 	switch {
 	case !d.DiscoverAvailable:
-		return head + components.ErrorState{Title: "Discover Apps is unavailable", Summary: "ATLAS couldn't open its saved data or its catalogue.", Details: d.StoreErr, ShowDetails: ctx.Advanced()}.Render(t, w)
+		return head + components.ErrorState{Title: "The catalog is unavailable", Summary: "ATLAS couldn't open its saved data or its catalogue.", Details: d.StoreErr, ShowDetails: ctx.Advanced()}.Render(t, w)
 	case d.Discovery == nil:
 		return head + t.Muted.Render("Loading…")
 	}
@@ -231,7 +231,7 @@ func (s *Discover) View(ctx Context) string {
 		case it.Installed:
 			body("Already installed as "+it.InstalledAs+".", t.Success.Render)
 		case d.InstalledNow[it.Entry.ID]:
-			body("Installed this session. Scan again to add it to My Software.", t.Success.Render)
+			body("Installed this session. Scan again to add it to Program Remover.", t.Success.Render)
 		case it.Via == "":
 			body(it.Unavailable, t.Subtle.Render)
 		default:

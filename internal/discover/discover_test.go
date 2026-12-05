@@ -213,7 +213,7 @@ func TestPlanInstallWindows(t *testing.T) {
 	if !strings.Contains(steps[1].Blocked, "already installed") {
 		t.Errorf("git is installed: %+v", steps[1])
 	}
-	if !strings.Contains(steps[0].Rollback, "My Software") {
+	if !strings.Contains(steps[0].Rollback, "Program Remover") {
 		t.Error("every install should say how to remove it")
 	}
 }
@@ -289,7 +289,7 @@ func TestRecordResults(t *testing.T) {
 		t.Errorf("activity = %+v", a)
 	}
 	// One app installed: "it", not "them" (seen on Windows 11).
-	if !strings.Contains(a.Summary, "Scan again to add it to My Software.") {
+	if !strings.Contains(a.Summary, "Scan again to add it to Program Remover.") {
 		t.Errorf("summary = %q", a.Summary)
 	}
 }

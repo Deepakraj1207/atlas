@@ -19,16 +19,17 @@ var (
 		{Key: "/", Desc: "search"},
 		{Key: "?", Desc: "help"},
 		{Key: "q", Desc: "quit"},
-		{Key: "0-9", Desc: "jump"},
+		{Key: "1-9 0 - = . ,", Desc: "jump"},
 	}
 
 	navigationHelp = []components.KeyHint{
-		{Key: "esc", Desc: "Back to the section list (Enter returns)"},
+		{Key: "esc", Desc: "Back to the module list (Enter returns)"},
 		{Key: "↑ ↓", Desc: "Move through the list"},
 		{Key: "enter", Desc: "Choose the highlighted item"},
-		{Key: "0 … 9, -, =", Desc: "Jump to a section (- is System, = is Security)"},
-		{Key: "tab / shift+tab", Desc: "Next / previous section"},
-		{Key: "/", Desc: "Search your software"},
+		{Key: "1 … 9, 0, -, =, ., ,", Desc: "Jump to a module (0 Benchmark, - Device Tester, = Scheduled Tasks, . AI Tools, , Settings)"},
+		{Key: "tab / shift+tab", Desc: "Next / previous module"},
+		{Key: "← →", Desc: "Next / previous tab in a module"},
+		{Key: "/", Desc: "Search your programs (Program Remover)"},
 		{Key: "pgup / pgdn", Desc: "Scroll a long screen"},
 	}
 

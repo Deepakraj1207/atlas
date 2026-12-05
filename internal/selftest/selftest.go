@@ -256,7 +256,7 @@ func Run(ctx context.Context, w io.Writer, version string) (Result, error) {
 	}
 
 	// 5. Discover
-	r.printf("\n## Discover Apps\n\n")
+	r.printf("\n## App Hangar\n\n")
 	dsc, err := discover.NewService(discover.DefaultConfig(elevated), db, nil)
 	r.check(err == nil, false, "the built-in catalogue loads and validates")
 	if err == nil {

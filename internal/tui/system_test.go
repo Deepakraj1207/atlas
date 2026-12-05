@@ -94,19 +94,20 @@ func bootSystem(t *testing.T) (Model, *fakeMonitor, *fakeStartup, string) {
 	return drain(t, next.(Model), m.Init()), mon, st, home
 }
 
-func sys(m Model) *screens.System { return m.Screen(nav.System).(*screens.System) }
+// sys is the open tab, which is one of the system tabs.
+func sys(m Model) *screens.System { return m.leaf().(*screens.System) }
 
 func TestSystemMonitor(t *testing.T) {
 	m, mon, _, _ := bootSystem(t)
 	if mon.samples != 0 {
 		t.Fatal("nothing is read until the monitor is open")
 	}
-	m = press(t, m, "-")
-	if m.Section() != nav.System || mon.samples != 1 {
-		t.Fatalf("- should open System and take a reading: %v, %d", m.Section(), mon.samples)
+	m = press(t, m, "2")
+	if m.Section() != nav.LiveMonitor || mon.samples != 1 {
+		t.Fatalf("2 should open Live Monitor and take a reading: %v, %d", m.Section(), mon.samples)
 	}
 	v := m.View()
-	for _, want := range []string{"[Monitor]", "Test CPU 9000 · 8 threads · on for 2 d 2 h", "Right now", "Processor", "Memory", "8.0 GB of 16.0 GB", "C:", "120 GB free", "Battery", "3 h 0 min left", "Busiest programs · by processor", "busy-app"} {
+	for _, want := range []string{"Live Monitor", "[Overview]", "Test CPU 9000 · 8 threads · on for 2 d 2 h", "Right now", "Processor", "Memory", "8.0 GB of 16.0 GB", "C:", "120 GB free", "Battery", "3 h 0 min left", "Busiest programs · by processor", "busy-app"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("monitor missing %q:\n%s", want, v)
 		}
@@ -158,13 +159,12 @@ func TestSystemMonitor(t *testing.T) {
 
 func TestSystemStorage(t *testing.T) {
 	m, _, _, home := bootSystem(t)
-	m = press(t, m, "-")
-	m = press(t, m, "right")
-	if sys(m).Tab() != 1 {
+	m = open(t, m, nav.StorageChecker, "Folders")
+	if sys(m).Tab() != screens.SysStorage {
 		t.Fatalf("tab = %d", sys(m).Tab())
 	}
 	v := m.View()
-	if !strings.Contains(v, "[Storage]") || !strings.Contains(v, "Where to look") || !strings.Contains(v, "› Your home folder") {
+	if !strings.Contains(v, "Storage Checker") || !strings.Contains(v, "[Folders]") || !strings.Contains(v, "Where to look") || !strings.Contains(v, "› Your home folder") {
 		t.Fatalf("places:\n%s", v)
 	}
 	m = press(t, m, "enter")
@@ -199,8 +199,8 @@ func TestSystemStorage(t *testing.T) {
 	if m.Data().StorageScan != nil || !strings.Contains(m.View(), "Where to look") {
 		t.Errorf("esc at the top goes back to the places:\n%s", m.View())
 	}
-	if m.Section() != nav.System {
-		t.Error("esc must not leave the section while it has somewhere to go back to")
+	if m.Section() != nav.StorageChecker || m.NavFocused() {
+		t.Error("esc must not leave the module while it has somewhere to go back to")
 	}
 	// A folder that's gone reports why.
 	if err := os.RemoveAll(home); err != nil {
@@ -214,14 +214,12 @@ func TestSystemStorage(t *testing.T) {
 
 func TestSystemStartup(t *testing.T) {
 	m, _, st, _ := bootSystem(t)
-	m = press(t, m, "-")
-	m = press(t, m, "right")
-	m = press(t, m, "right")
-	if sys(m).Tab() != 2 {
+	m = open(t, m, nav.SuperOptimizer, "Startup")
+	if sys(m).Tab() != screens.SysStartup {
 		t.Fatalf("tab = %d", sys(m).Tab())
 	}
 	v := m.View()
-	for _, want := range []string{"[Startup]", "2 programs start when you sign in", "› ● Antivirus", "Run ATLAS as administrator"} {
+	for _, want := range []string{"Super Optimizer", "[Startup]", "2 programs start when you sign in", "› ● Antivirus", "Run ATLAS as administrator"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("startup missing %q:\n%s", want, v)
 		}
@@ -259,11 +257,15 @@ func TestSystemStartup(t *testing.T) {
 
 func TestSystemFitsEverySize(t *testing.T) {
 	m, _, _, _ := bootSystem(t)
-	m = press(t, m, "-")
+	m = press(t, m, "2")
 	m = drain(t, m, func() tea.Msg { return liveTickMsg{} })
 	for tab := range 3 {
-		if tab == 1 {
+		switch tab {
+		case 1:
+			m = open(t, m, nav.StorageChecker, "Folders")
 			m = press(t, m, "enter") // scan, so the folder view is measured
+		case 2:
+			m = open(t, m, nav.SuperOptimizer, "Startup")
 		}
 		for _, sz := range [][2]int{{60, 20}, {80, 24}, {100, 30}, {120, 32}, {160, 45}} {
 			next, _ := m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
@@ -278,7 +280,6 @@ func TestSystemFitsEverySize(t *testing.T) {
 				}
 			}
 		}
-		m = press(t, m, "right")
 	}
 }
 
@@ -286,7 +287,7 @@ func TestSystemWithoutServices(t *testing.T) {
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml"))})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m = drain(t, next.(Model), m.Init())
-	m = press(t, m, "-")
+	m = press(t, m, "2")
 	if v := m.View(); !strings.Contains(v, "Live readings are unavailable") {
 		t.Errorf("%s", v)
 	}

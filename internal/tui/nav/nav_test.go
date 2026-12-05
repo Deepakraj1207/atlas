@@ -4,8 +4,9 @@ import "testing"
 
 func TestSectionOrderAndTitles(t *testing.T) {
 	want := []string{
-		"Dashboard", "My Software", "Updates", "Smart Analysis", "Dependencies",
-		"Cleanup", "Discover Apps", "Activity History", "Settings", "AI Tools", "System", "Security",
+		"Home", "Live Monitor", "Driver Updater", "Program Remover", "Program Updater",
+		"App Hangar", "Storage Checker", "Super Optimizer", "Privacy & Security",
+		"Benchmark Testing", "Device Tester", "Scheduled Tasks", "AI Tools", "Settings",
 	}
 	all := All()
 	if len(all) != len(want) {
@@ -17,12 +18,16 @@ func TestSectionOrderAndTitles(t *testing.T) {
 		}
 		want := string(rune('1' + i))
 		switch s {
-		case AITools:
+		case BenchmarkTesting:
 			want = "0"
-		case System:
+		case DeviceTester:
 			want = "-"
-		case Security:
+		case ScheduledTasks:
 			want = "="
+		case AITools:
+			want = "."
+		case Settings:
+			want = ","
 		}
 		if s.Shortcut() != want {
 			t.Errorf("section %d shortcut = %q", i, s.Shortcut())
@@ -39,7 +44,8 @@ func TestComingSoonSectionsHavePlanAndPhase(t *testing.T) {
 		switch info.Availability {
 		case Available:
 			switch s {
-			case Home, MySoftware, Updates, SmartAnalysis, Dependencies, Cleanup, DiscoverApps, ActivityHistory, Settings, AITools, System, Security:
+			case Home, LiveMonitor, DriverUpdater, ProgramRemover, ProgramUpdater, AppHangar, StorageChecker,
+				SuperOptimizer, PrivacySecurity, BenchmarkTesting, DeviceTester, ScheduledTasks, AITools, Settings:
 			default:
 				t.Errorf("%q marked Available but is not built yet", s.Title())
 			}
@@ -57,12 +63,12 @@ func TestNextPrevWrap(t *testing.T) {
 		t.Fatal("should start at Home")
 	}
 	st.Prev()
-	if st.Current() != Security {
-		t.Errorf("Prev from Home = %v, want Security", st.Current())
+	if st.Current() != Settings {
+		t.Errorf("Prev from Home = %v, want Settings", st.Current())
 	}
 	st.Next()
 	if st.Current() != Home {
-		t.Errorf("Next from Security = %v, want Home", st.Current())
+		t.Errorf("Next from Settings = %v, want Home", st.Current())
 	}
 	for i := 0; i < Count(); i++ {
 		st.Next()
@@ -74,23 +80,17 @@ func TestNextPrevWrap(t *testing.T) {
 
 func TestGoAndShortcut(t *testing.T) {
 	st := NewState()
-	if !st.GoShortcut("3") || st.Current() != Updates {
-		t.Errorf("shortcut 3 should open Updates, got %v", st.Current())
-	}
-	if !st.GoShortcut("0") || st.Current() != AITools {
-		t.Errorf("shortcut 0 should open AI Tools, got %v", st.Current())
-	}
-	if !st.GoShortcut("-") || st.Current() != System {
-		t.Errorf("shortcut - should open System, got %v", st.Current())
-	}
-	if !st.GoShortcut("=") || st.Current() != Security {
-		t.Errorf("shortcut = should open Security, got %v", st.Current())
+	for key, want := range map[string]Section{"3": DriverUpdater, "9": PrivacySecurity, "0": BenchmarkTesting,
+		"-": DeviceTester, "=": ScheduledTasks, ".": AITools, ",": Settings} {
+		if !st.GoShortcut(key) || st.Current() != want {
+			t.Errorf("shortcut %s should open %v, got %v", key, want.Title(), st.Current().Title())
+		}
 	}
 	st.GoShortcut("3")
 	if st.GoShortcut("x") || st.GoShortcut("12") {
 		t.Error("invalid shortcuts must be rejected")
 	}
-	if st.Current() != Updates {
+	if st.Current() != DriverUpdater {
 		t.Error("rejected shortcut must not move")
 	}
 	if st.Go(Section(42)) {

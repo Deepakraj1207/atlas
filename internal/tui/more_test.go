@@ -190,21 +190,27 @@ func TestSecuritySection(t *testing.T) {
 	if f.sec.checks != 0 {
 		t.Fatal("checks ran before the section was opened")
 	}
-	m = press(t, m, "=")
-	if m.Section() != nav.Security || f.sec.checks != 1 {
-		t.Fatalf("= should open Security and check once: %v %d", m.Section(), f.sec.checks)
+	m = press(t, m, "9")
+	if m.Section() != nav.PrivacySecurity || f.sec.checks != 1 {
+		t.Fatalf("9 should open Privacy & Security and check once: %v %d", m.Section(), f.sec.checks)
 	}
-	mustShow(t, m.View(), "[Security]", "1 fine · 1 to look at · 1 problem", "✓ Antivirus", "Microsoft Defender is on", "✗ Firewall",
-		"Camera, microphone and location", "Zoom", "in use now", "Teams", "Open to other computers", "port 3389 (Remote Desktop)", "svchost.exe")
+	mustShow(t, m.View(), "Privacy & Security", "[App permissions]", "Camera, microphone and location", "Zoom", "in use now", "Teams")
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Protection]", "1 fine · 1 to look at · 1 problem", "✓ Antivirus", "Microsoft Defender is on", "✗ Firewall")
+	m = press(t, m, "down")
+	mustShow(t, m.View(), "Open Windows Security and turn it on.")
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Network]", "Open to other computers", "port 3389 (Remote Desktop)", "svchost.exe")
 	if strings.Contains(m.View(), "local.exe") {
 		t.Error("Simple mode shows only what other computers can reach")
 	}
-	m = press(t, m, "down")
-	mustShow(t, m.View(), "Open Windows Security and turn it on.")
+	if f.sec.checks != 1 {
+		t.Errorf("the tabs share one check, ran %d", f.sec.checks)
+	}
 
-	// Privacy: apply a setting, then undo it.
+	// Tracking: apply a setting, then undo it.
 	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Privacy]", "Privacy settings (0 of 2 done)", "› ○ Turn off the advertising ID", "Space turns it on")
+	mustShow(t, m.View(), "[Tracking]", "Privacy settings (0 of 2 done)", "› ○ Turn off the advertising ID", "Space turns it on")
 	m = press(t, m, " ")
 	if !m.PreviewOpen() {
 		t.Fatal("no preview for a privacy setting")
@@ -226,9 +232,9 @@ func TestSecuritySection(t *testing.T) {
 		t.Errorf("locked setting: preview %v status %q", m.PreviewOpen(), m.Status().Text)
 	}
 
-	// Debloat: removing an app needs r, not Enter.
-	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Debloat]", "Adverts and suggestions", "Turn off tips and tricks", "Preinstalled apps (2 found)", "Solitaire Collection", "Card games with ads.")
+	// Debloat, in Super Optimizer: removing an app needs r, not Enter.
+	m = open(t, m, nav.SuperOptimizer, "Debloat")
+	mustShow(t, m.View(), "Super Optimizer", "[Debloat]", "Adverts and suggestions", "Turn off tips and tricks", "Preinstalled apps (2 found)", "Solitaire Collection", "Card games with ads.")
 	m = press(t, m, "down")
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() {
@@ -252,19 +258,10 @@ func TestSecuritySection(t *testing.T) {
 	}
 }
 
-func sysTab(t *testing.T, m Model, tab int) Model {
-	t.Helper()
-	m = press(t, m, "-")
-	for sys(m).Tab() != tab {
-		m = press(t, m, "right")
-	}
-	return m
-}
-
 func TestSystemDrivers(t *testing.T) {
 	m, f := bootMore(t)
-	m = sysTab(t, m, 3)
-	mustShow(t, m.View(), "[Drivers]", "2 drivers · 1 device needs attention", "Needs attention", "Fingerprint reader", "Its driver isn't installed",
+	m = open(t, m, nav.DriverUpdater, "All drivers")
+	mustShow(t, m.View(), "Driver Updater", "[All drivers]", "2 drivers · 1 device needs attention", "Needs attention", "Fingerprint reader", "Its driver isn't installed",
 		"2 devices remembered from before", "Display", "› Intel UHD Graphics", "Made by Intel · dated 2024-05-01")
 	m = press(t, m, "u")
 	m = confirm(t, m)
@@ -277,8 +274,8 @@ func TestSystemDrivers(t *testing.T) {
 
 func TestSystemBenchmark(t *testing.T) {
 	m, f := bootMore(t)
-	m = sysTab(t, m, 4)
-	mustShow(t, m.View(), "[Benchmark]", "512 MB", "Press Enter to run it")
+	m = open(t, m, nav.BenchmarkTesting, "Overview")
+	mustShow(t, m.View(), "Benchmark Testing", "[Overview]", "512 MB", "Press Enter to run it")
 	m = press(t, m, "enter")
 	m = confirm(t, m)
 	mustShow(t, m.View(), "Latest result", "Processor, one thread", "1200", "1,800 MB/s", "skipped: the drive is nearly full", "Overall score: 1234")
@@ -300,7 +297,7 @@ func TestSystemBenchmark(t *testing.T) {
 
 func TestStressBoxWhileRunning(t *testing.T) {
 	m, _ := bootMore(t)
-	m = sysTab(t, m, 4)
+	m = open(t, m, nav.BenchmarkTesting, "Overview")
 	m.data.Stress = &screens.StressView{Started: time.Now().Add(-90 * time.Second), Duration: screens.StressLength}
 	stopped := false
 	m.more.stressCancel = func() { stopped = true }
@@ -314,37 +311,31 @@ func TestStressBoxWhileRunning(t *testing.T) {
 
 func TestSystemDevices(t *testing.T) {
 	m, f := bootMore(t)
-	m = sysTab(t, m, 5)
-	mustShow(t, m.View(), "[Devices]", "Keyboard", "Screen colours", "Built-in screen", "Integrated Camera", "Not working")
+	m = open(t, m, nav.DeviceTester, "Keyboard")
+	mustShow(t, m.View(), "Device Tester", "[Keyboard]", "Screen", "Speakers", "Camera", "Mouse", "Press every key")
 
-	// Keyboard test: every key goes to the test, even section shortcuts.
+	// Keyboard test: every key goes to the test, even module shortcuts and
+	// the arrows that switch tabs.
 	m = press(t, m, "enter")
 	for _, k := range []string{"a", "Q", "1", "!", "-"} {
 		m = press(t, m, k)
 	}
-	if m.Section() != nav.System || sys(m).TestRunning() != "keys" {
+	mustShow(t, m.View(), "Keyboard test", "[A]", "[Q]", "[Shift]", "[1]", "[-]", "Last key: -", "5 of 77 keys heard")
+	m = press(t, m, "right")
+	if m.Section() != nav.DeviceTester || sys(m).TestRunning() != "keys" || m.Screen(nav.DeviceTester).(*screens.Module).TabName() != "Keyboard" {
 		t.Fatal("keys leaked out of the keyboard test")
 	}
-	mustShow(t, m.View(), "Keyboard test", "[A]", "[Q]", "[Shift]", "[1]", "[-]", "Last key: -", "5 of 77 keys heard")
 	m = press(t, m, "esc")
 	if sys(m).TestRunning() != "" {
 		t.Fatal("esc didn't finish the test")
 	}
 
-	// Mouse test.
-	m = press(t, m, "down")
-	m = press(t, m, "enter")
-	for range 3 {
-		next, _ := m.Update(tea.MouseMsg{X: 5, Y: 7, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
-		m = next.(Model)
-	}
-	next, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown})
-	m = next.(Model)
-	mustShow(t, m.View(), "Mouse test", "[Left ×3]", "[Scroll down ×1]", "Clicks per second: 3 now, best 3")
-	m = press(t, m, "esc")
-
 	// Screen colours fill the whole terminal.
-	m = press(t, m, "down")
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Screen]", "Screen colours", "Built-in screen")
+	if strings.Contains(m.View(), "Integrated Camera") {
+		t.Error("the Screen tab lists only screens")
+	}
 	m = press(t, m, "enter")
 	lines := strings.Split(m.View(), "\n")
 	if len(lines) != 40 || !strings.Contains(lines[0], "White (1 of 6)") {
@@ -359,28 +350,48 @@ func TestSystemDevices(t *testing.T) {
 		t.Error("c didn't hide the caption")
 	}
 	m = press(t, m, "esc")
-	if strings.Count(m.View(), "\n") >= 39 && !strings.Contains(m.View(), "[Devices]") {
+	if !strings.Contains(m.View(), "[Screen]") {
 		t.Error("esc didn't leave the colour test")
 	}
 
 	// Sound.
-	m = press(t, m, "down")
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Speakers]", "Sound: left speaker", "Sound: both speakers")
 	m = press(t, m, "enter")
 	if len(f.devs.tones) != 1 || f.devs.tones[0] != "left" || !strings.Contains(m.Status().Text, "Played the tone") {
 		t.Errorf("tones %v status %q", f.devs.tones, m.Status().Text)
+	}
+
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Camera]", "Integrated Camera", "Not working")
+
+	// Mouse test.
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Mouse]")
+	m = press(t, m, "enter")
+	for range 3 {
+		next, _ := m.Update(tea.MouseMsg{X: 5, Y: 7, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+		m = next.(Model)
+	}
+	next, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown})
+	m = next.(Model)
+	mustShow(t, m.View(), "Mouse test", "[Left ×3]", "[Scroll down ×1]", "Clicks per second: 3 now, best 3")
+	m = press(t, m, "esc")
+	if sys(m).TestRunning() != "" {
+		t.Error("esc didn't finish the mouse test")
 	}
 }
 
 func TestSystemSchedule(t *testing.T) {
 	m, f := bootMore(t)
-	m = sysTab(t, m, 6)
-	mustShow(t, m.View(), "[Schedule]", "Look for installed software", "Not scheduled", "removed without you")
+	m = open(t, m, nav.ScheduledTasks, "Routines")
+	mustShow(t, m.View(), "Scheduled Tasks", "[Routines]", "Look for installed software", "Not scheduled", "removed without you")
 	m = press(t, m, "down")
 	m = press(t, m, "enter")
 	mustShow(t, m.View(), "● Every week", "Every month")
-	// The chooser takes the keys: "-" doesn't leave the section.
+	// The chooser takes the keys: "-" doesn't leave the module.
 	m = press(t, m, "-")
-	if m.Section() != nav.System {
+	if m.Section() != nav.ScheduledTasks {
 		t.Fatal("chooser let a shortcut through")
 	}
 	m = press(t, m, "enter")
@@ -411,32 +422,34 @@ func TestMoreFitsEverySize(t *testing.T) {
 			}
 		}
 	}
-	m = sysTab(t, m, 3)
+	m = open(t, m, nav.DriverUpdater, "All drivers")
 	m = press(t, m, "u")
 	m = confirm(t, m)
-	for tab := 3; tab <= 6; tab++ {
-		check(screens.SysTabName(tab), m)
-		if tab == 4 {
-			m = press(t, m, "enter")
-			m = confirm(t, m)
-			check("Benchmark result", m)
-		}
-		if tab == 5 {
-			m = press(t, m, "enter")
-			check("Keyboard test", m)
-			m = press(t, m, "esc")
-		}
-		m = press(t, m, "right")
+	check("Drivers", m)
+	m = open(t, m, nav.BenchmarkTesting, "Overview")
+	check("Benchmark", m)
+	m = press(t, m, "enter")
+	m = confirm(t, m)
+	check("Benchmark result", m)
+	m = open(t, m, nav.DeviceTester, "Keyboard")
+	for _, tab := range m.Screen(nav.DeviceTester).(*screens.Module).Tabs() {
+		m = open(t, m, nav.DeviceTester, tab)
+		check("Device Tester "+tab, m)
 	}
-	m = press(t, m, "=")
-	for tab := range 3 {
-		check("Security tab "+string(rune('0'+tab)), m)
-		m = press(t, m, "right")
-	}
-	m = press(t, m, "m") // Advanced mode shows more
-	for tab := range 3 {
-		check("Advanced security tab "+string(rune('0'+tab)), m)
-		m = press(t, m, "right")
+	m = open(t, m, nav.DeviceTester, "Keyboard")
+	m = press(t, m, "enter")
+	check("Keyboard test", m)
+	m = press(t, m, "esc")
+	m = open(t, m, nav.ScheduledTasks, "Routines")
+	check("Routines", m)
+	for _, mode := range []string{"Simple", "Advanced"} {
+		for _, tab := range m.Screen(nav.PrivacySecurity).(*screens.Module).Tabs() {
+			m = open(t, m, nav.PrivacySecurity, tab)
+			check(mode+" "+tab, m)
+		}
+		m = open(t, m, nav.SuperOptimizer, "Debloat")
+		check(mode+" Debloat", m)
+		m = press(t, m, "m") // Advanced mode shows more
 	}
 }
 
@@ -444,14 +457,14 @@ func TestMoreWithoutServices(t *testing.T) {
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml"))})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m = drain(t, next.(Model), m.Init())
-	m = press(t, m, "=")
+	m = press(t, m, "9")
 	mustShow(t, m.View(), "Security checks are unavailable")
-	m = sysTab(t, m, 3)
+	m = open(t, m, nav.DriverUpdater, "All drivers")
 	mustShow(t, m.View(), "Drivers are unavailable")
-	m = press(t, m, "right")
+	m = open(t, m, nav.BenchmarkTesting, "Overview")
 	mustShow(t, m.View(), "Benchmarks are unavailable")
-	m = press(t, m, "right")
+	m = open(t, m, nav.DeviceTester, "Camera")
 	mustShow(t, m.View(), "Devices can't be listed here")
-	m = press(t, m, "right")
+	m = open(t, m, nav.ScheduledTasks, "Routines")
 	mustShow(t, m.View(), "Scheduling is unavailable")
 }

@@ -29,7 +29,7 @@ func TestRunWritesAReport(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	out := buf.String()
-	for _, want := range []string{"## Summary", "## Discover Apps"} {
+	for _, want := range []string{"## Summary", "## App Hangar"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("report is missing %q", want)
 		}

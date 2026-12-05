@@ -52,7 +52,7 @@ func (h *Home) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		case a.Search:
 			return h, send(SearchMsg{})
 		case a.Navigate:
-			return h, send(NavigateMsg{Section: a.Section, Finding: a.Finding})
+			return h, send(NavigateMsg{Section: a.Section, Tab: a.Tab})
 		}
 		return h, send(ShowActionPreviewMsg{Plan: a.Plan, Confirm: a.Confirm})
 	}
@@ -326,19 +326,19 @@ func NextSteps(ctx Context) []string {
 	add := func(s string) { items = append(items, s) }
 
 	if !d.Available {
-		add("ATLAS can't open its saved data, so scanning is turned off. Settings (9) explains what went wrong.")
+		add("ATLAS can't open its saved data, so scanning is turned off. Settings (,) explains what went wrong.")
 	}
 	switch {
 	case d.Scan != nil:
 		add("A scan is running. You can keep using ATLAS; results appear when it finishes.")
 	case d.Check != nil:
-		add("An update check is running. You can keep using ATLAS; results appear in Updates (3).")
+		add("An update check is running. You can keep using ATLAS; results appear in Program Updater (5).")
 	case d.Analyze != nil:
-		add("Analysis is running. Results appear in Smart Analysis (4) and Dependencies (5).")
+		add("Analysis is running. Suggestions appear in Super Optimizer › Cleanup (8).")
 	}
 	// A run that never reported back: say so before anything else.
 	if len(d.Activity) > 0 && d.Activity[0].Outcome == core.OutcomeStarted {
-		add("ATLAS was closed while a package manager was working (see Activity History (8)). Scan again to see what is really installed.")
+		add("ATLAS was closed while a package manager was working (see Scheduled Tasks › Log (=)). Scan again to see what is really installed.")
 	}
 	if d.Available && d.Loaded && d.Summary == nil && d.Scan == nil {
 		add("Scan your system to see what is installed. It only reads information and takes a few seconds.")
@@ -347,21 +347,27 @@ func NextSteps(ctx Context) []string {
 	if s := d.Summary; s != nil {
 		// Needs attention.
 		if s.Status == core.ScanPartial {
-			add("Some sources couldn't be read in the last scan. Activity History (8) shows which, and why.")
+			add("Some sources couldn't be read in the last scan. Scheduled Tasks › Log (=) shows which, and why.")
 		}
 		if d.UpdatesSinceScan {
-			add("You installed updates after your last scan. Scan again so My Software shows the new versions.")
+			add("You installed updates after your last scan. Scan again so Program Remover shows the new versions.")
 		}
 	}
 	apps, comps := d.PendingUpdates()
 	checked := d.Loaded && d.UpdatesAvailable && d.UpdateSummary != nil
 	if checked && apps+comps > 0 && d.Check == nil {
-		add(fmt.Sprintf("%s waiting. Review them in Updates (3); nothing installs until you confirm.", waiting(apps+comps)))
+		add(fmt.Sprintf("%s waiting. Review them in Program Updater (5); nothing installs until you confirm.", waiting(apps+comps)))
 	}
 	analyzed := d.Loaded && d.AnalysisAvailable && d.Summary != nil && d.Analysis != nil
 	if analyzed && !d.AnalysisStale() && d.Analyze == nil {
-		if att, _ := d.Analysis.Counts(); att > 0 {
-			add(fmt.Sprintf("Smart Analysis found %s worth your attention. See Smart Analysis (4).", components.Plural(att, "thing")))
+		n := 0
+		for _, f := range d.Analysis.Findings {
+			if _, ok := suggestionKinds[f.Kind]; ok {
+				n += len(f.Items)
+			}
+		}
+		if n > 0 {
+			add(fmt.Sprintf("Analysis suggests removing %s. Review them in Super Optimizer › Cleanup (8); nothing is removed until you confirm.", components.Plural(n, "app")))
 		}
 	}
 
@@ -377,16 +383,16 @@ func NextSteps(ctx Context) []string {
 	if d.Loaded && d.AnalysisAvailable && d.Summary != nil && !d.Busy() {
 		switch {
 		case d.Analysis == nil:
-			add("Analyze your software to spot runtimes that no longer get security fixes, duplicates, and what depends on what.")
+			add("Press a in Super Optimizer › Cleanup (8) to look for duplicates, old versions and apps you don't use.")
 		case d.AnalysisStale():
-			add("Your software list changed since the last analysis. Analyze again to bring Smart Analysis up to date.")
+			add("Your software list changed since the last analysis. Press a in Super Optimizer › Cleanup (8) to bring its suggestions up to date.")
 		}
 	}
 	if s := d.Summary; s != nil {
 		if ctx.Now.Sub(s.FinishedAt) > staleAfter {
 			add("Your last scan was " + components.HumanTime(s.FinishedAt, ctx.Now) + ". Scan again to refresh the list.")
 		}
-		add("Browse and search everything that was found in My Software (2).")
+		add("Browse and search everything that was found in Program Remover (4).")
 	}
 
 	// General tips, always last.

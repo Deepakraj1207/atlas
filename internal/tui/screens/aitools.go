@@ -306,7 +306,7 @@ func RemoveExtensionPlan(ctx Context, e core.Extension) core.ActionPlan {
 		p.Why = "Skills you don't use still take up room in what the AI reads when it starts."
 		p.WhatChanges = []string{"The folder " + e.Path + " moves into ATLAS's removed-skills folder"}
 		p.Safety = "Safe. Nothing is deleted: the folder is moved, with all its files."
-		p.Reversible = "Yes: move the folder back. Activity History shows where it went."
+		p.Reversible = "Yes: move the folder back. Scheduled Tasks › Log shows where it went."
 	default:
 		p.WhatHappens = "ATLAS doesn't remove plugins."
 		p.Available = false

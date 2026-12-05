@@ -52,6 +52,9 @@ type Context struct {
 	// NavFocused is true while the arrow keys move through the sections,
 	// so a screen's own list isn't the one with focus.
 	NavFocused bool
+	// Module is set while a module draws this screen as one of its tabs:
+	// the heading shows the module's title and tabs (see pageHead).
+	Module *ModuleHead
 }
 
 // DataView is the root model's read-only snapshot of saved data.

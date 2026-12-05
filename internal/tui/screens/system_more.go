@@ -29,7 +29,7 @@ func (s *System) TestRunning() string { return s.test }
 func (s *System) moreSubtitle(ctx Context) string {
 	d := ctx.Data
 	switch s.tab {
-	case sysDrivers:
+	case SysDrivers:
 		r := d.Drivers
 		if r == nil || len(r.Drivers)+len(r.Problems) == 0 {
 			return "Devices and their drivers. Looking changes nothing"
@@ -44,9 +44,9 @@ func (s *System) moreSubtitle(ctx Context) string {
 			sub += fmt.Sprintf(" · %d devices need attention", n)
 		}
 		return sub
-	case sysBench:
+	case SysBench:
 		return "How fast this computer is, and a stress test"
-	case sysDevices:
+	case SysDevices:
 		return "Test the keyboard, mouse, screen and speakers"
 	}
 	return "Let ATLAS look for updates and things to tidy on its own"
@@ -63,10 +63,10 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 	case s.choosing:
 		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "continue…"}, {Key: "esc", Desc: "cancel"}}
 	}
-	h := []components.KeyHint{{Key: "←/→", Desc: "tab"}}
+	var h []components.KeyHint
 	windows := strings.HasPrefix(ctx.Platform, "windows")
 	switch s.tab {
-	case sysDrivers:
+	case SysDrivers:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"})
 		if !d.CheckingDrivers {
 			h = append(h, components.KeyHint{Key: "u", Desc: "look for newer drivers"})
@@ -78,7 +78,7 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 			h = append(h, components.KeyHint{Key: "d", Desc: "Device Manager"})
 		}
 		h = append(h, components.KeyHint{Key: "s", Desc: "read again"})
-	case sysBench:
+	case SysBench:
 		switch {
 		case d.BenchRun != nil:
 			h = append(h, components.KeyHint{Key: "x", Desc: "stop"})
@@ -87,9 +87,9 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 		default:
 			h = append(h, components.KeyHint{Key: "enter", Desc: "run benchmark"}, components.KeyHint{Key: "p", Desc: "stress test…"})
 		}
-	case sysDevices:
+	case SysDevices:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "start"}, components.KeyHint{Key: "s", Desc: "read again"})
-	case sysSchedule:
+	case SysSchedule:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "change…"}, components.KeyHint{Key: "s", Desc: "read again"})
 	default:
 		return nil
@@ -450,13 +450,49 @@ var devTests = []devTest{
 	{"camera", "Camera", "Opens the camera app so you can see the picture."},
 }
 
+// tests are the device tests this tab offers.
+func (s *System) tests() []devTest {
+	if s.only == nil {
+		return devTests
+	}
+	var out []devTest
+	for _, dt := range devTests {
+		for _, id := range s.only {
+			if dt.id == id {
+				out = append(out, dt)
+			}
+		}
+	}
+	return out
+}
+
+// devices are the devices this tab lists.
+func (s *System) devices(all []core.Device) []core.Device {
+	if s.only == nil {
+		return all
+	}
+	var out []core.Device
+	for _, d := range all {
+		for _, k := range s.kinds {
+			if d.Kind == k {
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
 func (s *System) devicesKey(k string, ctx Context) tea.Cmd {
-	moveIdx(&s.devIdx, k, len(devTests))
+	tests := s.tests()
+	moveIdx(&s.devIdx, k, len(tests))
 	switch k {
 	case "s", "f5":
 		return send(RefreshDevicesMsg{})
 	case "enter", " ":
-		switch id := devTests[clampIdx(s.devIdx, len(devTests))].id; id {
+		if len(tests) == 0 {
+			return nil
+		}
+		switch id := tests[clampIdx(s.devIdx, len(tests))].id; id {
 		case "keys":
 			s.test, s.keys, s.lastKey = "keys", map[string]bool{}, ""
 		case "mouse":
@@ -717,13 +753,14 @@ func (s *System) devicesView(ctx Context, w, avail int) string {
 		return s.mouseView(ctx, w, avail)
 	}
 	d := ctx.Data
-	s.devIdx = clampIdx(s.devIdx, len(devTests))
+	tests := s.tests()
+	s.devIdx = clampIdx(s.devIdx, len(tests))
 	var lines []string
 	titleW := 0
-	for _, dt := range devTests {
+	for _, dt := range tests {
 		titleW = max(titleW, lipgloss.Width(dt.title))
 	}
-	for i, dt := range devTests {
+	for i, dt := range tests {
 		prefix, style := "  ", t.Body.Render
 		if i == s.devIdx {
 			prefix, style = t.Accent.Render("› "), t.Accent.Bold(true).Render
@@ -732,6 +769,10 @@ func (s *System) devicesView(ctx Context, w, avail int) string {
 	}
 	out := components.Box(t, "Tests", strings.Join(lines, "\n"), w, len(lines)+2)
 	used := len(lines) + 2
+	if s.only != nil && len(s.kinds) == 0 {
+		return out
+	}
+	devs := s.devices(d.Devices)
 	var dl []string
 	switch {
 	case !d.DevicesAvailable:
@@ -740,14 +781,16 @@ func (s *System) devicesView(ctx Context, w, avail int) string {
 		dl = append(dl, t.Warning.Render(components.Truncate("! Couldn't list the devices: "+d.DevicesErr, w-4)))
 	case !d.DevicesLoaded:
 		dl = append(dl, t.Muted.Render("Reading…"))
-	case len(d.Devices) == 0:
+	case len(devs) == 0 && s.only != nil:
+		dl = append(dl, t.Subtle.Render("None were reported."))
+	case len(devs) == 0:
 		dl = append(dl, t.Subtle.Render("No cameras, microphones, speakers or screens were reported."))
 	}
 	kindW := 0
-	for _, dev := range d.Devices {
+	for _, dev := range devs {
 		kindW = max(kindW, lipgloss.Width(dev.Kind))
 	}
-	for _, dev := range d.Devices {
+	for _, dev := range devs {
 		mark := t.Success.Render("✓")
 		if !dev.OK {
 			mark = t.Warning.Render("!")
@@ -887,7 +930,7 @@ func (s *System) scheduleView(ctx Context, w, avail int) string {
 			selEnd = len(lines)
 		}
 	}
-	lines = append(lines, "", t.Subtle.Render(components.Wrap("Jobs only look and record: what they find waits here and in Activity History. Nothing is installed, updated or removed without you.", w-4)))
+	lines = append(lines, "", t.Subtle.Render(components.Wrap("Jobs only look and record: what they find waits here and in the Log tab. Nothing is installed, updated or removed without you.", w-4)))
 	bh := min(strings.Count(strings.Join(lines, "\n"), "\n")+3, max(avail, 3))
 	return components.Box(t, "Scheduled jobs", strings.Join(windowLines(lines, selStart, max(selEnd, selStart+1), bh-2), "\n"), w, bh)
 }

@@ -38,20 +38,20 @@ const (
 	NarrowMax = 79  // widths below 80 are Narrow
 	MediumMax = 109 // widths below 110 are Medium
 
-	SidebarWidth = 24
-	HeaderHeight = 3 // title line, thin rule, blank gutter
-	FooterHeight = 2 // message line + hints line
+	SidebarWidth = 26 // fits "Privacy & Security" and its key
+	HeaderHeight = 3  // title line, thin rule, blank gutter
+	FooterHeight = 2  // message line + hints line
 	// TabBarHeight is used instead of the sidebar on Narrow/Medium.
 	TabBarHeight = 2
 
-	// ShortTabsWidth is the width one row of short section names needs
-	// ("1 Dashboard  2 Software …  - System"); TwoRowTabsWidth is what
-	// the same names need on two rows. Below that, or on short terminals,
-	// only the current section is named. A components test keeps these in
-	// step with the section names. With twelve sections ShortTabsWidth is
-	// wider than MediumMax, so a tab bar with room uses two rows.
-	ShortTabsWidth  = 139
-	TwoRowTabsWidth = 70
+	// ShortTabsWidth is the width one row of short module names needs
+	// ("1 Home  2 Monitor …  , Settings"); TwoRowTabsWidth is what the
+	// same names need on two rows. Below that, or on short terminals, only
+	// the current module is named. A components test keeps these in step
+	// with the names. With fourteen sections ShortTabsWidth is wider than
+	// MediumMax, so a tab bar with room uses two rows.
+	ShortTabsWidth  = 153
+	TwoRowTabsWidth = 80
 	// TwoRowTabsMinHeight is the shortest terminal that spends a second
 	// row on section names.
 	TwoRowTabsMinHeight = 20

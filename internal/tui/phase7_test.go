@@ -12,7 +12,6 @@ import (
 	"github.com/deepakraj1207/atlas/internal/config"
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
-	"github.com/deepakraj1207/atlas/internal/tui/screens"
 )
 
 type fakeExplain struct {
@@ -67,7 +66,7 @@ func bootAI(t *testing.T, svc core.ExplainService, cfgYAML string) Model {
 	if m.Data().Summary == nil {
 		t.Fatal("scan didn't run")
 	}
-	return press(t, m, "2") // My Software, cursor on Alpha Editor
+	return press(t, m, "4") // My Software, cursor on Alpha Editor
 }
 
 func TestAIExplanationIsOffByDefault(t *testing.T) {
@@ -177,7 +176,7 @@ func TestAIExplanationErrorIsExplained(t *testing.T) {
 func TestSettingsTurnsAIOnAndOff(t *testing.T) {
 	svc := &fakeExplain{ready: true}
 	m := bootAI(t, svc, "")
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	for i := 0; i < 5; i++ {
 		m = press(t, m, "down")
 	}
@@ -196,18 +195,6 @@ func TestSettingsTurnsAIOnAndOff(t *testing.T) {
 		t.Errorf("off: %+v %q", m.cfg.AI, m.Status().Text)
 	}
 }
-
-func TestFindingQuestionLeavesOutTechnicalDetails(t *testing.T) {
-	f := core.Finding{Title: "Several versions of Node.js are installed", Summary: "2 versions", Why: "Old ones miss fixes",
-		Items:   []core.ItemRef{{Name: "Node.js", Version: "22.1.0", Note: "from winget"}},
-		Details: []string{`C:\Users\someone\AppData\Local\Programs\node`}}
-	q := screensFindingQuestion(f)
-	if strings.Contains(q, `C:\Users`) || !strings.Contains(q, "- Node.js 22.1.0 (from winget)") || !strings.Contains(q, "Why ATLAS thinks it matters: Old ones miss fixes") {
-		t.Errorf("question = %q", q)
-	}
-}
-
-var screensFindingQuestion = screens.FindingQuestion
 
 // paneText is the right-hand pane's text with line wrapping undone, so a
 // phrase can be found wherever the preview wrapped it.

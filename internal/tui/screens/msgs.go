@@ -77,16 +77,12 @@ type SetConfirmActionsMsg struct{ Confirm bool }
 // StatusMsg asks the root to show a status-bar message.
 type StatusMsg struct{ Status components.Status }
 
-// NavigateMsg asks the root to open a section. Finding, if set, is the kind
-// of Smart Analysis finding to show there (see FocusFindingMsg).
+// NavigateMsg asks the root to open a module, and Tab, if set, one of its
+// tabs.
 type NavigateMsg struct {
 	Section nav.Section
-	Finding string
+	Tab     string
 }
-
-// FocusFindingMsg asks Smart Analysis to select the first finding of a kind,
-// or to say honestly why there isn't one.
-type FocusFindingMsg struct{ Kind string }
 
 func send(msg tea.Msg) tea.Cmd {
 	return func() tea.Msg { return msg }
@@ -123,7 +119,7 @@ type RequestExplainMsg struct{ Subject, Question string }
 // StartExplainMsg sends the question. Only sent after the preview.
 type StartExplainMsg struct{ Subject, Question string }
 
-// SearchMsg opens My Software with its search box active.
+// SearchMsg opens Program Remover with its search box active.
 type SearchMsg struct{}
 
 // RefreshExtensionsMsg asks the root to read the AI apps' setup again.

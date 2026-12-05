@@ -51,7 +51,7 @@ func bootAITools(t *testing.T) (Model, aitools.Env, *database.DB) {
 
 func TestAIToolsListsAndManages(t *testing.T) {
 	m, env, db := bootAITools(t)
-	m = press(t, m, "0")
+	m = press(t, m, ".")
 	if m.Section() != nav.AITools {
 		t.Fatalf("0 should open AI Tools, got %v", m.Section())
 	}
@@ -131,7 +131,7 @@ func TestAIToolsListsAndManages(t *testing.T) {
 
 func TestAIToolsFitsEverySize(t *testing.T) {
 	m, _, _ := bootAITools(t)
-	m = press(t, m, "0")
+	m = press(t, m, ".")
 	for _, sz := range [][2]int{{60, 20}, {80, 24}, {100, 30}, {120, 30}, {160, 45}} {
 		next, _ := m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
 		for i, l := range strings.Split(next.(Model).View(), "\n") {
@@ -147,7 +147,7 @@ func TestAIToolsWithNothingInstalled(t *testing.T) {
 	m := New(Options{ConfigResult: config.Load(filepath.Join(root, "c.yaml")), Extensions: aitools.NewService(aitools.Env{Home: root}, nil, nil)})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = drain(t, next.(Model), m.Init())
-	m = press(t, m, "0")
+	m = press(t, m, ".")
 	if v := m.View(); !strings.Contains(v, "No MCP servers, plugins or skills found") || !strings.Contains(v, "Gemini CLI and Codex") {
 		t.Errorf("empty state:\n%s", v)
 	}

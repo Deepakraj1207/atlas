@@ -58,7 +58,7 @@ func bootDiscover(t *testing.T, scan bool) (Model, *[]string) {
 	if scan {
 		m = scanFromHome(t, m)
 	}
-	return press(t, m, "7"), calls
+	return press(t, m, "6"), calls
 }
 
 func TestDiscoverSuggestsAndInstalls(t *testing.T) {
@@ -84,7 +84,7 @@ func TestDiscoverSuggestsAndInstalls(t *testing.T) {
 		t.Fatalf("install must preview first:\n%s", m.View())
 	}
 	v = m.View()
-	for _, want := range []string{"Install GitHub CLI", "Installed: GitHub CLI · Windows Package Manager", "ATLAS never answers for you", "remove it later from My Software", "Enter to continue"} {
+	for _, want := range []string{"Install GitHub CLI", "Installed: GitHub CLI · Windows Package Manager", "ATLAS never answers for you", "remove it later from Program Remover", "Enter to continue"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("install preview missing %q:\n%s", want, v)
 		}
@@ -133,10 +133,10 @@ func suggestedSection(v string) string {
 
 func TestDiscoverAlreadyInstalledAndMultiSelect(t *testing.T) {
 	m, calls := bootDiscover(t, true)
-	scr := m.Screen(nav.DiscoverApps).(*screens.Discover)
+	scr := leafOf(m, nav.AppHangar).(*screens.Discover)
 	// Switch to Development and find Git, which is installed.
 	for i := 0; i < 8 && !strings.Contains(m.View(), "[Development]"); i++ {
-		m = press(t, m, "right")
+		m = press(t, m, "f")
 	}
 	for i := 0; i < 20 && !strings.Contains(highlighted(m), "Git · "); i++ {
 		m = press(t, m, "down")

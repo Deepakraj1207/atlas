@@ -1,53 +1,81 @@
-# System's Drivers, Benchmark, Devices and Schedule tabs and the Security
-# section. Read-only: nothing is confirmed, installed or changed.
+# Driver Updater, Benchmark Testing, Device Tester, Scheduled Tasks,
+# Privacy & Security and Super Optimizer › Debloat. Read-only: nothing is
+# confirmed, installed or changed.
 until 20 Press ? for help
-keys -
-until 10 Right now
-keys right
-keys right
-keys right
-until 60 Drivers || Couldn't read the drivers
-until 60 Made by
+keys 3
+until 60 Made by || Couldn't read the drivers
 absent Couldn't read the drivers
+expect Driver Updater
+expect [All drivers]
 snap drivers
-keys right
+keys 0
 until 10 Press Enter to run it
+expect Benchmark Testing
 snap benchmark
-keys right
-until 30 Keyboard
-gone 30 Reading…
-absent Couldn't list the devices
-snap devices
+keys -
+until 30 Press every key
+expect Device Tester
+expect [Keyboard]
+snap devices keyboard
 keys enter
 until 5 Keyboard test
 keys a
 keys 1
 until 5 [A]
-expect System
-keys esc
-until 5 Screen colours
+expect Device Tester
+# The test takes every key, including the arrows that switch tabs.
 keys right
+wait 300
+expect Keyboard test
+keys esc
+until 5 Press every key
+keys right
+until 30 Screen colours
+gone 30 Reading…
+absent Couldn't list the devices
+expect [Screen]
+snap devices screen
+keys right
+until 5 Sound: left speaker
+keys right
+until 5 Opens the camera app
+snap devices camera
+keys =
 until 30 Scheduled jobs
+expect Scheduled Tasks
 expect Not scheduled
 absent Couldn't read the schedule
-snap schedule
-keys =
-until 120 Checks
-expect Antivirus
+snap routines
+keys right
+until 10 [Log]
+snap log
+keys 9
+until 120 Camera, microphone and location
+expect Privacy & Security
+expect [App permissions]
+snap app permissions
+keys right
+until 120 Antivirus
 expect Firewall
 expect Windows updates
 absent Some checks couldn't run
-snap security
+snap protection
 keys m
 wait 1500
-snap security advanced
+snap protection advanced
 keys m
+keys right
+until 10 Open to other computers
+snap network
 keys right
 until 10 Privacy settings
 expect advertising ID
-snap privacy
-keys right
+snap tracking
+keys 8
+until 10 [Cleanup]
+keys left
 until 120 Preinstalled apps
 absent Couldn't list the apps
+expect [Debloat]
 snap debloat
 keys q

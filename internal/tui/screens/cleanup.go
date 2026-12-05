@@ -98,8 +98,8 @@ func (c *Cleanup) request(entries []cleanupEntry) tea.Cmd {
 // Update handles movement, selection and actions.
 func (c *Cleanup) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	key, ok := msg.(tea.KeyMsg)
-	if !ok {
-		return c, nil
+	if !ok || !ctx.Data.CleanupAvailable {
+		return c, nil // nothing to offer when cleanup can't run
 	}
 	all := c.all(ctx)
 	live := map[string]bool{}
@@ -156,6 +156,9 @@ func (c *Cleanup) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 
 // Hints lists the keys.
 func (c *Cleanup) Hints(ctx Context) []components.KeyHint {
+	if !ctx.Data.CleanupAvailable {
+		return nil
+	}
 	h := []components.KeyHint{}
 	if len(c.all(ctx)) == 0 {
 		return []components.KeyHint{{Key: "enter", Desc: "look for things to tidy"}, {Key: "a", Desc: "analyze"}}
@@ -175,7 +178,7 @@ func (c *Cleanup) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	d := ctx.Data
-	head := components.PageHead(t, "Cleanup", "Nothing is removed until you confirm", w) + "\n\n"
+	head := pageHead(ctx, "Cleanup", "Nothing is removed until you confirm", w) + "\n\n"
 
 	switch {
 	case !d.CleanupAvailable:
@@ -214,7 +217,7 @@ func (c *Cleanup) View(ctx Context) string {
 		lines = append(lines, components.Truncate(prefix+style(mark+text), w))
 	}
 
-	lines = append(lines, components.Section(t, t.Heading.Render("Suggested by Smart Analysis"), w))
+	lines = append(lines, components.Section(t, t.Heading.Render("Suggested by analysis"), w))
 	switch {
 	case d.Analysis == nil && d.Summary == nil:
 		note("Scan your system and analyze it to get suggestions.", t.Muted.Render)

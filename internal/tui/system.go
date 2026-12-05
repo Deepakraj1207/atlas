@@ -8,7 +8,6 @@ import (
 
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
-	"github.com/deepakraj1207/atlas/internal/tui/nav"
 	"github.com/deepakraj1207/atlas/internal/tui/screens"
 )
 
@@ -89,10 +88,10 @@ func waitStorage(ch chan storageEvent) tea.Cmd {
 
 // monitorOpen reports whether the live monitor is on screen.
 func (m Model) monitorOpen() bool {
-	if m.nav.Current() != nav.System || m.mon == nil {
+	if m.mon == nil {
 		return false
 	}
-	s, ok := m.screens[nav.System].(*screens.System)
+	s, ok := m.leaf().(*screens.System)
 	return ok && s.MonitorOpen(m.data.Stress != nil)
 }
 

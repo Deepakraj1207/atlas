@@ -201,7 +201,7 @@ func supportFindings(runtimes []core.Runtime, now time.Time) (ended, ending, vc 
 				Title:      fmt.Sprintf("Support for %s ends %s", label, EndPhrase(g.support.EndDate)),
 				Summary:    fmt.Sprintf("After %s, %s stops receiving fixes, including security fixes.", when, label),
 				Why:        "Planning a move to a newer version now avoids a rush later.",
-				Suggestion: "When convenient, install a newer supported version. Dependencies (5) shows what uses this one.",
+				Suggestion: "When convenient, install a newer supported version.",
 				Items:      g.items, Details: details, Reference: g.support.Reference,
 			})
 		case g.distro:
@@ -219,7 +219,7 @@ func supportFindings(runtimes []core.Runtime, now time.Time) (ended, ending, vc 
 				Title:      fmt.Sprintf("%s no longer gets security fixes", label),
 				Summary:    fmt.Sprintf("Support for %s ended %s.", label, EndPhrase(g.support.EndDate)),
 				Why:        "Software that no longer gets fixes can have known security problems that will never be patched.",
-				Suggestion: "Install a supported version (the newest is usually best). Before removing this one, check Dependencies (5) for anything that still needs it; Cleanup (6) checks again before removing anything.",
+				Suggestion: "Install a supported version (the newest is usually best). Super Optimizer › Cleanup (8) checks what still needs this one before removing it.",
 				Items:      g.items, Details: details, Reference: g.support.Reference,
 			})
 		}
@@ -312,7 +312,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("%s is listed twice with different versions", name),
 				Summary:    fmt.Sprintf("Windows and %s each list it, with versions %s and %s. It may be installed twice, or %s's record may be out of date.", other, g[0].Version, g[1].Version, other),
 				Why:        "If it's installed twice, the copies are updated separately. If the record is out of date, updates through that tool may not work as expected.",
-				Suggestion: "Check Windows Settings › Apps to see whether it appears twice. If it does, you can remove the copy you don't use from Cleanup (6).",
+				Suggestion: "Check Windows Settings › Apps to see whether it appears twice. If it does, you can remove the copy you don't use from Super Optimizer › Cleanup (8).",
 				Items:      refs, Details: details,
 			})
 			continue
@@ -323,7 +323,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("%s is installed more than once", name),
 				Summary:    fmt.Sprintf("%d copies were installed by different tools.", len(g)),
 				Why:        "Separate copies are updated separately and can disagree about which one runs when you type its name or open it.",
-				Suggestion: "Keeping one copy is usually simpler. You can remove the one you don't use from Cleanup (6).",
+				Suggestion: "Keeping one copy is usually simpler. You can remove the one you don't use from Super Optimizer › Cleanup (8).",
 				Items:      refs, Details: details,
 			})
 		} else {
@@ -332,7 +332,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("Several versions of %s are installed", name),
 				Summary:    fmt.Sprintf("%d versions are installed side by side.", len(g)),
 				Why:        "Sometimes this is deliberate, for example to test with an older version. Often the old one is left over from an upgrade.",
-				Suggestion: "If you don't need the older version, you can remove it from Cleanup (6).",
+				Suggestion: "If you don't need the older version, you can remove it from Super Optimizer › Cleanup (8).",
 				Items:      refs, Details: details,
 			})
 		}
@@ -371,7 +371,7 @@ func unusedFinding(in Inputs) (*core.Finding, int) {
 		Title:      fmt.Sprintf("%d apps haven't been opened in over a year", len(refs)),
 		Summary:    "Windows recorded when you last opened these, and it was more than a year ago.",
 		Why:        "Unused software still takes space and may still need updates.",
-		Suggestion: "If you don't need them any more, you can remove them from Cleanup (6).",
+		Suggestion: "If you don't need them any more, you can remove them from Super Optimizer › Cleanup (8).",
 		Items:      capItems(refs), Details: details,
 		Reference: "Windows UserAssist records (stay on this computer)",
 	}, matched
@@ -393,7 +393,7 @@ func unneededFindings(runtimes []core.Runtime, items []core.SoftwareItem) []core
 			Title:      fmt.Sprintf("%s (%s) may no longer be needed", label, r.Name),
 			Summary:    "Nothing else installed lists it as a requirement, and it was installed automatically rather than by you.",
 			Why:        "Runtimes left behind after the software that needed them was removed only take up space.",
-			Suggestion: "If you don't use it directly, you can remove it from Cleanup (6), which checks again first.",
+			Suggestion: "If you don't use it directly, you can remove it from Super Optimizer › Cleanup (8), which checks again first.",
 			Items:      []core.ItemRef{{Name: r.Name, Version: r.Version, Source: r.Source, PackageID: r.PackageID}},
 			Details:    []string{"Dependency data: " + r.DepsSource + ". Only hard requirements (Depends/Requires) are counted; packages that merely recommend it aren't."},
 		})
@@ -418,7 +418,7 @@ func freshnessFindings(in Inputs) []core.Finding {
 			Title:      "Updates haven't been checked yet",
 			Summary:    "ATLAS doesn't know yet whether newer versions of your software exist.",
 			Why:        "Newer versions fix bugs and security problems.",
-			Suggestion: "Check for updates from the Dashboard (1) or Updates (3). Checking only reads information.",
+			Suggestion: "Check for updates from the Home (1) or Program Updater (5). Checking only reads information.",
 		})
 	case pending > 0:
 		out = append(out, core.Finding{
@@ -426,7 +426,7 @@ func freshnessFindings(in Inputs) []core.Finding {
 			Title:      fmt.Sprintf("%d updates are waiting", pending),
 			Summary:    "Your last update check found newer versions that haven't been installed.",
 			Why:        "Updates often include security fixes.",
-			Suggestion: "Review them in Updates (3). Nothing installs until you confirm.",
+			Suggestion: "Review them in Program Updater (5). Nothing installs until you confirm.",
 			Items:      capItems(refs),
 		})
 	case in.Now.Sub(in.UpdateSummary.FinishedAt) > StaleCheckAfter:
@@ -435,7 +435,7 @@ func freshnessFindings(in Inputs) []core.Finding {
 			Title:      "Your last update check is more than two weeks old",
 			Summary:    "New versions may have come out since then.",
 			Why:        "Updates often include security fixes.",
-			Suggestion: "Check for updates again from the Dashboard (1) or Updates (3).",
+			Suggestion: "Check for updates again from the Home (1) or Program Updater (5).",
 		})
 	}
 	if in.Scan != nil && in.Now.Sub(in.Scan.FinishedAt) > StaleScanAfter {
@@ -444,7 +444,7 @@ func freshnessFindings(in Inputs) []core.Finding {
 			Title:      "Your software list is more than a month old",
 			Summary:    "This analysis is based on a scan from " + in.Scan.FinishedAt.Local().Format("2 Jan 2006") + ".",
 			Why:        "Software installed or removed since then isn't reflected here.",
-			Suggestion: "Scan again from the Dashboard (1), then analyze again.",
+			Suggestion: "Scan again from the Home (1), then analyze again.",
 		})
 	}
 	return out

@@ -5,30 +5,57 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
 )
 
-// ActivityHistory lists everything ATLAS has done, newest first.
-type ActivityHistory struct {
+// History lists what ATLAS has recorded, newest first: everything, or
+// only some kinds of entry. Modules show it as their History or Log tab.
+type History struct {
 	cursor int
+	title  string
+	sub    string
+	kinds  []string // kind prefixes to show; nil shows everything
+	empty  string
 }
 
-// NewActivityHistory creates the screen.
-func NewActivityHistory() *ActivityHistory { return &ActivityHistory{} }
+// NewHistory creates a history tab showing entries whose kind starts with
+// one of kinds (all entries when there are none). empty says what will
+// appear here.
+func NewHistory(title, sub, empty string, kinds ...string) *History {
+	return &History{title: title, sub: sub, empty: empty, kinds: kinds}
+}
+
+// entries are the recorded entries this tab shows.
+func (a *History) entries(all []core.Activity) []core.Activity {
+	if len(a.kinds) == 0 {
+		return all
+	}
+	var out []core.Activity
+	for _, e := range all {
+		for _, k := range a.kinds {
+			if strings.HasPrefix(e.Kind, k) {
+				out = append(out, e)
+				break
+			}
+		}
+	}
+	return out
+}
 
 // SelfScrolling reports that the screen keeps the selection in view itself.
-func (a *ActivityHistory) SelfScrolling() bool { return true }
+func (a *History) SelfScrolling() bool { return true }
 
 // Cursor returns the selected entry (for tests).
-func (a *ActivityHistory) Cursor() int { return a.cursor }
+func (a *History) Cursor() int { return a.cursor }
 
 // Update moves the selection.
-func (a *ActivityHistory) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
+func (a *History) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	key, ok := msg.(tea.KeyMsg)
 	if !ok {
 		return a, nil
 	}
-	n := len(ctx.Data.Activity)
+	n := len(a.entries(ctx.Data.Activity))
 	switch key.String() {
 	case "up", "k":
 		a.cursor--
@@ -47,20 +74,20 @@ func (a *ActivityHistory) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	return a, nil
 }
 
-// Hints lists Activity History keys.
-func (a *ActivityHistory) Hints(ctx Context) []components.KeyHint {
-	if len(ctx.Data.Activity) == 0 {
+// Hints lists the keys.
+func (a *History) Hints(ctx Context) []components.KeyHint {
+	if len(a.entries(ctx.Data.Activity)) == 0 {
 		return nil
 	}
 	return []components.KeyHint{{Key: "↑/↓", Desc: "choose entry"}}
 }
 
-// View renders the history.
-func (a *ActivityHistory) View(ctx Context) string {
+// View renders the entries.
+func (a *History) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	d := ctx.Data
-	head := components.PageHead(t, "Activity History", "Everything ATLAS has done, newest first", w) + "\n\n"
+	head := pageHead(ctx, a.title, a.sub, w) + "\n\n"
 
 	switch {
 	case !d.Available:
@@ -76,22 +103,21 @@ func (a *ActivityHistory) View(ctx Context) string {
 		return head + components.ErrorState{
 			Title: "History couldn't be read", Details: d.LoadErr, ShowDetails: ctx.Advanced(),
 		}.Render(t, w)
-	case len(d.Activity) == 0:
-		return head + components.EmptyState{
-			Title:   "Nothing has happened yet",
-			Message: "When ATLAS scans, or changes anything in later phases, each step is recorded here with its outcome.",
-		}.Render(t, w)
+	}
+	list := a.entries(d.Activity)
+	if len(list) == 0 {
+		return head + components.EmptyState{Title: "Nothing here yet", Message: a.empty}.Render(t, w)
 	}
 
-	a.cursor = min(max(a.cursor, 0), len(d.Activity)-1)
+	a.cursor = min(max(a.cursor, 0), len(list)-1)
 	whenW := 0
-	for _, e := range d.Activity {
+	for _, e := range list {
 		whenW = max(whenW, len(components.HumanTime(e.At, ctx.Now)))
 	}
 
 	var lines []string
 	selStart, selEnd := 0, 0
-	for i, e := range d.Activity {
+	for i, e := range list {
 		when := components.PadRight(components.HumanTime(e.At, ctx.Now), whenW)
 		marker := "  "
 		title := t.Body.Render(e.Title)
@@ -129,6 +155,6 @@ func (a *ActivityHistory) View(ctx Context) string {
 }
 
 var (
-	_ Screen        = (*ActivityHistory)(nil)
-	_ SelfScrolling = (*ActivityHistory)(nil)
+	_ Screen        = (*History)(nil)
+	_ SelfScrolling = (*History)(nil)
 )

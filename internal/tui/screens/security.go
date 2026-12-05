@@ -12,29 +12,37 @@ import (
 	"github.com/deepakraj1207/atlas/internal/tui/theme"
 )
 
-// Security has three tabs: how well the computer is protected, privacy
-// settings, and preinstalled apps and ads. Checking changes nothing; every
-// setting and removal is previewed and recorded.
+// Security is one of the security tabs: how well the computer is
+// protected, which apps used the camera, microphone or location, what is
+// open to other computers, privacy settings, and preinstalled apps and
+// ads. Checking changes nothing; every setting and removal is previewed
+// and recorded.
 type Security struct {
 	tab                     int
 	secIdx, privIdx, debIdx int
 }
 
 const (
-	secChecks = iota
-	secPrivacy
-	secDebloat
+	SecProtection = iota
+	SecApps
+	SecNetwork
+	SecPrivacy
+	SecDebloat
 )
 
-var secTabs = []string{"Security", "Privacy", "Debloat"}
+var secTabs = []string{"Protection", "App permissions", "Network", "Tracking", "Debloat"}
 
-// NewSecurity creates the Security screen.
-func NewSecurity() *Security { return &Security{} }
+// NewSecurity creates one of the security tabs (SecProtection …
+// SecDebloat), which a module shows as one of its tabs.
+func NewSecurity(tab int) *Security { return &Security{tab: tab} }
+
+// checks reports whether this tab shows results of the security checks.
+func (s *Security) checks() bool { return s.tab <= SecNetwork }
 
 // SelfScrolling: each tab fits itself to the height.
 func (s *Security) SelfScrolling() bool { return true }
 
-// Tab is the open tab: 0 Security, 1 Privacy, 2 Debloat.
+// Tab is which tab this is: SecProtection … SecDebloat.
 func (s *Security) Tab() int { return s.tab }
 
 // Update handles keys.
@@ -45,22 +53,16 @@ func (s *Security) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	}
 	k := key.String()
 	switch k {
-	case "right", "l":
-		s.tab = (s.tab + 1) % len(secTabs)
-		return s, nil
-	case "left", "h":
-		s.tab = (s.tab + len(secTabs) - 1) % len(secTabs)
-		return s, nil
 	case "s", "f5":
-		if s.tab == secDebloat {
+		if s.tab == SecDebloat {
 			return s, send(RefreshDebloatMsg{})
 		}
 		return s, send(RefreshSecurityMsg{})
 	}
 	switch s.tab {
-	case secChecks:
+	case SecProtection, SecApps, SecNetwork:
 		moveIdx(&s.secIdx, k, len(s.checkRows(ctx)))
-	case secPrivacy:
+	case SecPrivacy:
 		var ts []core.Tweak
 		if r := ctx.Data.Security; r != nil {
 			ts = r.Tweaks
@@ -69,7 +71,7 @@ func (s *Security) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		if (k == " " || k == "enter") && len(ts) > 0 {
 			return s, tweakRequest(ctx, ts[clampIdx(s.privIdx, len(ts))])
 		}
-	case secDebloat:
+	case SecDebloat:
 		rows := s.debloatRows(ctx)
 		moveIdx(&s.debIdx, k, len(rows))
 		if (k == " " || k == "enter") && len(rows) > 0 {
@@ -114,16 +116,16 @@ func tweakRequest(ctx Context, t core.Tweak) tea.Cmd {
 
 // Hints lists the keys for the open tab.
 func (s *Security) Hints(ctx Context) []components.KeyHint {
-	h := []components.KeyHint{{Key: "←/→", Desc: "tab"}, {Key: "↑/↓", Desc: "choose"}}
+	h := []components.KeyHint{{Key: "↑/↓", Desc: "choose"}}
 	switch s.tab {
-	case secPrivacy:
+	case SecPrivacy:
 		if r := ctx.Data.Security; r != nil && len(r.Tweaks) > 0 {
 			t := r.Tweaks[clampIdx(s.privIdx, len(r.Tweaks))]
 			if t.CanChange {
 				h = append(h, components.KeyHint{Key: "space", Desc: map[bool]string{true: "undo…", false: "turn on…"}[t.Applied]})
 			}
 		}
-	case secDebloat:
+	case SecDebloat:
 		rows := s.debloatRows(ctx)
 		if len(rows) > 0 {
 			r := rows[clampIdx(s.debIdx, len(rows))]
@@ -144,23 +146,27 @@ func (s *Security) View(ctx Context) string {
 	w := ctx.Width()
 	var sub string
 	switch s.tab {
-	case secChecks:
+	case SecProtection:
 		sub = securitySubtitle(ctx)
-	case secPrivacy:
+	case SecApps:
+		sub = "Apps that used the camera, microphone or location"
+	case SecNetwork:
+		sub = "Programs other computers can connect to"
+	case SecPrivacy:
 		sub = "Settings that share less about you. Each one can be undone"
 	default:
 		sub = "Preinstalled apps and adverts you can remove or turn off"
 	}
-	head := components.PageHead(t, "Security", sub, w) + "\n" + tabStrip(t, secTabs, s.tab, w) + "\n\n"
+	head := pageHead(ctx, secTabs[s.tab], sub, w) + "\n\n"
 	avail := max(ctx.Height()-strings.Count(head, "\n"), 3)
 	d := ctx.Data
 	if !d.SecurityAvailable {
 		return head + components.ErrorState{Title: "Security checks are unavailable", Summary: "ATLAS couldn't set them up."}.Render(t, w)
 	}
-	switch s.tab {
-	case secChecks:
+	switch {
+	case s.checks():
 		return head + s.checksView(ctx, w, avail)
-	case secPrivacy:
+	case s.tab == SecPrivacy:
 		return head + s.privacyView(ctx, w, avail)
 	}
 	return head + s.debloatView(ctx, w, avail)
@@ -252,15 +258,20 @@ func (s *Security) checkRows(ctx Context) []secRow {
 		return nil
 	}
 	var rows []secRow
-	for i := range r.Checks {
-		rows = append(rows, secRow{check: &r.Checks[i]})
-	}
-	for i := range r.Uses {
-		rows = append(rows, secRow{use: &r.Uses[i]})
-	}
-	for i := range r.Listeners {
-		if r.Listeners[i].Public || ctx.Advanced() {
-			rows = append(rows, secRow{listener: &r.Listeners[i]})
+	switch s.tab {
+	case SecProtection:
+		for i := range r.Checks {
+			rows = append(rows, secRow{check: &r.Checks[i]})
+		}
+	case SecApps:
+		for i := range r.Uses {
+			rows = append(rows, secRow{use: &r.Uses[i]})
+		}
+	case SecNetwork:
+		for i := range r.Listeners {
+			if r.Listeners[i].Public || ctx.Advanced() {
+				rows = append(rows, secRow{listener: &r.Listeners[i]})
+			}
 		}
 	}
 	return rows
@@ -291,17 +302,6 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 			lines = append(lines, "    "+style(l))
 		}
 	}
-	group := ""
-	heading := func(g string) {
-		if g == group {
-			return
-		}
-		if group != "" {
-			lines = append(lines, "")
-		}
-		group = g
-		lines = append(lines, t.Muted.Bold(true).Render(g))
-	}
 	for i, row := range rows {
 		sel := i == s.secIdx
 		prefix, style := "  ", t.Body.Render
@@ -310,7 +310,6 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 		}
 		switch {
 		case row.check != nil:
-			heading("Protection")
 			c := row.check
 			if sel {
 				selStart = len(lines)
@@ -325,7 +324,6 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 				}
 			}
 		case row.use != nil:
-			heading("Camera, microphone and location")
 			u := row.use
 			if sel {
 				selStart = len(lines)
@@ -341,11 +339,6 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 				more("To stop an app using it, open Settings › Privacy & security › "+capitalise(u.Capability)+".", t.Subtle.Render)
 			}
 		case row.listener != nil:
-			if len(r.Uses) == 0 && group == "Protection" {
-				heading("Camera, microphone and location")
-				lines = append(lines, "  "+t.Subtle.Render(noUses))
-			}
-			heading(map[bool]string{true: "Programs listening for connections", false: "Open to other computers"}[ctx.Advanced()])
 			l := row.listener
 			if sel {
 				selStart = len(lines)
@@ -372,20 +365,12 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 			selEnd = len(lines)
 		}
 	}
-	if len(r.Uses) == 0 && group == "Protection" {
-		heading("Camera, microphone and location")
-		lines = append(lines, "  "+t.Subtle.Render(noUses))
-	}
-	if !ctx.Advanced() {
-		public := 0
-		for _, l := range r.Listeners {
-			if l.Public {
-				public++
-			}
-		}
-		if public == 0 {
-			heading("Open to other computers")
-			lines = append(lines, "  "+t.Subtle.Render("Nothing accepts connections from other computers."))
+	if len(rows) == 0 {
+		switch s.tab {
+		case SecApps:
+			lines = append(lines, t.Subtle.Render(noUses))
+		case SecNetwork:
+			lines = append(lines, t.Subtle.Render("Nothing accepts connections from other computers."))
 		}
 	}
 	tail := ""
@@ -399,7 +384,11 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 		tail = "\n" + t.Warning.Render(components.Truncate(msg, w))
 	}
 	bh := min(len(lines)+2, max(avail-strings.Count(tail, "\n"), 3))
-	return components.Box(t, "Checks", strings.Join(windowLines(lines, selStart, max(selEnd, selStart+1), bh-2), "\n"), w, bh) + tail
+	box := map[int]string{SecProtection: "Checks", SecApps: "Camera, microphone and location", SecNetwork: "Open to other computers"}[s.tab]
+	if s.tab == SecNetwork && ctx.Advanced() {
+		box = "Programs listening for connections"
+	}
+	return components.Box(t, box, strings.Join(windowLines(lines, selStart, max(selEnd, selStart+1), bh-2), "\n"), w, bh) + tail
 }
 
 const noUses = "No app has used them, as far as the system records."
@@ -532,7 +521,7 @@ func (s *Security) debloatView(ctx Context, w, avail int) string {
 	case !r.Supported:
 		return components.EmptyState{
 			Title:   "Nothing to debloat here",
-			Message: "Linux doesn't come with advertising apps. To remove software you don't use, see My Software and Cleanup.",
+			Message: "Linux doesn't come with advertising apps. To remove software you don't use, see Program Remover and Cleanup.",
 		}.Render(t, w)
 	}
 	rows := s.debloatRows(ctx)

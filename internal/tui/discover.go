@@ -96,13 +96,13 @@ func installResultStatus(results []core.StepResult, recordErr error) components.
 	var st components.Status
 	switch {
 	case done == 0 && bad > 0 && stopped == bad:
-		st = components.Status{Text: "Install cancelled. Details are in Activity History (8).", Kind: components.StatusWarning}
+		st = components.Status{Text: "Install cancelled. Details are in Scheduled Tasks › Log (=).", Kind: components.StatusWarning}
 	case done > 0 && bad == 0:
-		st = components.Status{Text: fmt.Sprintf("Installed %d. Scan again to add it to My Software.", done), Kind: components.StatusSuccess}
+		st = components.Status{Text: fmt.Sprintf("Installed %d. Scan again to add it to Program Remover.", done), Kind: components.StatusSuccess}
 	case done > 0:
-		st = components.Status{Text: fmt.Sprintf("%d installed, %d didn't finish. Details are in Activity History (8).", done, bad), Kind: components.StatusWarning}
+		st = components.Status{Text: fmt.Sprintf("%d installed, %d didn't finish. Details are in Scheduled Tasks › Log (=).", done, bad), Kind: components.StatusWarning}
 	case bad > 0:
-		st = components.Status{Text: "The install didn't finish. The package manager's message is in Activity History (8).", Kind: components.StatusError}
+		st = components.Status{Text: "The install didn't finish. The package manager's message is in Scheduled Tasks › Log (=).", Kind: components.StatusError}
 	default:
 		st = components.Status{Text: "Nothing was installed.", Kind: components.StatusWarning}
 	}

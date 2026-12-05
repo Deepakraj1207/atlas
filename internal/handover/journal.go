@@ -65,7 +65,7 @@ func (j *Journal) Started(kind, doing string, steps []core.UpdateStep) {
 		Title:   "Started " + doing + " " + list(names),
 		Outcome: core.OutcomeStarted,
 		Summary: "ATLAS handed the terminal to your package manager, and was closed before the result came back. " +
-			"It doesn't know whether this finished. Scan again (Dashboard) to see what is really installed now.",
+			"It doesn't know whether this finished. Scan again (Home) to see what is really installed now.",
 		Details: "Commands that were about to run:\n" + strings.Join(commands, "\n"),
 	}
 	j.mu.Lock()

@@ -52,7 +52,7 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 		t.Errorf("Home should show the real count and when it was scanned:\n%s", home)
 	}
 
-	m = press(t, m, "2")
+	m = press(t, m, "4")
 	v := m.View()
 	if !strings.Contains(v, "Alpha Editor") || !strings.Contains(v, "Beta Shell") {
 		t.Error("My Software should list scanned apps")
@@ -64,7 +64,7 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 		t.Error("Simple mode should show the plain-language source label")
 	}
 
-	m = press(t, m, "8")
+	m = open(t, m, nav.ScheduledTasks, "Log")
 	v = m.View()
 	if !strings.Contains(v, "Scanned your system") || !strings.Contains(v, "Done") {
 		t.Error("Activity History should record the scan")
@@ -74,8 +74,8 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = scanFromHome(t, m)
-	m = press(t, m, "2")
-	sw := m.Screen(nav.MySoftware).(*screens.MySoftware)
+	m = press(t, m, "4")
+	sw := leafOf(m, nav.ProgramRemover).(*screens.MySoftware)
 
 	m = press(t, m, "/")
 	if !sw.CapturesInput() {
@@ -83,7 +83,7 @@ func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
 	}
 	// q, m and digits must type into the box, not quit or switch mode.
 	m = typeText(t, m, "beta q2m")
-	if m.Section() != nav.MySoftware || m.Config().UI.Mode != config.ModeSimple {
+	if m.Section() != nav.ProgramRemover || m.Config().UI.Mode != config.ModeSimple {
 		t.Fatal("global keys must not fire while typing a search")
 	}
 	if sw.Query() != "beta q2m" {
@@ -173,7 +173,7 @@ func TestPartialScanIsExplained(t *testing.T) {
 	if !strings.Contains(m.View(), "some sources missing") {
 		t.Error("Home should flag the partial scan")
 	}
-	m = press(t, m, "8")
+	m = open(t, m, nav.ScheduledTasks, "Log")
 	if !strings.Contains(m.View(), "couldn't read: Test broken") {
 		t.Error("history should name the failed source")
 	}
@@ -189,7 +189,7 @@ func TestPartialScanIsExplained(t *testing.T) {
 func TestClearSavedListRequiresConfirmation(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = scanFromHome(t, m)
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	for i := 0; i < 4; i++ {
 		m = press(t, m, "down")
 	}
@@ -219,7 +219,7 @@ func TestClearSavedListRequiresConfirmation(t *testing.T) {
 
 func TestPreviewOffSkipsOnlyReadOnlyActions(t *testing.T) {
 	m, _ := newTestModel(t)
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	m = press(t, m, "down")
 	m = press(t, m, "down")
 	m = press(t, m, "down") // Preview read-only actions
@@ -231,7 +231,7 @@ func TestPreviewOffSkipsOnlyReadOnlyActions(t *testing.T) {
 	if m.PreviewOpen() || m.Data().Summary == nil {
 		t.Fatal("a read-only scan should run straight away with previews off")
 	}
-	m = press(t, m, "9")
+	m = press(t, m, ",")
 	m = press(t, m, "down") // Saved software list (cursor kept at row 3)
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() {
@@ -260,7 +260,7 @@ func TestStoreUnavailableIsExplained(t *testing.T) {
 	if m.Scanning() {
 		t.Fatal("an unavailable plan must not start")
 	}
-	m = press(t, m, "2")
+	m = press(t, m, "4")
 	if !strings.Contains(m.View(), "can't be loaded") || strings.Contains(m.View(), "permission denied") {
 		t.Error("My Software should show a plain error, details hidden in Simple mode")
 	}
@@ -272,7 +272,7 @@ func TestStoreUnavailableIsExplained(t *testing.T) {
 
 func TestEmptyMySoftwareInvitesScan(t *testing.T) {
 	m, _ := newTestModel(t)
-	m = press(t, m, "2")
+	m = press(t, m, "4")
 	if !strings.Contains(m.View(), "You haven't scanned yet") {
 		t.Fatal("empty state expected")
 	}
@@ -302,7 +302,7 @@ func TestMySoftwareScrollsLongLists(t *testing.T) {
 	}
 	inv, _ := newTestInventory(t, testScanner{id: "one", items: many})
 	m := scanFromHome(t, boot(t, inv, filepath.Join(t.TempDir(), "c.yaml")))
-	m = press(t, m, "2")
+	m = press(t, m, "4")
 	m = press(t, m, "end")
 	v := m.View()
 	if !strings.Contains(v, "App Db") || strings.Contains(v, "App Aa") {

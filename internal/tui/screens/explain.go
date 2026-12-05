@@ -22,39 +22,6 @@ type AIStatus struct {
 	Provider     core.AIProvider
 }
 
-// maxItemsSent caps how many items of a finding are sent.
-const maxItemsSent = 15
-
-// FindingQuestion is exactly what is sent to explain a Smart Analysis
-// finding: what ATLAS shows, without technical details such as file paths.
-func FindingQuestion(f core.Finding) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "Smart Analysis observation: %s\n", f.Title)
-	line := func(label, s string) {
-		if s = strings.TrimSpace(s); s != "" {
-			fmt.Fprintf(&b, "%s: %s\n", label, s)
-		}
-	}
-	line("What ATLAS found", f.Summary)
-	line("Why ATLAS thinks it matters", f.Why)
-	line("ATLAS's suggestion", f.Suggestion)
-	if len(f.Items) > 0 {
-		b.WriteString("Items:\n")
-		for i, it := range f.Items {
-			if i == maxItemsSent {
-				fmt.Fprintf(&b, "- …and %d more\n", len(f.Items)-maxItemsSent)
-				break
-			}
-			s := core.NameAndVersion(it.Name, it.Version)
-			if it.Note != "" {
-				s += " (" + it.Note + ")"
-			}
-			b.WriteString("- " + s + "\n")
-		}
-	}
-	return strings.TrimSpace(b.String())
-}
-
 // ItemQuestion is exactly what is sent to explain one installed item. It
 // leaves out install locations, which can contain the user's name.
 func ItemQuestion(ctx Context, it core.SoftwareItem) string {
@@ -116,7 +83,7 @@ func ExplainPlan(ctx Context, subject, question string) core.ActionPlan {
 		Why:         "To get a plain-language explanation of what this is and whether it matters, without searching the web yourself.",
 		WhatChanges: []string{where + " Nothing on your computer changes.", "Cost: " + p.Billing},
 		Safety: "Only the text shown is sent: no file paths or the rest of your software list, and your user name and computer name are replaced. " +
-			strings.TrimSpace(handling+" AI answers can be wrong; check anything important before acting on it. The answer is advice only: ATLAS never runs anything it suggests. The question is recorded in Activity History."),
+			strings.TrimSpace(handling+" AI answers can be wrong; check anything important before acting on it. The answer is advice only: ATLAS never runs anything it suggests. The question is recorded in Scheduled Tasks › Log."),
 		Reversible: "Sending can't be undone. Nothing on your computer is changed, so there is nothing else to undo.",
 		Technical:  tech,
 		Available:  true,

@@ -20,9 +20,14 @@ servers, plugins and skills (D87). Release notes are in `packaging/release-notes
 **Since 0.2.2 (unreleased):** a System section on `-` with a live monitor, a storage
 explorer, startup programs (D88), drivers, a benchmark and stress test, device tests and
 scheduled jobs (`atlas -run`); a Security section on `=` with protection checks, privacy
-settings and debloating (D89).
+settings and debloating (D89). Then ATLAS took StellarHub's structure under the GPL
+(D90). Its sections are StellarHub's 12 modules, in StellarHub's order, plus AI Tools
+and Settings. Each module has StellarHub's tabs, showing only the ones ATLAS can fill
+so far. The Smart Analysis, Dependencies and Activity History screens are gone.
+Analysis now lives in Super Optimizer › Cleanup, and the record of everything ATLAS has
+done is in Scheduled Tasks › Log.
 
-- MIT licence; `atlas -version` shows version, commit and build date.
+- GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
   (`atlas-lifecycle`) and checksums, all checked automatically; a version tag creates a
   draft release for a person to publish.
@@ -88,26 +93,25 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Scan service** | done | Parallel, per-source timeouts, panic-safe, cancellable; complete/partial/failed/nothing/cancelled |
 | **SQLite store** | done | Pure-Go driver, versioned migrations, latest list + scan summaries + activity |
 | **Scan My System** | done | Preview → confirm → live per-source progress → status line → saved; `x` stops |
-| **My Software** | done | Searchable list, apps/everything filter, details, data-sized columns, empty and error states |
-| **Activity History** | done | Every scan and clear recorded with outcome; details in Advanced mode |
-| **Dashboard** (Home) | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
+| **Program Remover › Programs** (was My Software) | done | Searchable list, apps/everything filter, details, data-sized columns, empty and error states |
+| **History and Log tabs** (were Activity History, D90) | done | Everything recorded with its outcome: Scheduled Tasks › Log shows it all, Program Remover › History removals, App Hangar › History installs; details in Advanced mode |
+| **Home** | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
 | **Clear saved list** | done | Settings → preview → confirm; never touches installed software; recorded |
 | **Update checks** | done | winget, Chocolatey, Scoop (Windows); APT, DNF or Zypper (by distribution), Snap, Flatpak (Linux). Read-only, parallel, timeouts, cancellable |
-| **Updates screen** | done | Apps listed, system components behind `f`, held packages shown but never selected; select, update selected, update all |
+| **Program Updater › Programs** | done | Apps listed, system components behind `f`, held packages shown but never selected; select, update selected, update all |
 | **Installing updates** | done | Preview lists every change, permission prompts, rollback per manager, exact commands (Advanced). Then ATLAS hands the terminal to each package manager |
 | **Elevation** | done | sudo on Linux (password asked by sudo), Windows installers may show UAC, Chocolatey and global Scoop blocked with an explanation unless ATLAS runs as administrator |
 | **Results** | done | Per-step outcome, exit codes and restart notices in Activity History; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |
-| **Smart Analysis** | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
-| **What ATLAS checked** | done | Every check listed with its result, including "none found" and "not checked" with the reason |
-| **Dependencies** | done | Runtimes grouped by version with support status; direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records; "not recorded" where Windows keeps none |
+| **Analysis** (started with `a` in Super Optimizer › Cleanup; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
+| **Dependency records** | done | Direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records, used by the removal safety gate; the Dependencies screen was removed in D90 |
 | **Analysis storage** | done | Schema v3; latest analysis kept as one document; cleared with the software list; marked stale after a newer scan |
-| **Removing software** | done | From My Software (`r`) or Cleanup suggestions. Every plan re-reads dependency records; blocked items say why |
+| **Removing software** | done | From Program Remover (`r`) or Super Optimizer › Cleanup suggestions. Every plan re-reads dependency records; blocked items say why |
 | **Safety gate** | done | Blocks: anything other installed software needs; anything whose dependency records couldn't be read completely (fails closed, D77); dpkg Essential/required; DNF protected list; tools ATLAS or the OS rely on; runtimes and components whose users can't be determined; software owned by more than one package manager; RPM removals where the distribution's tool isn't DNF or Zypper |
 | **Things to tidy** | done | Exact, read-only discovery: APT and DNF caches, packages APT or DNF marks unneeded, old snap revisions, old Scoop versions and downloads; sizes shown |
 | **Destructive confirmation** | done | Removal and clean-up previews need `r`; Enter alone never confirms a deletion |
-| **Run and record** | done | Same terminal handover as updates; removed software leaves My Software only when no source lists it any more (D79); Smart Analysis marked stale; Activity History records everything |
+| **Run and record** | done | Same terminal handover as updates; removed software leaves Program Remover only when no source lists it any more (D79); analysis marked stale; everything is recorded in the log |
 | **AI explanations** | done | Claude (Anthropic API, billed, worst case shown) or Ollama (local, free); identifying names removed before the preview; answer limit configurable; advice only (D81) |
-| **Discover Apps** | done | 30 curated tools in 7 categories, embedded and validated at build time, dated 2026-11; suggestions only from local data with a reason ("because you have Git"); installed and not-installable tools clearly marked with the reason |
+| **App Hangar › Catalog** (was Discover Apps) | done | 30 curated tools in 7 categories, embedded and validated at build time, dated 2026-11; suggestions only from local data with a reason ("because you have Git"); installed and not-installable tools clearly marked with the reason |
 | **Installing** | done | Picks the best available manager (winget, Scoop, Chocolatey; APT, DNF, Flatpak, Snap); blocks Chocolatey without admin, APT without package lists, Flatpak without Flathub; adds a missing Scoop bucket as a visible step; classic snaps explained |
 | Windows verification tooling | done | `atlas -selftest` (read-only report), Windows CI, `tools/conharness` (drives ATLAS in a real Windows console) |
 
@@ -122,7 +126,7 @@ fixed one at a time, each with regression tests that fail on the old code:
 - ATLAS never asks for elevation for itself. It explains when sudo, UAC or PolicyKit may ask.
 - No `-y`, purge, force or delete-data flags are ever passed. Users' settings and data are kept.
 - No sample data in shipped code; test fixtures live only in `_test.go` files.
-- Every scan, check, analysis, clear and update run is recorded in Activity History.
+- Every scan, check, analysis, clear and update run is recorded (Scheduled Tasks › Log).
 - Success is never reported from an exit code alone: removals and updates count only
   once the computer confirms them; otherwise the records are kept.
 - Nothing is sent to an AI unless the user turned it on and confirmed a preview of the

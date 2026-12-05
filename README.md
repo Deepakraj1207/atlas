@@ -11,9 +11,9 @@ in plain language, from your terminal.**
 [![Windows](https://github.com/Deepakraj1207/atlas/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Deepakraj1207/atlas/actions/workflows/windows.yml)
 [![Linux](https://github.com/Deepakraj1207/atlas/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/Deepakraj1207/atlas/actions/workflows/linux.yml)
 ![Platforms](https://img.shields.io/badge/platform-Windows%2011%20%7C%20Linux-informational)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-<img src="docs/images/dashboard.png" alt="The ATLAS Dashboard: a 'What would you like to do?' list, the computer at a glance, and the number of apps, updates and runtimes" width="900">
+<img src="docs/images/dashboard.png" alt="ATLAS Home (0.2.0): a 'What would you like to do?' list, the computer at a glance, and the number of apps, updates and runtimes" width="900">
 
 [🚀 Install](#-install) · [🧭 First steps](#-first-steps) · [🧩 Features](#-features) · [⌨️ Keys](#️-keyboard) · [❓ Help](#-troubleshooting)
 
@@ -135,7 +135,7 @@ curl -fsSL https://raw.githubusercontent.com/Deepakraj1207/atlas/main/install.sh
 
 This removes the program (and on Windows its PATH entry). Your settings and saved data
 are kept; [delete their folders](#️-settings-and-files) too if you want them gone. If you
-scheduled jobs (System › Schedule), turn them off there first, or delete the `ATLAS`
+scheduled jobs (Scheduled Tasks › Routines), turn them off there first, or delete the `ATLAS`
 folder in Task Scheduler (Windows) or `~/.config/systemd/user/atlas-*` (Linux).
 
 ---
@@ -144,8 +144,10 @@ folder in Task Scheduler (Windows) or `~/.config/systemd/user/atlas-*` (Linux).
 
 ### 1️⃣ Start ATLAS
 
-Type `atlas`. You land on the **Dashboard**: a list of the common jobs, your computer
-at a glance, and what to do next. Use **↑ ↓** to choose and **Enter** to select.
+Type `atlas`. You land on **Home**: a list of the common jobs, your computer at a
+glance, and what to do next. Use **↑ ↓** to choose and **Enter** to select. The modules
+are listed on the left; press a module's key to open it, and **← →** to move between its
+tabs.
 
 ### 2️⃣ Scan your system
 
@@ -155,124 +157,122 @@ information and takes a few seconds.
 
 <img src="docs/images/preview.png" alt="The preview shown before a scan: what will happen, why, what will change, whether it is safe and whether it can be undone" width="820">
 
-### 3️⃣ Browse and search your software
+### 3️⃣ Browse, search and remove programs
 
-Press **2** for **My Software**: everything that was found, in one list. Press **/** to
-search (from any screen), **Enter** for details, and **f** to also show libraries and
-system components.
-
-<img src="docs/images/mysoftware.png" alt="My Software: a searchable list of installed apps with their version and where they were found" width="820">
+Press **4** for **Program Remover**: everything that was found, in one list. Press **/**
+to search (from any screen), **Enter** for details, **f** to also show libraries and
+system components, and **r** to remove something. Before any removal ATLAS checks again
+what depends on it, and refuses to remove anything other software or your system needs.
+Removals need the **r** key; Enter alone never deletes anything. The **History** tab
+lists what was removed.
 
 ### 4️⃣ Check for updates
 
-Choose **Check for updates** on the Dashboard, or press **3**. ATLAS asks your package
-managers which software has newer versions. In **Updates**, press **u** to update
+Choose **Check for updates** on Home, or press **5** for **Program Updater**. ATLAS asks
+your package managers which software has newer versions. Press **u** to update
 everything, or **Space** to pick some and **Enter** to update those. Updates run in your
 terminal through the package manager itself, so you see its real output.
 
-### 5️⃣ Get plain-language insight
+### 5️⃣ Clean up and speed up
 
-Choose **Analyze installed software** (or press **4**, then **Enter** or **a**). **Smart
-Analysis** points out what's worth knowing: runtimes that no longer get security fixes,
-apps installed twice, old versions, and apps you haven't opened in a year (Windows). It
-also lists what it checked, and what it couldn't check.
+Press **8** for **Super Optimizer**:
 
-<img src="docs/images/analysis.png" alt="Smart Analysis: an observation with why it matters and what you can do" width="820">
+- **Cleanup**: `c` looks for package caches, old versions and leftovers. `a` analyzes
+  your software and suggests what you could remove: apps installed twice, old versions,
+  runtimes nothing needs and apps you haven't opened in a year (Windows).
+- **Startup**: the programs that start when you sign in. `Space` turns one off or on,
+  the same way Task Manager (Windows) or your desktop's startup settings (Linux) do.
+- **Debloat** (Windows): turn off Start suggestions, tips, lock-screen adverts and other
+  promotions, and remove preinstalled apps such as Solitaire, News or sponsored games for
+  your account (`Enter`, then `r`). Each can be installed again from the Microsoft Store.
 
-Press **5** for **Dependencies**: which runtimes (Python, Node.js, Java, .NET, Visual
-C++) other software needs, and whether they're still supported.
+### 6️⃣ Find useful apps
 
-<img src="docs/images/dependencies.png" alt="Dependencies: runtimes grouped by version, with support dates and how many packages need each one" width="820">
+Press **6** for **App Hangar**: free, well-known tools that fit what you already use,
+with the reason for each suggestion (`f` changes the category). Suggestions are built
+from your own software list, with no internet lookups. The **History** tab lists what
+was installed.
 
-### 6️⃣ Clean up safely
+### 7️⃣ Look after your computer
 
-Press **6** for **Cleanup**: remove software you don't need and clear package caches and
-old versions. Before any removal ATLAS checks again what depends on it, and refuses to
-remove anything other software or your system needs. Deletions need the **r** key; Enter
-alone never deletes anything.
+- **2 Live Monitor**: live processor, memory, drive, network, battery and temperature
+  readings, updated every second, and the busiest programs. `o` sorts them by memory,
+  and `e` ends one after a preview.
+- **3 Driver Updater**: every device and its driver, devices that aren't working with
+  what to do about them, and `u` to ask Windows Update (or fwupd on Linux) for newer
+  drivers. ATLAS never installs a driver itself: `i` opens Windows' own optional updates,
+  which can roll a driver back.
+- **7 Storage Checker**: pick your home folder or a drive and see what fills it, biggest
+  first. `Enter` opens a folder, `Backspace` goes back up, `f` lists the largest files
+  and `o` shows one in your file manager. Looking changes nothing.
+- **0 Benchmark Testing**: `Enter` times the processor, memory and drive in about ten
+  seconds and keeps every result so you can compare. `p` runs a stress test that keeps
+  every processor thread busy while showing load and heat; `x` stops it.
+- **- Device Tester**: a keyboard test that lights each key you press, full-screen
+  colours for spotting dead pixels, a tone on the left, right or both speakers, the
+  camera, and a mouse test with clicks per second.
+- **= Scheduled Tasks**: **Routines** lets ATLAS look for software, updates or things to
+  tidy every day, week or month, using Task Scheduler or a systemd timer. Scheduled jobs
+  only look and record; nothing is installed, updated or removed without you. **Log**
+  lists everything ATLAS has done.
 
-### 7️⃣ Discover useful tools
+### 8️⃣ Check your privacy and security
 
-Press **7** for **Discover Apps**: free, well-known tools that fit what you already use,
-with the reason for each suggestion. Suggestions are built from your own software list,
-with no internet lookups.
+Press **9** for **Privacy & Security**:
 
-### 8️⃣ See your AI tools
+- **App permissions**: which apps used the camera, microphone or location, and when.
+- **Protection**: antivirus, firewall, Windows updates, drive encryption, Secure Boot,
+  the security chip, permission prompts, Remote Desktop, old file sharing and automatic
+  sign-in (on Linux: firewall, encryption, Secure Boot, automatic updates and SSH), each
+  with what to do. Checking changes nothing.
+- **Network**: which programs other computers can connect to.
+- **Tracking**: settings that share less about you, such as the advertising ID, online
+  speech recognition and typing data (GNOME settings on Linux). `Space` turns one on
+  after a preview; ATLAS notes the old value first, so `Space` again puts back exactly
+  what was there.
 
-Press **0** for **AI Tools**: every MCP server, plugin and skill set up in Claude Code,
+### 9️⃣ See your AI tools
+
+Press **.** for **AI Tools**: every MCP server, plugin and skill set up in Claude Code,
 Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex, in one list. Turn Claude
 Code plugins on or off, and remove MCP servers and skills you don't use, each after a
 preview. ATLAS keeps a backup of every file it changes and never shows an MCP server's
 keys or environment.
 
-### 9️⃣ Look after your computer
-
-Press **-** (the key after 0) for **System**. Its tabs (`←` `→`):
-
-- **Monitor**: live processor, memory, drive, network, battery and temperature readings,
-  updated every second, and the busiest programs. `o` sorts them by memory, and `e` ends
-  one after a preview.
-- **Storage**: pick your home folder or a drive and see what fills it, biggest first.
-  `Enter` opens a folder, `Backspace` goes back up, `f` lists the largest files and `o`
-  shows one in your file manager. Looking changes nothing.
-- **Startup**: the programs that start when you sign in. `Space` turns one off or on,
-  the same way Task Manager (Windows) or your desktop's startup settings (Linux) do.
-- **Drivers**: every device and its driver, devices that aren't working with what to do
-  about them, and `u` to ask Windows Update (or fwupd on Linux) for newer drivers. ATLAS
-  never installs a driver itself: `i` opens Windows' own optional updates, which can roll
-  a driver back.
-- **Benchmark**: `Enter` times the processor, memory and drive in about ten seconds and
-  keeps every result so you can compare. `p` runs a stress test that keeps every
-  processor thread busy while showing load and heat; `x` stops it.
-- **Devices**: a keyboard test that lights each key you press, a mouse test with clicks
-  per second, full-screen colours for spotting dead pixels, a tone on the left, right or
-  both speakers, and a list of screens, cameras, microphones and speakers.
-- **Schedule**: let ATLAS look for software, updates or things to tidy every day, week or
-  month, using Task Scheduler or a systemd timer. Scheduled jobs only look and record;
-  nothing is installed, updated or removed without you.
-
-### 🔟 Check your security and privacy
-
-Press **=** for **Security**:
-
-- **Security**: antivirus, firewall, Windows updates, drive encryption, Secure Boot, the
-  security chip, permission prompts, Remote Desktop, old file sharing and automatic
-  sign-in (on Linux: firewall, encryption, Secure Boot, automatic updates and SSH), each
-  with what to do. It also shows which apps used the camera, microphone or location and
-  which programs other computers can connect to. Checking changes nothing.
-- **Privacy**: settings that share less about you, such as the advertising ID, online
-  speech recognition and typing data (GNOME settings on Linux). `Space` turns one on
-  after a preview; ATLAS notes the old value first, so `Space` again puts back exactly
-  what was there.
-- **Debloat** (Windows): turn off Start suggestions, tips, lock-screen adverts and other
-  promotions, and remove preinstalled apps such as Solitaire, News or sponsored games for
-  your account (`Enter`, then `r`). Each can be installed again from the Microsoft Store.
-
 > 💡 Press **?** on any screen to see its keys. Press **m** for **Advanced mode** (package
 > IDs, paths and the exact commands) and **t** for the light theme.
 
-<sub>Screenshots: ATLAS 0.2.0 at 120×30 on Ubuntu. On Windows it shows your Windows
-version and your Windows apps.</sub>
+<sub>Screenshots: ATLAS 0.2.0 at 120×30 on Ubuntu, before the StellarHub layout. On
+Windows it shows your Windows version and your Windows apps.</sub>
 
 ---
 
 ## 🧩 Features
 
-| | Feature | What it does |
+ATLAS is laid out like [StellarHub](https://github.com/estebanarosemena/StellarHub): the
+same twelve modules in the same order, each with StellarHub's tabs. ATLAS adds AI Tools and
+Settings. A module shows only the tabs ATLAS can fill so far; the rest are on the way.
+
+| Key | Module | Tabs today | What it does |
+|---|---|---|---|
+| `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
+| `2` | 📈 **Live Monitor** | Overview | Processor, memory, disks, network, battery, temperatures and the busiest programs, live |
+| `3` | 🧩 **Driver Updater** | All drivers | Devices and their drivers, devices that need attention, and newer drivers from Windows Update |
+| `4` | 📋 **Program Remover** | Programs · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
+| `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
+| `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
+| `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
+| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Debloat | Caches, old versions and leftovers; analysis of duplicates, old versions and unused apps; startup programs; preinstalled apps and adverts |
+| `9` | 🛡️ **Privacy & Security** | App permissions · Protection · Network · Tracking | Recent camera, microphone and location use; protection checks in plain words; what other computers can reach; privacy settings you can undo |
+| `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
+| `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
+| `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
+| `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
+| `,` | ⚙️ **Settings** | | Mode, theme, previews, AI explanations, and where ATLAS keeps its files |
+
+| | Also | |
 |---|---|---|
-| 🏠 | **Dashboard** | What would you like to do?, your computer at a glance (system, memory, disk), real counts of apps, updates, runtimes and things to clean up, and next steps |
-| 🔍 | **Scan My System** | Finds installed software without changing anything. Windows: installed programs, winget, Chocolatey, Scoop. Linux: dpkg/apt, RPM, Snap, Flatpak |
-| 📋 | **My Software** | Searchable list with details; libraries and runtimes are hidden unless you ask |
-| ⬆️ | **Updates** | Checks winget, Chocolatey and Scoop (Windows), and APT, DNF or Zypper, Snap and Flatpak (Linux). Update all, or pick. Only what the computer confirms counts as updated |
-| 🧠 | **Smart Analysis** | Plain-language observations: unsupported runtimes, duplicates, old versions, unused apps |
-| 🔗 | **Dependencies** | Which software needs which runtime, from your package managers' own records |
-| 🧹 | **Cleanup** | Removes software and clears caches, after re-checking dependencies; refuses when it can't be sure |
-| 🎁 | **Discover Apps** | Suggests free tools that fit what you use, and installs them after a preview |
-| 📜 | **Activity History** | A record of everything ATLAS has done |
-| 🧰 | **AI Tools** | Lists the MCP servers, plugins and skills in your AI apps; turns plugins on or off and removes servers and skills, with a backup |
-| 📈 | **System** | Live monitor, a storage explorer, startup programs, drivers and driver updates, a benchmark and stress test, keyboard, mouse, screen and speaker tests, and scheduled maintenance |
-| 🛡️ | **Security** | Protection checks in plain words, recent camera, microphone and location use, open network ports, privacy settings you can undo, and preinstalled apps and adverts you can remove |
-| 🤖 | **AI explanations** | Optional, off by default: ask an AI to explain an app or a finding ([details](#-ai-explanations-optional)) |
+| 🤖 | **AI explanations** | Optional, off by default: ask an AI to explain an app ([details](#-ai-explanations-optional)) |
 | 🎨 | **Comfort** | Simple and Advanced modes, dark and light themes, help on every screen, works from 40×10 up |
 
 ---
@@ -291,7 +291,7 @@ version and your Windows apps.</sub>
   apps are kept.
 - ✅ After a removal or update, ATLAS checks the computer again. Anything it can't
   confirm stays listed.
-- ✅ Every action is recorded in **Activity History** (press **8**).
+- ✅ Every action is recorded in **Scheduled Tasks › Log** (press **=**, then **→**).
 
 ---
 
@@ -300,9 +300,10 @@ version and your Windows apps.</sub>
 | Key | Action |
 |---|---|
 | `↑` `↓` · `Enter` | Move through the list on screen · choose |
-| `Esc` | Back: close what's open, then move to the section list (`↑` `↓`, `Enter` to open) |
-| `1`–`9`, `0`, `-`, `=` · `Tab` | Jump to a section (`0` is AI Tools, `-` is System, `=` is Security) · next section |
-| `/` | Search your software, from anywhere |
+| `Esc` | Back: close what's open, then move to the module list (`↑` `↓`, `Enter` to open) |
+| `1`–`9`, `0`, `-`, `=`, `.`, `,` · `Tab` | Jump to a module (see the table above) · next module |
+| `←` `→` | Next / previous tab in a module |
+| `/` | Search your programs, from anywhere |
 | `?` | Help for the current screen |
 | `m` · `t` | Simple / Advanced mode · dark / light theme (both remembered) |
 | `PgUp` `PgDn` | Scroll when a screen doesn't fit |
@@ -314,14 +315,18 @@ version and your Windows apps.</sub>
 
 | Screen | Keys |
 |---|---|
-| 📋 My Software | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again |
-| ⬆️ Updates | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
-| 🧠 Smart Analysis · 🔗 Dependencies | `Enter` or `a` analyze · `↑` `↓` choose · `Enter` on a finding opens where you act on it · `e` explain (AI, when on) |
-| 🧹 Cleanup | `c` look for things to tidy · `Space` select · `Enter` review · `a` analyze |
-| 🎁 Discover Apps | `←` `→` category · `Space` select · `Enter` install (with a preview) |
+| 📈 Live Monitor | `o` sort by memory or processor · `e` end a program (with a preview) |
+| 🧩 Driver Updater | `u` look for newer drivers · `i` install them in Windows Update · `d` Device Manager · `s` read again |
+| 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again |
+| ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
+| 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
+| 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
+| 🧹 Super Optimizer | Cleanup: `c` look for things to tidy, `a` analyze, `Space` select, `Enter` review · Startup: `Space` turn on or off · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
+| 🛡️ Privacy & Security | `↑` `↓` choose · Tracking: `Space` turn a setting on or undo it · `s` check again |
+| 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
+| 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |
+| 🗓️ Scheduled Tasks | Routines: `Enter` choose how often |
 | 🧰 AI Tools | `←` `→` type · `Space` turn a plugin on or off · `r` remove (with a preview) · `s` read again |
-| 📈 System | `←` `→` tab · Monitor: `o` sort by memory or processor, `e` end a program (with a preview) · Storage: `Enter` scan or open a folder, `Backspace` up, `f` largest files, `o` show in file manager, `n` new scan, `x` stop · Startup: `Space` turn on or off, `s` read again · Drivers: `u` look for newer drivers, `i` install them in Windows Update, `d` Device Manager · Benchmark: `Enter` run, `p` stress test, `x` stop · Devices: `Enter` start a test, `Esc` finish it · Schedule: `Enter` choose how often |
-| 🛡️ Security | `←` `→` tab · `↑` `↓` choose · Privacy and Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) · `s` check again |
 | 👀 A preview | `Enter` go ahead · `r` go ahead with a removal · `Esc` cancel · `m` show technical details |
 | ⏳ While updates run | `Ctrl+C` stop; nothing further starts |
 
@@ -331,7 +336,7 @@ version and your Windows apps.</sub>
 
 ## 🤖 AI explanations (optional)
 
-Off by default. When on, press **e** on a finding or an app to ask an AI what it is and
+Off by default. When on, press **e** on an app in Program Remover to ask an AI what it is and
 whether it matters. You always see **exactly what will be sent** first, and your user
 name, home folder and computer name are removed. Answers are advice only: ATLAS never
 runs anything they suggest.
@@ -342,7 +347,7 @@ runs anything they suggest.
 | Cost | Billed to **your Anthropic API account** by the token (a Claude.ai subscription doesn't cover it); the preview shows the most one question can cost | Free |
 | Needs | `ANTHROPIC_API_KEY`, or `ant auth login` | [Ollama](https://ollama.com) and a model (`ollama pull llama3.2`) |
 
-Turn it on in **Settings** (press **9**), or in the settings file:
+Turn it on in **Settings** (press **,**), or in the settings file:
 
 ```yaml
 ai:
@@ -452,6 +457,6 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/atlas
 
 <div align="center">
 
-📄 [MIT licence](LICENSE) · Made for people who want to understand their computer.
+📄 [GNU GPL v3.0](LICENSE) · Copyright © 2026 Deepakraj1207 · Modelled on [StellarHub](https://github.com/estebanarosemena/StellarHub) by Esteban Arosemena (GPL v3.0); parts are adapted from it.
 
 </div>

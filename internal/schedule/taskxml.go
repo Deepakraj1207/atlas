@@ -34,7 +34,7 @@ func taskXML(job Job, every, exe string, now time.Time) string {
 	start := time.Date(now.Year(), now.Month(), now.Day(), 12, 37, 0, 0, time.Local).Format("2006-01-02T15:04:05")
 	return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Author>ATLAS</Author><Description>` + esc(job.Title+". Made by ATLAS; it only reads and records. Change or remove it in ATLAS › System › Schedule.") + `</Description></RegistrationInfo>
+  <RegistrationInfo><Author>ATLAS</Author><Description>` + esc(job.Title+". Made by ATLAS; it only reads and records. Change or remove it in ATLAS › Scheduled Tasks.") + `</Description></RegistrationInfo>
   <Triggers>
     <CalendarTrigger>
       <StartBoundary>` + start + `</StartBoundary>

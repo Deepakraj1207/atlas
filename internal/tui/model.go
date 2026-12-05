@@ -193,38 +193,58 @@ func New(opts Options) Model {
 		m.data.StoreErr = "no database was configured"
 	}
 	m.spinner.Style = m.theme.Accent
-	for _, s := range nav.All() {
-		switch s {
-		case nav.Home:
-			m.screens[s] = screens.NewHome()
-		case nav.MySoftware:
-			m.screens[s] = screens.NewMySoftware()
-		case nav.SmartAnalysis:
-			m.screens[s] = screens.NewSmartAnalysis()
-		case nav.Dependencies:
-			m.screens[s] = screens.NewDependencies()
-		case nav.Updates:
-			m.screens[s] = screens.NewUpdates()
-		case nav.Cleanup:
-			m.screens[s] = screens.NewCleanup()
-		case nav.DiscoverApps:
-			m.screens[s] = screens.NewDiscover()
-		case nav.ActivityHistory:
-			m.screens[s] = screens.NewActivityHistory()
-		case nav.Settings:
-			m.screens[s] = screens.NewSettings()
-		case nav.AITools:
-			m.screens[s] = screens.NewAITools()
-		case nav.System:
-			m.screens[s] = screens.NewSystem()
-		case nav.Security:
-			m.screens[s] = screens.NewSecurity()
-		default:
-			m.screens[s] = screens.NewComingSoon(s)
-		}
-	}
+	m.screens = newScreens()
 	m.status = m.startupStatus()
 	return m
+}
+
+// newScreens builds StellarHub's modules, in its order, from ATLAS's
+// screens. Each module shows only the tabs ATLAS can fill so far.
+func newScreens() map[nav.Section]screens.Screen {
+	tab := func(name string, s screens.Screen) screens.ModuleTab { return screens.ModuleTab{Name: name, Screen: s} }
+	sys := screens.NewSystem
+	sec := screens.NewSecurity
+	tests := func(t []string, kinds ...string) *screens.System {
+		return screens.NewSystem(screens.SysDevices).WithTests(t, kinds...)
+	}
+	return map[nav.Section]screens.Screen{
+		nav.Home:        screens.NewHome(),
+		nav.LiveMonitor: screens.NewModule("Live Monitor", tab("Overview", sys(screens.SysMonitor))),
+		nav.DriverUpdater: screens.NewModule("Driver Updater",
+			tab("All drivers", sys(screens.SysDrivers))),
+		nav.ProgramRemover: screens.NewModule("Program Remover",
+			tab("Programs", screens.NewMySoftware()),
+			tab("History", screens.NewHistory("History", "What ATLAS removed, newest first",
+				"Programs you remove with ATLAS are recorded here, with what happened.", "cleanup.run", "inventory.clear"))),
+		nav.ProgramUpdater: screens.NewModule("Program Updater", tab("Programs", screens.NewUpdates())),
+		nav.AppHangar: screens.NewModule("App Hangar",
+			tab("Catalog", screens.NewDiscover()),
+			tab("History", screens.NewHistory("History", "What ATLAS installed, newest first",
+				"Apps you install from the catalog are recorded here, with what happened.", "discover.install"))),
+		nav.StorageChecker: screens.NewModule("Storage Checker", tab("Folders", sys(screens.SysStorage))),
+		nav.SuperOptimizer: screens.NewModule("Super Optimizer",
+			tab("Cleanup", screens.NewCleanup()),
+			tab("Startup", sys(screens.SysStartup)),
+			tab("Debloat", sec(screens.SecDebloat))),
+		nav.PrivacySecurity: screens.NewModule("Privacy & Security",
+			tab("App permissions", sec(screens.SecApps)),
+			tab("Protection", sec(screens.SecProtection)),
+			tab("Network", sec(screens.SecNetwork)),
+			tab("Tracking", sec(screens.SecPrivacy))),
+		nav.BenchmarkTesting: screens.NewModule("Benchmark Testing", tab("Overview", sys(screens.SysBench))),
+		nav.DeviceTester: screens.NewModule("Device Tester",
+			tab("Keyboard", tests([]string{"keys"})),
+			tab("Screen", tests([]string{"colour"}, "screen")),
+			tab("Speakers", tests([]string{"left", "right", "both"}, "speaker", "sound card")),
+			tab("Camera", tests([]string{"camera"}, "camera")),
+			tab("Mouse", tests([]string{"mouse"}))),
+		nav.ScheduledTasks: screens.NewModule("Scheduled Tasks",
+			tab("Routines", sys(screens.SysSchedule)),
+			tab("Log", screens.NewHistory("Log", "Everything ATLAS and its scheduled jobs did, newest first",
+				"Each scan, check, change and scheduled run is recorded here with its outcome."))),
+		nav.AITools:  screens.NewAITools(),
+		nav.Settings: screens.NewSettings(),
+	}
 }
 
 // startupStatus picks the first message the user sees.
@@ -816,8 +836,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.nav.Go(msg.Section)
 		m.navFocus = false
 		m.scroll[msg.Section] = 0
-		if msg.Finding != "" {
-			return m.updateScreen(screens.FocusFindingMsg{Kind: msg.Finding})
+		if mod, ok := m.screens[msg.Section].(*screens.Module); ok && msg.Tab != "" {
+			mod.Open(msg.Tab)
 		}
 		return m, nil
 
@@ -898,7 +918,7 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if ic, ok := cur.(screens.InputCapturer); ok && ic.CapturesInput() {
 		return m.updateScreen(key)
 	}
-	_, selfScroll := cur.(screens.SelfScrolling)
+	selfScroll := isSelfScrolling(cur)
 
 	if m.navFocus {
 		if next, cmd, done := m.navKey(k); done {
@@ -935,7 +955,7 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "t":
 		return m.setTheme(m.cfg.UI.Theme.Toggle())
 	case "/":
-		if m.nav.Current() != nav.MySoftware {
+		if !m.searchHere() {
 			return m.startSearch()
 		}
 	case "esc":
@@ -996,7 +1016,7 @@ func (m Model) navKey(k string) (tea.Model, tea.Cmd, bool) {
 	case "enter", " ", "esc":
 		m.navFocus = false
 		return m, nil, true
-	case "q", "?", "m", "t", "x", "/", "tab", "shift+tab", "pgup", "pgdown", "ctrl+u", "ctrl+d", "0", "-", "=":
+	case "q", "?", "m", "t", "x", "/", "tab", "shift+tab", "pgup", "pgdown", "ctrl+u", "ctrl+d", "0", "-", "=", ".", ",":
 		return m, nil, false
 	}
 	if len(k) == 1 && k[0] >= '1' && k[0] <= '9' {
@@ -1005,11 +1025,27 @@ func (m Model) navKey(k string) (tea.Model, tea.Cmd, bool) {
 	return m, nil, true // other keys belong to a screen, which isn't focused
 }
 
-// startSearch opens My Software with its search box active.
+// isSelfScrolling reports whether a screen fits itself to the height.
+func isSelfScrolling(s screens.Screen) bool {
+	ss, ok := s.(screens.SelfScrolling)
+	return ok && ss.SelfScrolling()
+}
+
+// searchHere is true when / belongs to the screen on show: the program
+// list, which has its own search box.
+func (m Model) searchHere() bool {
+	mod, ok := m.screens[m.nav.Current()].(*screens.Module)
+	return ok && m.nav.Current() == nav.ProgramRemover && mod.TabName() == "Programs"
+}
+
+// startSearch opens Program Remover's list with its search box active.
 func (m Model) startSearch() (tea.Model, tea.Cmd) {
-	m.nav.Go(nav.MySoftware)
+	m.nav.Go(nav.ProgramRemover)
 	m.navFocus = false
-	m.scroll[nav.MySoftware] = 0
+	m.scroll[nav.ProgramRemover] = 0
+	if mod, ok := m.screens[nav.ProgramRemover].(*screens.Module); ok {
+		mod.Open("Programs")
+	}
 	return m.updateScreen(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
 }
 
@@ -1238,7 +1274,7 @@ func (m Model) content() string {
 	default:
 		cur := m.nav.Current()
 		scr := m.screens[cur]
-		if _, ok := scr.(screens.SelfScrolling); ok {
+		if isSelfScrolling(scr) {
 			body = scr.View(ctx)
 			break
 		}

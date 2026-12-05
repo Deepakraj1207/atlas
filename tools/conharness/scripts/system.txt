@@ -1,9 +1,11 @@
-# System section: live monitor, storage explorer, startup programs. Read-only:
+# Live Monitor, Storage Checker and Super Optimizer › Startup. Read-only:
 # the storage scan only reads, and nothing is turned on or off.
 until 20 Press ? for help
-keys -
+keys 2
 until 10 Right now
 until 10 Busiest programs
+expect Live Monitor
+expect [Overview]
 expect Processor
 expect Memory
 expect C:
@@ -18,8 +20,10 @@ snap monitor advanced
 keys m
 keys o
 until 5 by memory
-keys right
+keys 7
 until 10 Where to look
+expect Storage Checker
+expect [Folders]
 expect Your home folder
 snap storage places
 keys enter
@@ -30,10 +34,12 @@ keys f
 until 5 Largest files
 snap largest files
 keys f
+keys 8
+until 10 [Cleanup]
 keys right
 until 20 Starts when you sign in || Nothing starts when you sign in
+expect Super Optimizer
+expect [Startup]
 absent Couldn't read the startup programs
 snap startup
-keys left
-keys left
 keys q

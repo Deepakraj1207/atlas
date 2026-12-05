@@ -9,7 +9,7 @@ Name:           atlas-lifecycle
 Version:        %{atlas_version}
 Release:        %{atlas_release}
 Summary:        Understand, update and tidy installed software (ATLAS)
-License:        MIT
+License:        GPL-3.0-only
 URL:            https://github.com/Deepakraj1207/atlas
 # A static Go binary: no automatic library dependencies to find.
 AutoReqProv:    no
