@@ -224,15 +224,20 @@ func panelInner(w int, wide bool) int {
 
 // scrolled shows avail lines from the tab's scroll position.
 func (s *System) scrolled(t theme.Theme, lines []string, avail int) string {
+	return scrollLines(t, lines, avail, &s.liveOff)
+}
+
+// scrollLines shows avail lines from *off, which it keeps in range.
+func scrollLines(t theme.Theme, lines []string, avail int, off *int) string {
 	if len(lines) <= avail {
-		s.liveOff = 0
+		*off = 0
 		return strings.Join(lines, "\n")
 	}
 	room := max(avail-1, 1)
-	s.liveOff = min(max(s.liveOff, 0), len(lines)-room)
-	shown := lines[s.liveOff : s.liveOff+room]
-	more := fmt.Sprintf("↓ %d more lines below · ↓ scrolls", len(lines)-room-s.liveOff)
-	if s.liveOff+room >= len(lines) {
+	*off = min(max(*off, 0), len(lines)-room)
+	shown := lines[*off : *off+room]
+	more := fmt.Sprintf("↓ %d more lines below · ↓ scrolls", len(lines)-room-*off)
+	if *off+room >= len(lines) {
 		more = "↑ the top is above · ↑ scrolls"
 	}
 	return strings.Join(shown, "\n") + "\n" + t.Subtle.Render(more)

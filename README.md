@@ -259,9 +259,16 @@ was installed.
 - **7 Storage Checker**: pick your home folder or a drive and see what fills it, biggest
   first. `Enter` opens a folder, `Backspace` goes back up, `f` lists the largest files
   and `o` shows one in your file manager. Looking changes nothing.
-- **0 Benchmark Testing**: `Enter` times the processor, memory and drive in about ten
-  seconds and keeps every result so you can compare. `p` runs a stress test that keeps
-  every processor thread busy while showing load and heat; `x` stops it.
+- **0 Benchmark Testing**: StellarHub's benchmark. The full run measures the processor,
+  memory and disk in about a minute, gives the PC a score (1,000 is a mid-range PC) and
+  explains it: its tier, the part holding it back, and the change since last time. Each
+  part has its own tab and test: the processor on one thread and on all of them, with
+  what each core delivered; memory bandwidth and latency; the disk's sequential and
+  random speed (like CrystalDiskMark) on the drive and file size you choose; the
+  internet speed with Cloudflare's speed test, only when you ask. **Stress test** loads
+  every thread for 1 to 30 minutes, checks every calculation, draws the temperature and
+  clock, spots throttling and stops at 100 °C. **History** keeps every run. The graphics
+  card can't be measured in a terminal.
 - **- Device Tester**: a keyboard test that lights each key you press, full-screen
   colours for spotting dead pixels, a tone on the left, right or both speakers, the
   camera, and a mouse test with clicks per second.
@@ -331,7 +338,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
 | `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
-| `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
+| `0` | 🏁 **Benchmark Testing** | Overview · Processor · Graphics · Memory · Disks · Network · Stress test · History | A score for the PC and what it means; each part's test; the internet speed; a stress test with live heat, clock and throttling; every result over time |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
 | `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
 | `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
@@ -390,7 +397,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
 | 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
-| 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
+| 🏁 Benchmark Testing | `Enter` run the tab's test (full run, disk, network and stress test with a preview) · `x` cancel · Disks: `↑` `↓` drive, `s` file size · Stress test: `↑` `↓` duration · History: `v` chart, `d` delete (then `r`), `c` clear all (then `r`) |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |
 | 🗓️ Scheduled Tasks | Routines: `Enter` choose how often |
 | 🧰 AI Tools | `←` `→` type · `Space` turn a plugin on or off · `r` remove (with a preview) · `s` read again |

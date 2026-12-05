@@ -67,12 +67,11 @@ const (
 	SysStorage
 	SysStartup
 	SysDrivers
-	SysBench
 	SysDevices
 	SysSchedule
 )
 
-var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Benchmark", "Devices", "Schedule",
+var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Devices", "Schedule",
 	"Processor", "Graphics", "Memory", "Disks", "Network", "Battery", "Processes", "Health"}
 
 // NewSystem creates one of the system tabs (SysMonitor … SysSchedule),
@@ -95,10 +94,10 @@ func (s *System) SelfScrolling() bool { return true }
 // Tab is which tab this is: SysMonitor … SysSchedule.
 func (s *System) Tab() int { return s.tab }
 
-// MonitorOpen reports whether live readings are showing: the monitor, or
-// the Benchmark tab while a stress test runs. The root keeps reading then.
-func (s *System) MonitorOpen(stressing bool) bool {
-	return s.tab == SysMonitor || s.liveTab() || (s.tab == SysBench && stressing)
+// MonitorOpen reports whether live readings are showing. The root keeps
+// reading then.
+func (s *System) MonitorOpen() bool {
+	return s.tab == SysMonitor || s.liveTab()
 }
 
 // HandlesBack: Esc goes up a folder, or back to the list of places.
@@ -130,8 +129,6 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		return s, s.startupKey(key.String(), ctx)
 	case SysDrivers:
 		return s, s.driversKey(key.String(), ctx)
-	case SysBench:
-		return s, s.benchKey(key.String(), ctx)
 	case SysDevices:
 		return s, s.devicesKey(key.String(), ctx)
 	default:
@@ -204,8 +201,6 @@ func (s *System) View(ctx Context) string {
 		body = s.startupView(ctx, w, avail)
 	case SysDrivers:
 		body = s.driversView(ctx, w, avail)
-	case SysBench:
-		body = s.benchView(ctx, w, avail)
 	case SysDevices:
 		body = s.devicesView(ctx, w, avail)
 	case SysSchedule:

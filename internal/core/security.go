@@ -192,57 +192,6 @@ type DriverService interface {
 	OpenDeviceManager() error
 }
 
-// BenchKind identifies one benchmark test.
-type BenchKind string
-
-const (
-	BenchCPUSingle BenchKind = "cpu1"
-	BenchCPUMulti  BenchKind = "cpuN"
-	BenchMemory    BenchKind = "mem"
-	BenchDisk      BenchKind = "disk"
-	BenchDiskIOPS  BenchKind = "iops"
-)
-
-// BenchResult is one test's figure and score.
-type BenchResult struct {
-	Kind  BenchKind
-	Title string
-	Value float64
-	Unit  string // "MB/s", "GB/s", "writes/s"
-	Score int
-	Err   string
-}
-
-// BenchRun is a full set of tests.
-type BenchRun struct {
-	At      time.Time
-	Results []BenchResult
-	Score   int
-	// Threads is how many processor threads were used for the multi test.
-	Threads int
-}
-
-// BenchProgress is how far a run has got.
-type BenchProgress struct {
-	Step, Steps int
-	Title       string
-}
-
-// StressStatus is the live state of a stress test.
-type StressStatus struct {
-	Running  bool
-	Started  time.Time
-	Duration time.Duration
-}
-
-// BenchService runs benchmarks and stress tests and keeps their history.
-type BenchService interface {
-	Run(ctx context.Context, progress func(BenchProgress)) (BenchRun, error)
-	History(ctx context.Context) ([]BenchRun, error)
-	// Stress keeps every processor thread busy until ctx ends or d passes.
-	Stress(ctx context.Context, d time.Duration) error
-}
-
 // Device is a camera, microphone, speaker or screen.
 type Device struct {
 	Kind   string // "camera", "microphone", "speaker", "screen"

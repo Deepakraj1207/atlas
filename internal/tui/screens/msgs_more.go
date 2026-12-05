@@ -52,19 +52,21 @@ type OpenDriverInstallerMsg struct{}
 // OpenDeviceManagerMsg opens Device Manager.
 type OpenDeviceManagerMsg struct{}
 
-// System › Benchmark.
+// Benchmark Testing.
 
-// StartBenchMsg runs the benchmark.
-type StartBenchMsg struct{}
+// StartBenchMsg runs a test. The full run, the disk, network and stress
+// tests are only sent after a preview.
+type StartBenchMsg struct{ Req core.BenchRequest }
 
-// CancelBenchMsg stops a running benchmark.
+// CancelBenchMsg stops the running test.
 type CancelBenchMsg struct{}
 
-// StartStressMsg starts a stress test. Only sent after a preview.
-type StartStressMsg struct{ Duration time.Duration }
+// DeleteBenchRunMsg removes one run from the history. Only sent after a
+// preview.
+type DeleteBenchRunMsg struct{ ID string }
 
-// StopStressMsg stops the stress test.
-type StopStressMsg struct{}
+// ClearBenchMsg empties the history. Only sent after a preview.
+type ClearBenchMsg struct{}
 
 // System › Devices.
 
@@ -89,18 +91,16 @@ type SetScheduleMsg struct {
 	Every string
 }
 
-// BenchRunView is the live state of a benchmark.
+// BenchRunView is the live state of a running test.
 type BenchRunView struct {
+	Req        core.BenchRequest
 	Started    time.Time
 	Progress   core.BenchProgress
 	Cancelling bool
-}
-
-// StressView is the live state of a stress test.
-type StressView struct {
-	Started  time.Time
-	Duration time.Duration
-	Stopping bool
+	// Rates are the live figure's recent values, for the chart; Series a
+	// stress test's readings.
+	Rates  []float64
+	Series []core.StressSample
 }
 
 // FullScreener screens can take over the whole terminal, for example to

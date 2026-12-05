@@ -988,3 +988,63 @@ Short, dated records of choices that shape the code.
     session.
   - Processes grouped by program, and the GPU, disk and network columns.
   - Memory modules on Linux need root (`dmidecode`); ATLAS says so instead.
+
+## D97. Benchmark Testing is StellarHub's benchmark
+
+- **Context:** StellarHub's Benchmark has Overview, Processor, Graphics, Memory, Disks,
+  Network, Stress test and History, with its own engine (`engine/benchmark.py`) and
+  scores. ATLAS had one tab: five two-second tests with its own reference and a stress
+  test without checks. It supersedes the Benchmark part of D89.
+- **Decision:** port the engine (`internal/bench`) and the tabs (`ui/js/modules/benchmark.js`;
+  both GPL-3.0).
+  - **Processor:** SHA-256, BLAKE2b and zlib compression and decompression, first on one
+    thread (1.25 s each), then on every logical processor, each thread pinned to its
+    processor (2 s each), with EcoQoS turned off on Windows. The cores come from
+    `GetLogicalProcessorInformationEx` (Linux: sysfs), so hybrid processors show P and E
+    cores, and the tab shows what each core delivered against one thread alone.
+  - **Memory:** copy, read (compare, two bytes a byte) and write over 256 MB buffers
+    (128 MB with less than 3 GB free) on up to 8 threads, the best of 8 passes; latency
+    is a random walk over 64 MB minus the same walk in 16 KB, the median of 12 rounds.
+  - **Disk:** CrystalDiskMark's SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1 and RND4K Q1T1, each
+    read then written for 3 s on a 256 MB, 1 GB or 4 GB file filled first, without the
+    system's cache (Windows `FILE_FLAG_NO_BUFFERING | WRITE_THROUGH`; Linux `O_DIRECT |
+    O_DSYNC`). Each request in flight has its own handle. The drive needs the file's size
+    plus 1 GB free. On Windows the file is in `%TEMP%` or `X:\ATLAS benchmark`, opened
+    delete-on-close; on Linux it's unlinked at once and reopened through `/proc`, so a
+    crash leaves nothing, and the drives offered are the home and temporary folders
+    (not tmpfs).
+  - **Network,** only after a preview naming it: speed.cloudflare.com, 12 TCP connections
+    for latency and jitter (or small requests where only a proxy reaches the internet),
+    then 4 streams down and up for 7 s each, after a 1 s ramp-up, at most 600 MB each way.
+  - **Stress test:** every thread hashes and checks the result, with a zlib round trip
+    every 8 loops; a wrong result is a calculation error. The temperature and clock come
+    from the live monitor (sampled while a stress test runs, whatever the tab), it stops
+    at 100 °C, and StellarHub's throttling check flags a clock 10% below its start level.
+    On Windows the clock is now the rated clock times the `% Processor Performance`
+    counter, as Task Manager shows it.
+  - **Scores:** StellarHub's references (1,000 = its 2023 mid-range desktop) and formulas:
+    geometric means against the reference, the processor 35% single-thread and 65%
+    multi-thread, memory 80% bandwidth and 20% latency, the disk weighted to the random
+    reads programs make, and the overall score from processor 30%, disk 25% and memory
+    15%. Tiers, the bottleneck rule (a part below 72% of the overall), the comparison with
+    the previous run and the network and stress verdicts are StellarHub's sentences.
+  - **History:** `benchmarks.json` as `{"v":1,"runs":[…]}`, up to 300 runs. ATLAS's
+    earlier history (a list, with incomparable scores) is kept aside as
+    `benchmarks-before-0.3.json`, a damaged file as `.bad`. Deleting a run or clearing
+    the history is previewed and needs `r`.
+  - One test at a time. The processor and memory tests change nothing and start at once;
+    the full run, disk, network and stress tests are previewed. A cancelled test saves
+    nothing; a stopped stress test keeps its summary. Every run is in the activity log.
+- **Not reproduced:**
+  - **Graphics:** StellarHub renders two WebGL scenes (a raymarched nebula and an
+    asteroid field) and scores the frame rate. A terminal can't draw them, so the tab
+    explains it and the overall score shares the graphics card's 30% among the others
+    (StellarHub does the same when a part is missing). Its stress test's graphics load,
+    and the gaming verdicts, go with it.
+  - The overall score is therefore not comparable with a StellarHub score that includes
+    graphics. Go's zlib, SHA-256 and BLAKE2b are not CPython's C libraries, so the
+    processor's figures differ from StellarHub's on the same PC.
+  - The score ring and its animation, the live charts' smoothing, the sample data shown
+    outside the app, and Undo after deleting a result (ATLAS previews it instead).
+  - The processor's temperature on Windows comes only from what the live monitor reads
+    (D96); without it the stress test says it can't watch the limit.

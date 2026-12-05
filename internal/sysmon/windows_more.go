@@ -72,6 +72,10 @@ type counters struct {
 	ok                       bool
 	query                    uintptr
 	read, write, engine, mem uintptr
+	perfH                    uintptr
+	// perf is the processor's speed against its rated clock, in percent,
+	// from the last collection (Task Manager's "Speed"); 0 if unknown.
+	perf float64
 }
 
 func (c *counters) init() {
@@ -93,6 +97,7 @@ func (c *counters) init() {
 	c.write = add(`\PhysicalDisk(_Total)\Disk Write Bytes/sec`)
 	c.engine = add(`\GPU Engine(*)\Utilization Percentage`)
 	c.mem = add(`\GPU Adapter Memory(*)\Dedicated Usage`)
+	c.perfH = add(`\Processor Information(_Total)\% Processor Performance`)
 	c.ok = true
 }
 
@@ -137,6 +142,10 @@ func (c *counters) collect() (disk *[2]float64, busy map[string]float64, mem map
 	}
 	if r, _, _ := procPdhCollectQueryData.Call(c.query); r != 0 {
 		return nil, nil, nil
+	}
+	c.perf = 0
+	if pv := c.values(c.perfH); len(pv) > 0 && pv[0].value > 0 {
+		c.perf = pv[0].value
 	}
 	rd, wr := c.values(c.read), c.values(c.write)
 	if len(rd) > 0 && len(wr) > 0 {

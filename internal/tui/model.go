@@ -268,7 +268,15 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Network", sec(screens.SecNetwork)),
 			tab("Tracking", sec(screens.SecPrivacy)),
 			tab("Auto-starts", sec(screens.SecAutostarts))),
-		nav.BenchmarkTesting: screens.NewModule("Benchmark Testing", tab("Overview", sys(screens.SysBench))),
+		nav.BenchmarkTesting: screens.NewModule("Benchmark Testing",
+			tab("Overview", screens.NewBench(screens.BenchOverview)),
+			tab("Processor", screens.NewBench(screens.BenchProcessor)),
+			tab("Graphics", screens.NewBench(screens.BenchGraphics)),
+			tab("Memory", screens.NewBench(screens.BenchMemory)),
+			tab("Disks", screens.NewBench(screens.BenchDisks)),
+			tab("Network", screens.NewBench(screens.BenchNetwork)),
+			tab("Stress test", screens.NewBench(screens.BenchStress)),
+			tab("History", screens.NewBench(screens.BenchHistory))),
 		nav.DeviceTester: screens.NewModule("Device Tester",
 			tab("Keyboard", tests([]string{"keys"})),
 			tab("Screen", tests([]string{"colour"}, "screen")),
@@ -509,6 +517,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateRegistry(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateBench(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateLive(msg); ok {

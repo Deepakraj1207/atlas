@@ -226,11 +226,13 @@ type DataView struct {
 	// BenchHistory is earlier runs, newest first (nil until read).
 	BenchHistory []core.BenchRun
 	BenchLoaded  bool
+	// BenchErr is why the last test stopped, and BenchErrKind which test.
 	BenchErr     string
-	// BenchRun is non-nil while a benchmark runs; Stress while a stress
-	// test runs.
+	BenchErrKind core.BenchKind
+	// BenchRun is non-nil while a test runs.
 	BenchRun *BenchRunView
-	Stress   *StressView
+	// BenchDrives are the drives the disk test can use (nil until read).
+	BenchDrives []core.BenchDrive
 
 	// DevicesAvailable is false when devices can't be listed.
 	DevicesAvailable bool

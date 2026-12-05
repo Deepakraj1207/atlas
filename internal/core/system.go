@@ -12,8 +12,9 @@ type CPUStats struct {
 	Name string
 	// Threads is the number of logical processors.
 	Threads int
-	// MHz is the current (Linux) or rated (Windows) clock speed; 0 if
-	// unknown.
+	// MHz is the current clock speed (on Windows, the rated clock scaled
+	// by the processor's performance counter, as Task Manager shows it; the
+	// rated clock when that counter is missing); 0 if unknown.
 	MHz int
 	// Percent is the share of time spent working since the previous
 	// sample, 0–100. PerCore has one entry per logical processor.

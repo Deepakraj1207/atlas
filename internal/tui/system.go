@@ -91,8 +91,11 @@ func (m Model) monitorOpen() bool {
 	if m.mon == nil {
 		return false
 	}
+	if m.benchWantsLive() {
+		return true
+	}
 	s, ok := m.leaf().(*screens.System)
-	return ok && s.MonitorOpen(m.data.Stress != nil)
+	return ok && s.MonitorOpen()
 }
 
 // ensureLive starts reading when the monitor comes on screen.
@@ -113,6 +116,9 @@ func (m Model) updateSystem(msg tea.Msg) (Model, tea.Cmd, bool) {
 		} else {
 			s := msg.snap
 			m.data.Live = &s
+			if m.more.sensors != nil {
+				m.more.sensors.set(s)
+			}
 			if s.Warm {
 				m.data.CPUHistory = push(m.data.CPUHistory, s.CPU.Percent)
 				m.recordLive(s)

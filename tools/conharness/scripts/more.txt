@@ -1,7 +1,8 @@
 # Driver Updater, Benchmark Testing, Device Tester, Scheduled Tasks,
 # Privacy & Security and Super Optimizer › Debloat, Performance, Repair
 # and Services. Read-only: nothing is
-# confirmed, installed or changed.
+# confirmed, installed or changed. The processor benchmark runs, as it
+# changes nothing (its result goes in ATLAS's own history).
 until 20 Press ? for help
 keys 3
 until 60 Made by || Couldn't read the drivers
@@ -10,9 +11,46 @@ expect Driver Updater
 expect [All drivers]
 snap drivers
 keys 0
-until 10 Press Enter to run it
+until 10 Press Enter to run the full benchmark
 expect Benchmark Testing
+expect [Overview]
+expect Not measured yet
+expect Not measured in a terminal
 snap benchmark
+keys right
+until 10 About 15 seconds
+expect [Processor]
+keys enter
+until 120 What each core delivered || The test stopped
+absent The test stopped
+expect Compression (zlib)
+expect Processor benchmark finished
+snap benchmark processor
+keys right
+until 10 Not measured in a terminal
+expect [Graphics]
+keys right
+until 10 Bandwidth and latency
+expect [Memory]
+keys right
+until 30 GB free || No drive the test can write on
+absent No drive the test can write on
+expect [Disks]
+expect SEQ1M Q8T1
+expect RND4K Q1T1
+snap benchmark disks
+keys right
+until 10 Cloudflare's public speed test
+expect [Network]
+keys right
+until 10 Processor 100 °C
+expect [Stress test]
+snap benchmark stress
+keys right
+until 10 All runs · 1 run
+expect [History]
+expect single,
+snap benchmark history
 keys -
 until 30 Press every key
 expect Device Tester

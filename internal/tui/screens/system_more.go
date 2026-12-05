@@ -10,13 +10,9 @@ import (
 
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
-	"github.com/deepakraj1207/atlas/internal/tui/theme"
 )
 
-// This file holds System's Drivers, Benchmark, Devices and Schedule tabs.
-
-// StressLength is how long a stress test runs unless stopped.
-const StressLength = 10 * time.Minute
+// This file holds System's Drivers, Devices and Schedule tabs.
 
 // CapturesInput is true while a device test or the schedule chooser is
 // open: they need every key, including the ones that usually switch
@@ -44,8 +40,6 @@ func (s *System) moreSubtitle(ctx Context) string {
 			sub += fmt.Sprintf(" · %d devices need attention", n)
 		}
 		return sub
-	case SysBench:
-		return "How fast this computer is, and a stress test"
 	case SysDevices:
 		return "Test the keyboard, mouse, screen and speakers"
 	}
@@ -78,15 +72,6 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 			h = append(h, components.KeyHint{Key: "d", Desc: "Device Manager"})
 		}
 		h = append(h, components.KeyHint{Key: "s", Desc: "read again"})
-	case SysBench:
-		switch {
-		case d.BenchRun != nil:
-			h = append(h, components.KeyHint{Key: "x", Desc: "stop"})
-		case d.Stress != nil:
-			h = append(h, components.KeyHint{Key: "x", Desc: "stop the stress test"})
-		default:
-			h = append(h, components.KeyHint{Key: "enter", Desc: "run benchmark"}, components.KeyHint{Key: "p", Desc: "stress test…"})
-		}
 	case SysDevices:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "start"}, components.KeyHint{Key: "s", Desc: "read again"})
 	case SysSchedule:
@@ -240,200 +225,6 @@ func DriverCheckPlan(ctx Context) core.ActionPlan {
 		p.Technical = []string{"fwupdmgr get-updates --json", "ubuntu-drivers list"}
 	}
 	return p
-}
-
-// --- Benchmark ------------------------------------------------------------------
-
-func (s *System) benchKey(k string, ctx Context) tea.Cmd {
-	d := ctx.Data
-	switch k {
-	case "x":
-		if d.BenchRun != nil {
-			return send(CancelBenchMsg{})
-		}
-		if d.Stress != nil {
-			return send(StopStressMsg{})
-		}
-	case "enter", "b":
-		if d.BenchAvailable && d.BenchRun == nil && d.Stress == nil {
-			return send(ShowActionPreviewMsg{Plan: BenchPlan(), Confirm: StartBenchMsg{}})
-		}
-	case "p":
-		if d.BenchAvailable && d.BenchRun == nil && d.Stress == nil {
-			return send(ShowActionPreviewMsg{Plan: StressPlan(), Confirm: StartStressMsg{Duration: StressLength}})
-		}
-	}
-	return nil
-}
-
-// benchFull is the score a meter shows as full.
-const benchFull = 2500
-
-func (s *System) benchView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	d := ctx.Data
-	if !d.BenchAvailable {
-		return components.ErrorState{Title: "Benchmarks are unavailable", Summary: "ATLAS has no data folder to keep results in."}.Render(t, w)
-	}
-	var out []string
-	switch {
-	case d.BenchRun != nil:
-		p := d.BenchRun.Progress
-		msg := "Starting…"
-		if p.Steps > 0 {
-			msg = fmt.Sprintf("Test %d of %d: %s", p.Step, p.Steps, p.Title)
-		}
-		if d.BenchRun.Cancelling {
-			msg = "Stopping…"
-		}
-		pct := 0.0
-		if p.Steps > 0 {
-			pct = float64(p.Step-1) / float64(p.Steps) * 100
-		}
-		body := t.Body.Render(msg) + "\n" + meterBar(t, pct, max(w-8, 10), theme.ToneOK) + "\n" +
-			t.Subtle.Render("Keep using the computer lightly; other programs slow the results.")
-		out = append(out, components.Box(t, "Running the benchmark", body, w, 5))
-	case d.Stress != nil:
-		out = append(out, stressBox(ctx, w))
-	}
-	runs := d.BenchHistory
-	if len(runs) == 0 {
-		if d.BenchRun == nil && d.Stress == nil {
-			intro := []string{
-				"The benchmark measures the processor, memory and drive in about 10 seconds.",
-				"It writes a temporary test file of up to 512 MB in ATLAS's data folder and deletes it afterwards.",
-				"",
-				"Press Enter to run it. Press p for a stress test, which keeps every processor thread busy so you can check cooling and stability.",
-			}
-			out = append(out, components.Box(t, "Benchmark", components.Wrap(strings.Join(intro, "\n"), w-4), w, 0))
-		}
-		if d.BenchErr != "" {
-			out = append(out, t.Warning.Render(components.Truncate("! "+d.BenchErr, w)))
-		}
-		return strings.Join(out, "\n")
-	}
-	last := runs[0]
-	var lines []string
-	labelW := 0
-	for _, r := range last.Results {
-		labelW = max(labelW, lipgloss.Width(r.Title))
-	}
-	labelW = min(labelW, max(w/3, 14))
-	barW := max(w-4-labelW-26, 6)
-	for _, r := range last.Results {
-		label := components.PadRight(components.Truncate(r.Title, labelW), labelW)
-		if r.Err != "" {
-			lines = append(lines, components.Truncate(t.Body.Render(label)+"  "+t.Subtle.Render(r.Err), w-4))
-			continue
-		}
-		pct := min(float64(r.Score)/benchFull*100, 100)
-		lines = append(lines, components.Truncate(t.Body.Render(label)+"  "+meterBar(t, pct, barW, theme.ToneOK)+
-			t.Muted.Render(fmt.Sprintf(" %5d", r.Score))+t.Subtle.Render("  "+benchValue(r)), w-4))
-	}
-	lines = append(lines, "", t.Body.Bold(true).Render(fmt.Sprintf("Overall score: %d", last.Score))+t.Subtle.Render(" · 1000 is a typical recent laptop · "+components.HumanTime(last.At, ctx.Now)))
-	out = append(out, components.Box(t, "Latest result", strings.Join(lines, "\n"), w, len(lines)+2))
-	if len(runs) > 1 {
-		var hist []string
-		for i, r := range runs {
-			line := fmt.Sprintf("%-18s %6d", r.At.Local().Format("2 Jan 2006 15:04"), r.Score)
-			if i+1 < len(runs) && runs[i+1].Score > 0 {
-				diff := float64(r.Score-runs[i+1].Score) / float64(runs[i+1].Score) * 100
-				switch {
-				case diff >= 5:
-					line += t.Success.Render(fmt.Sprintf("  ▲ %.0f%%", diff))
-				case diff <= -5:
-					line += t.Warning.Render(fmt.Sprintf("  ▼ %.0f%%", -diff))
-				default:
-					line += t.Subtle.Render("  about the same")
-				}
-			}
-			hist = append(hist, line)
-		}
-		used := 0
-		for _, o := range out {
-			used += strings.Count(o, "\n") + 1
-		}
-		bh := min(len(hist)+2, avail-used)
-		if bh >= 3 {
-			out = append(out, components.Box(t, "Earlier runs", strings.Join(hist[:bh-2], "\n"), w, bh))
-		}
-	}
-	if d.BenchErr != "" {
-		out = append(out, t.Warning.Render(components.Truncate("! "+d.BenchErr, w)))
-	}
-	return strings.Join(out, "\n")
-}
-
-func benchValue(r core.BenchResult) string {
-	switch r.Unit {
-	case "writes/s":
-		return grouped(int64(r.Value)) + " writes/s"
-	case "GB/s":
-		return fmt.Sprintf("%.1f GB/s", r.Value)
-	}
-	return grouped(int64(r.Value)) + " " + r.Unit
-}
-
-func stressBox(ctx Context, w int) string {
-	t := ctx.Theme
-	st := ctx.Data.Stress
-	el := ctx.Now.Sub(st.Started)
-	left := max(st.Duration-el, 0)
-	var lines []string
-	head := fmt.Sprintf("Running for %s · stops by itself in %s", spanText(el), spanText(left))
-	if st.Stopping {
-		head = "Stopping…"
-	}
-	lines = append(lines, t.Body.Render(components.Truncate(head, w-4)))
-	if l := ctx.Data.Live; l != nil && l.Warm {
-		lines = append(lines, meterRow(t, w-4, "Processor", l.CPU.Percent, true, loadTone(l.CPU.Percent), fmt.Sprintf("%.0f%%", l.CPU.Percent)))
-		hottest := 0.0
-		for _, tp := range l.Temps {
-			hottest = max(hottest, tp.Celsius)
-		}
-		if hottest > 0 {
-			style := t.Body
-			switch {
-			case hottest >= 95:
-				style = t.Danger
-			case hottest >= 85:
-				style = t.Warning
-			}
-			lines = append(lines, textRow(t, w-4, "Heat", style.Render(fmt.Sprintf("%.0f °C, the hottest sensor", hottest))))
-		} else {
-			lines = append(lines, textRow(t, w-4, "Heat", t.Subtle.Render("this computer doesn't report temperatures to ATLAS")))
-		}
-	} else {
-		lines = append(lines, t.Muted.Render("Reading…"))
-	}
-	lines = append(lines, t.Subtle.Render(components.Truncate("If the computer turns off, freezes or the heat stays above 95 °C, its cooling needs attention.", w-4)))
-	return components.Box(t, "Stress test", strings.Join(lines, "\n"), w, len(lines)+2)
-}
-
-// BenchPlan previews running the benchmark.
-func BenchPlan() core.ActionPlan {
-	return core.ActionPlan{
-		Title:       "Run the benchmark",
-		Available:   true,
-		WhatHappens: "ATLAS times five short tests: the processor on one thread and on all of them, memory copying, and writing to the drive in large and small pieces.",
-		Why:         "To compare this computer with others, or with itself after a change.",
-		WhatChanges: []string{"A temporary test file of up to 512 MB is written in ATLAS's data folder and deleted straight after"},
-		Safety:      "Safe. Nothing else is written, and the drive needs four times that much free space or the drive tests are skipped.",
-		Reversible:  "Nothing to undo. The result is kept in the history here.",
-	}
-}
-
-// StressPlan previews a stress test.
-func StressPlan() core.ActionPlan {
-	return core.ActionPlan{
-		Title:       "Run a stress test",
-		Available:   true,
-		WhatHappens: fmt.Sprintf("ATLAS keeps every processor thread fully busy for up to %d minutes, showing load and heat while it runs. Press x to stop at any time.", int(StressLength.Minutes())),
-		Why:         "To check the cooling and stability under full load.",
-		WhatChanges: []string{"The computer will get warm and its fans loud", "Other programs will be slow while it runs", "On battery, it uses charge quickly"},
-		Safety:      "Computers protect themselves from overheating by slowing down. If it turns off or freezes, stop and have its cooling checked.",
-		Reversible:  "It stops when you press x, when the time is up, or when you quit ATLAS.",
-	}
 }
 
 // --- Devices ------------------------------------------------------------------

@@ -56,6 +56,9 @@ func (w *winReader) read() raw {
 	var busy map[string]float64
 	var mem map[string]uint64
 	r.diskRates, busy, mem = w.pdh.collect()
+	if p := w.pdh.perf; p > 0 && w.mhz > 0 {
+		r.mhz = int(float64(w.mhz)*p/100 + .5) // the clock now, as Task Manager shows it
+	}
 	r.gpus = gpuStats(w.adapters, busy, mem)
 	return r
 }

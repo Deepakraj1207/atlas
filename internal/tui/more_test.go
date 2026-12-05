@@ -120,26 +120,6 @@ func (f *fakeDrivers) CheckUpdates(context.Context) (core.DriverUpdates, error) 
 func (f *fakeDrivers) OpenInstaller() error     { f.opened++; return nil }
 func (f *fakeDrivers) OpenDeviceManager() error { f.devmgr++; return nil }
 
-type fakeBench struct {
-	runs    []core.BenchRun
-	stressd []time.Duration
-}
-
-func (f *fakeBench) Run(_ context.Context, progress func(core.BenchProgress)) (core.BenchRun, error) {
-	progress(core.BenchProgress{Step: 1, Steps: 2, Title: "Processor, one thread"})
-	r := core.BenchRun{At: time.Now(), Score: 1234, Threads: 8, Results: []core.BenchResult{
-		{Kind: core.BenchCPUSingle, Title: "Processor, one thread", Value: 1800, Unit: "MB/s", Score: 1200},
-		{Kind: core.BenchDisk, Title: "Drive, large files", Err: "skipped: the drive is nearly full"},
-	}}
-	f.runs = append([]core.BenchRun{r}, f.runs...)
-	return r, nil
-}
-func (f *fakeBench) History(context.Context) ([]core.BenchRun, error) { return f.runs, nil }
-func (f *fakeBench) Stress(_ context.Context, d time.Duration) error {
-	f.stressd = append(f.stressd, d)
-	return nil
-}
-
 type fakeDevices struct{ tones []string }
 
 func (f *fakeDevices) Devices(context.Context) ([]core.Device, error) {
@@ -337,43 +317,6 @@ func TestSystemDrivers(t *testing.T) {
 	}
 }
 
-func TestSystemBenchmark(t *testing.T) {
-	m, f := bootMore(t)
-	m = open(t, m, nav.BenchmarkTesting, "Overview")
-	mustShow(t, m.View(), "Benchmark Testing", "[Overview]", "512 MB", "Press Enter to run it")
-	m = press(t, m, "enter")
-	m = confirm(t, m)
-	mustShow(t, m.View(), "Latest result", "Processor, one thread", "1200", "1,800 MB/s", "skipped: the drive is nearly full", "Overall score: 1234")
-	if !strings.Contains(m.Status().Text, "score 1234") {
-		t.Errorf("status %q", m.Status().Text)
-	}
-	m = press(t, m, "p")
-	if !m.PreviewOpen() {
-		t.Fatal("the stress test needs a preview: it makes the computer hot")
-	}
-	m = press(t, m, "enter")
-	if len(f.bench.stressd) != 1 || f.bench.stressd[0] != screens.StressLength {
-		t.Fatalf("stress %v", f.bench.stressd)
-	}
-	if m.Data().Stress != nil || !strings.Contains(m.Status().Text, "Stress test finished") {
-		t.Errorf("stress state %v, status %q", m.Data().Stress, m.Status().Text)
-	}
-}
-
-func TestStressBoxWhileRunning(t *testing.T) {
-	m, _ := bootMore(t)
-	m = open(t, m, nav.BenchmarkTesting, "Overview")
-	m.data.Stress = &screens.StressView{Started: time.Now().Add(-90 * time.Second), Duration: screens.StressLength}
-	stopped := false
-	m.more.stressCancel = func() { stopped = true }
-	m = drain(t, m, func() tea.Msg { return liveTickMsg{} })
-	mustShow(t, m.View(), "Stress test", "Running for 2 min", "Processor", "Heat", "55 °C, the hottest sensor")
-	m = press(t, m, "x")
-	if !m.Data().Stress.Stopping || !stopped {
-		t.Error("x should stop the stress test")
-	}
-}
-
 func TestSystemDevices(t *testing.T) {
 	m, f := bootMore(t)
 	m = open(t, m, nav.DeviceTester, "Keyboard")
@@ -491,11 +434,17 @@ func TestMoreFitsEverySize(t *testing.T) {
 	m = press(t, m, "u")
 	m = confirm(t, m)
 	check("Drivers", m)
+	for _, tab := range m.Screen(nav.BenchmarkTesting).(*screens.Module).Tabs() {
+		m = open(t, m, nav.BenchmarkTesting, tab)
+		check("Benchmark "+tab, m)
+	}
 	m = open(t, m, nav.BenchmarkTesting, "Overview")
-	check("Benchmark", m)
 	m = press(t, m, "enter")
 	m = confirm(t, m)
-	check("Benchmark result", m)
+	for _, tab := range m.Screen(nav.BenchmarkTesting).(*screens.Module).Tabs() {
+		m = open(t, m, nav.BenchmarkTesting, tab)
+		check("Benchmark result "+tab, m)
+	}
 	m = open(t, m, nav.DeviceTester, "Keyboard")
 	for _, tab := range m.Screen(nav.DeviceTester).(*screens.Module).Tabs() {
 		m = open(t, m, nav.DeviceTester, tab)

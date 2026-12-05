@@ -29,7 +29,7 @@ type more struct {
 	// details reads Live Monitor's hardware details and recent errors.
 	details core.DetailsService
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives bool }
 
 	// regCh carries the registry cleaner's progress.
 	regCh chan tea.Msg
@@ -46,8 +46,10 @@ type more struct {
 	// optQuiet: the analysis after an undo doesn't replace its message.
 	optQuiet bool
 
-	benchCancel  context.CancelFunc
-	stressCancel context.CancelFunc
+	// benchCancel stops the running benchmark; sensors passes the live
+	// monitor's processor temperature and clock to a stress test.
+	benchCancel context.CancelFunc
+	sensors     *sensorBox
 }
 
 // stopAll stops a running benchmark or stress test (when quitting).
@@ -57,9 +59,6 @@ func (x *more) stopAll() {
 	}
 	if x.cleanCancel != nil {
 		x.cleanCancel()
-	}
-	if x.stressCancel != nil {
-		x.stressCancel()
 	}
 }
 
@@ -95,19 +94,7 @@ type (
 		what string
 		err  error
 	}
-	toneMsg         struct{ err error }
-	benchHistoryMsg struct {
-		runs []core.BenchRun
-		err  error
-	}
-	benchEventMsg struct {
-		ev benchEvent
-		ch chan benchEvent
-	}
-	stressDoneMsg struct {
-		took time.Duration
-		err  error
-	}
+	toneMsg          struct{ err error }
 	devicesLoadedMsg struct {
 		ds  []core.Device
 		err error
@@ -117,12 +104,6 @@ type (
 		err error
 	}
 )
-
-type benchEvent struct {
-	progress *core.BenchProgress
-	done     *core.BenchRun
-	err      error
-}
 
 // run runs f in the background with a timeout.
 func run(d time.Duration, f func(ctx context.Context) tea.Msg) tea.Cmd {
@@ -171,13 +152,6 @@ func loadDrivers(svc core.DriverService) tea.Cmd {
 	})
 }
 
-func loadBenchHistory(svc core.BenchService) tea.Cmd {
-	return run(10*time.Second, func(ctx context.Context) tea.Msg {
-		runs, err := svc.History(ctx)
-		return benchHistoryMsg{runs: runs, err: err}
-	})
-}
-
 func loadDevices(svc core.DeviceService) tea.Cmd {
 	return run(time.Minute, func(ctx context.Context) tea.Msg {
 		ds, err := svc.Devices(ctx)
@@ -190,10 +164,6 @@ func loadSchedule(svc core.ScheduleService) tea.Cmd {
 		r, err := svc.List(ctx)
 		return scheduleLoadedMsg{r: r, err: err}
 	})
-}
-
-func waitBench(ch chan benchEvent) tea.Cmd {
-	return func() tea.Msg { return benchEventMsg{ev: <-ch, ch: ch} }
 }
 
 // leaf is the screen on show: the open tab when the section is a module.
@@ -219,11 +189,6 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 				x.loading.drv = true
 				return m, loadDrivers(x.drv)
 			}
-		case screens.SysBench:
-			if x.bench != nil && !d.BenchLoaded && !x.loading.hist {
-				x.loading.hist = true
-				return m, loadBenchHistory(x.bench)
-			}
 		case screens.SysDevices:
 			if x.devs != nil && !d.DevicesLoaded && d.DevicesErr == "" && !x.loading.dev {
 				x.loading.dev = true
@@ -235,6 +200,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 				return m, loadSchedule(x.sched)
 			}
 		}
+	case *screens.Bench:
+		return m.ensureBench(s)
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
@@ -468,95 +435,6 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 		}
 		return m, m.setStatus(components.Status{Text: "Opened " + msg.what + "."}), true
 
-	// --- Benchmark ------------------------------------------------------------
-	case benchHistoryMsg:
-		x.loading.hist = false
-		d.BenchLoaded = true
-		if msg.err != nil {
-			d.BenchErr = msg.err.Error()
-		}
-		d.BenchHistory = msg.runs
-		return m, nil, true
-	case screens.StartBenchMsg:
-		if x.bench == nil || d.BenchRun != nil || d.Stress != nil {
-			return m, nil, true
-		}
-		ctx, cancel := context.WithCancel(context.Background())
-		x.benchCancel = cancel
-		d.BenchRun, d.BenchErr = &screens.BenchRunView{Started: m.now()}, ""
-		ch := make(chan benchEvent, 1)
-		svc := x.bench
-		go func() {
-			r, err := svc.Run(ctx, func(p core.BenchProgress) {
-				select {
-				case ch <- benchEvent{progress: &p}:
-				default:
-				}
-			})
-			ch <- benchEvent{done: &r, err: err}
-		}()
-		m.log.Info("benchmark started")
-		return m, waitBench(ch), true
-	case benchEventMsg:
-		if d.BenchRun == nil {
-			return m, nil, true
-		}
-		if p := msg.ev.progress; p != nil {
-			d.BenchRun.Progress = *p
-			return m, waitBench(msg.ch), true
-		}
-		if x.benchCancel != nil {
-			x.benchCancel()
-			x.benchCancel = nil
-		}
-		d.BenchRun = nil
-		if msg.ev.err != nil {
-			if errors.Is(msg.ev.err, context.Canceled) {
-				return m, m.setStatus(components.Status{Text: "Benchmark stopped. Nothing was kept."}), true
-			}
-			d.BenchErr = msg.ev.err.Error()
-			return m, nil, true
-		}
-		d.BenchHistory = append([]core.BenchRun{*msg.ev.done}, d.BenchHistory...)
-		d.BenchLoaded = true
-		return m, tea.Batch(m.setStatus(components.Status{Text: fmt.Sprintf("Benchmark finished: overall score %d.", msg.ev.done.Score), Kind: components.StatusSuccess}), loadData(m.inv)), true
-	case screens.CancelBenchMsg:
-		if x.benchCancel != nil && d.BenchRun != nil {
-			x.benchCancel()
-			d.BenchRun.Cancelling = true
-		}
-		return m, nil, true
-	case screens.StartStressMsg:
-		if x.bench == nil || d.BenchRun != nil || d.Stress != nil {
-			return m, nil, true
-		}
-		ctx, cancel := context.WithCancel(context.Background())
-		x.stressCancel = cancel
-		start := m.now()
-		d.Stress = &screens.StressView{Started: start, Duration: msg.Duration}
-		svc, dur := x.bench, msg.Duration
-		m.log.Info("stress test started", "duration", dur)
-		return m, func() tea.Msg {
-			t0 := time.Now()
-			err := svc.Stress(ctx, dur)
-			return stressDoneMsg{took: time.Since(t0), err: err}
-		}, true
-	case screens.StopStressMsg:
-		if x.stressCancel != nil && d.Stress != nil {
-			x.stressCancel()
-			d.Stress.Stopping = true
-		}
-		return m, nil, true
-	case stressDoneMsg:
-		if x.stressCancel != nil {
-			x.stressCancel()
-			x.stressCancel = nil
-		}
-		d.Stress = nil
-		m.log.Info("stress test finished", "took", msg.took)
-		return m, tea.Batch(m.setStatus(statusFor("Stress test finished after "+spanWords(msg.took)+".", msg.err, "The stress test stopped: ")), loadData(m.inv)), true
-
-	// --- Devices --------------------------------------------------------------
 	case screens.RefreshDevicesMsg:
 		if x.devs == nil || x.loading.dev {
 			return m, nil, true
