@@ -5,8 +5,10 @@ package schedule
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/winps"
@@ -35,23 +37,23 @@ func (winPlatform) list(ctx context.Context) (map[core.ScheduleJob]taskInfo, err
 }
 
 // set creates the task for the signed-in user (no administrator rights,
-// no saved password). PowerShell starts ATLAS with a hidden window so the
-// job doesn't pop up a console.
+// no saved password) from an XML description; see taskXML for why.
+// PowerShell starts ATLAS with a hidden window so the job doesn't pop up
+// a console.
 func (winPlatform) set(ctx context.Context, j Job, every, exe string) error {
-	action := "powershell.exe -NoProfile -WindowStyle Hidden -Command \"& " + winps.Quote(exe) + " -run " + string(j.Job) + "\""
-	if len(action) > 261 {
-		return errors.New("ATLAS's folder path is too long for Task Scheduler; move ATLAS to a shorter path")
+	f, err := os.CreateTemp("", "atlas-task-*.xml")
+	if err != nil {
+		return err
 	}
-	args := []string{"/Create", "/F", "/TN", taskName(j), "/TR", action, "/ST", "12:37"}
-	switch every {
-	case "daily":
-		args = append(args, "/SC", "DAILY")
-	case "weekly":
-		args = append(args, "/SC", "WEEKLY", "/D", "SUN")
-	case "monthly":
-		args = append(args, "/SC", "MONTHLY", "/D", "1")
+	defer os.Remove(f.Name())
+	_, err = f.Write(utf16File(taskXML(j, every, exe, time.Now())))
+	if cerr := f.Close(); err == nil {
+		err = cerr
 	}
-	return schtasks(ctx, args...)
+	if err != nil {
+		return err
+	}
+	return schtasks(ctx, "/Create", "/F", "/TN", taskName(j), "/XML", f.Name())
 }
 
 func (winPlatform) remove(ctx context.Context, j Job) error {

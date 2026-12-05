@@ -910,8 +910,8 @@ func SchedulePlan(ctx Context, task core.ScheduledTask, every string) core.Actio
 	p.WhatChanges = []string{"A scheduled job runs ATLAS " + strings.ToLower(everyText(every)) + " in the background"}
 	p.Safety = "Safe. The job only looks and records; it never installs, updates or removes anything. It runs as you, without administrator rights."
 	if windows {
-		p.WhatHappens = "ATLAS adds a task to Task Scheduler (in an ATLAS folder) that starts \"atlas -run " + string(task.Job) + "\" around 12:37, as you. A window may flash briefly when it starts."
-		p.Technical = []string{"schtasks /Create /TN ATLAS\\" + string(task.Job) + " /SC " + strings.ToUpper(every)}
+		p.WhatHappens = "ATLAS adds a task to Task Scheduler (in an ATLAS folder) that starts \"atlas -run " + string(task.Job) + "\" around 12:37, as you. If the computer was off then, it runs soon after it's back on. A window may flash briefly when it starts."
+		p.Technical = []string{"schtasks /Create /TN ATLAS\\" + string(task.Job) + " /XML (a " + every + " trigger; powershell.exe runs atlas -run " + string(task.Job) + ")"}
 	} else {
 		p.WhatHappens = "ATLAS adds a systemd timer for your account that runs \"atlas -run " + string(task.Job) + "\". If the computer was off, it runs soon after it's back on."
 		p.Technical = []string{"~/.config/systemd/user/atlas-" + string(task.Job) + ".timer (OnCalendar=" + every + ")"}

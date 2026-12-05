@@ -1,8 +1,12 @@
 package schedule
 
 import (
+	"bytes"
 	"context"
+	"encoding/xml"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/deepakraj1207/atlas/internal/core"
 )
@@ -83,5 +87,51 @@ func TestTaskMadeOutsideATLAS(t *testing.T) {
 	r, _ := newService(f, "x", t.TempDir(), nil, nil).List(context.Background())
 	if r.Tasks[2].Every != "custom" {
 		t.Errorf("%+v", r.Tasks[2])
+	}
+}
+
+func TestTaskXML(t *testing.T) {
+	now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)
+	j, _ := JobByName("tidy")
+	x := taskXML(j, "weekly", `C:\Users\O'Brien\A&B\atlas.exe`, now)
+	var task struct {
+		Triggers struct {
+			Cal struct {
+				Start string `xml:"StartBoundary"`
+				Week  *struct {
+					Days struct {
+						Sunday *struct{} `xml:"Sunday"`
+					} `xml:"DaysOfWeek"`
+				} `xml:"ScheduleByWeek"`
+			} `xml:"CalendarTrigger"`
+		}
+		Exec struct {
+			Command   string
+			Arguments string
+		} `xml:"Actions>Exec"`
+	}
+	// encoding/xml refuses a UTF-16 declaration; the body is the same.
+	body := strings.Replace(x, `encoding="UTF-16"`, `encoding="UTF-8"`, 1)
+	if err := xml.Unmarshal([]byte(body), &task); err != nil {
+		t.Fatalf("%v\n%s", err, x)
+	}
+	if task.Exec.Command != "powershell.exe" {
+		t.Errorf("command %q", task.Exec.Command)
+	}
+	want := `-NoProfile -NonInteractive -WindowStyle Hidden -Command "& 'C:\Users\O''Brien\A&B\atlas.exe' -run tidy"`
+	if task.Exec.Arguments != want {
+		t.Errorf("arguments\n got %s\nwant %s", task.Exec.Arguments, want)
+	}
+	if task.Triggers.Cal.Start != "2026-12-05T12:37:00" || task.Triggers.Cal.Week == nil || task.Triggers.Cal.Week.Days.Sunday == nil {
+		t.Errorf("trigger %+v", task.Triggers.Cal)
+	}
+	for every, el := range map[string]string{"daily": "<ScheduleByDay>", "monthly": "<Day>1</Day>"} {
+		if !strings.Contains(taskXML(j, every, `C:\a.exe`, now), el) {
+			t.Errorf("%s: no %s", every, el)
+		}
+	}
+	b := utf16File("A€")
+	if !bytes.Equal(b, []byte{0xFF, 0xFE, 'A', 0, 0xAC, 0x20}) {
+		t.Errorf("utf16 % x", b)
 	}
 }
