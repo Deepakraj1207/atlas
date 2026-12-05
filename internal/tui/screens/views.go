@@ -28,16 +28,53 @@ func tidyProgressView(ctx Context, p ScanProgress) string {
 }
 
 // windowLines returns the slice of lines to show so the selected block
-// [selStart, selEnd) is visible within avail lines.
+// [selStart, selEnd) is visible within avail lines. When lines are left
+// out above or below, a plain "more" line says so: nothing is cut off
+// silently.
 func windowLines(lines []string, selStart, selEnd, avail int) []string {
 	avail = max(avail, 1)
-	offset := 0
-	if selEnd > avail {
-		offset = min(selStart, selEnd-avail)
+	if len(lines) <= avail {
+		return lines
 	}
-	end := min(offset+avail, len(lines))
-	return lines[offset:end]
+	if avail < 4 {
+		offset := 0
+		if selEnd > avail {
+			offset = min(selStart, selEnd-avail)
+		}
+		return lines[offset:min(offset+avail, len(lines))]
+	}
+	top, bottom := false, true
+	offset, room := 0, avail-1
+	for range 3 {
+		room = avail - btoi(top) - btoi(bottom)
+		offset = 0
+		if selEnd > room {
+			offset = min(selStart, selEnd-room)
+		}
+		offset = min(offset, len(lines)-room)
+		top, bottom = offset > 0, offset+room < len(lines)
+	}
+	room = avail - btoi(top) - btoi(bottom)
+	out := make([]string, 0, avail)
+	if top {
+		out = append(out, moreLine(fmt.Sprintf("↑ %d more above", offset)))
+	}
+	end := min(offset+room, len(lines))
+	out = append(out, lines[offset:end]...)
+	if end < len(lines) {
+		out = append(out, moreLine(fmt.Sprintf("↓ %d more below", len(lines)-end)))
+	}
+	return out
 }
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func moreLine(s string) string { return lipgloss.NewStyle().Faint(true).Render(s) }
 
 // supportLabel renders a runtime's support status in plain words.
 func supportLabel(t theme.Theme, s core.Support) string {

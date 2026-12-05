@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -69,5 +71,28 @@ func TestBreadcrumbKeepsTheCurrentFolder(t *testing.T) {
 		if !strings.HasSuffix(got, tc.want) || lipgloss.Width(got) > tc.width {
 			t.Errorf("%v at %d = %q, want …%q", tc.crumbs, tc.width, got, tc.want)
 		}
+	}
+}
+
+func TestWindowLinesSaysWhatIsLeftOut(t *testing.T) {
+	var lines []string
+	for i := range 20 {
+		lines = append(lines, fmt.Sprintf("line %d", i))
+	}
+	got := windowLines(lines, 10, 12, 6)
+	if len(got) != 6 || !strings.Contains(got[0], "more above") || !strings.Contains(got[5], "more below") {
+		t.Fatalf("window: %q", got)
+	}
+	if !slices.Contains(got, "line 10") || !slices.Contains(got, "line 11") {
+		t.Errorf("selection not shown: %q", got)
+	}
+	if got := windowLines(lines, 0, 1, 6); strings.Contains(got[0], "more") || !strings.Contains(got[5], "15 more below") {
+		t.Errorf("top: %q", got)
+	}
+	if got := windowLines(lines, 19, 20, 6); !strings.Contains(got[0], "15 more above") || got[5] != "line 19" {
+		t.Errorf("bottom: %q", got)
+	}
+	if got := windowLines(lines[:5], 4, 5, 6); len(got) != 5 {
+		t.Errorf("short list: %q", got)
 	}
 }

@@ -82,7 +82,7 @@ until 10 Ads and promotions
 expect [Tracking]
 expect Advertising ID
 expect Diagnostics and activity
-expect Location for apps
+expect Start, search and Settings
 snap tracking
 keys right
 until 30 items ·
