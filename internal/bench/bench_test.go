@@ -354,7 +354,8 @@ func TestNetworkTest(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := run.Network
-	if n.Server != "Amsterdam (AMS)" || n.Down <= 0 || n.Up <= 0 || n.Latency <= 0 || n.DownMB < 1 {
+	// a local server can answer within the clock's resolution (0 ms on Windows)
+	if n.Server != "Amsterdam (AMS)" || n.Down <= 0 || n.Up <= 0 || n.Latency < 0 || n.DownMB < 1 {
 		t.Errorf("network %+v", n)
 	}
 	if len(rec.acts) != 1 || !strings.Contains(rec.acts[0].Summary, "Mbps down") {
