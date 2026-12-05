@@ -444,7 +444,8 @@ func windowsChecks(f facts, now time.Time) []core.SecurityCheck {
 		enc.State, enc.Summary = core.CheckWarn, "The system drive isn't encrypted"
 		enc.Fix = "If this computer is lost or stolen, anyone can read the drive. Turn on BitLocker or Device encryption in Settings › Privacy & security."
 	case 0:
-		enc.State, enc.Summary = core.CheckInfo, "Encryption isn't available on this edition of Windows"
+		enc.State, enc.Summary = core.CheckInfo, "Not available on this computer"
+		enc.Fix = "Windows Home only offers Device encryption on some computers, and it isn't offered on this one. Windows Pro adds BitLocker."
 	}
 	add(enc)
 

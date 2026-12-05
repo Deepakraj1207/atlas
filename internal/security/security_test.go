@@ -304,15 +304,29 @@ func TestMatchBloat(t *testing.T) {
 
 func TestConsentApp(t *testing.T) {
 	for in, want := range map[string]string{
-		"Microsoft.WindowsCamera_8wekyb3d8bbwe":  "Windows Camera",
-		`C:#Program Files#Zoom#bin#Zoom.exe`:     "Zoom",
-		"MicrosoftTeams_8wekyb3d8bbwe":           "Microsoft Teams",
-		`C:#Windows#System32#svchost.exe`:        "svchost",
-		"Microsoft.Windows.Photos_8wekyb3d8bbwe": "Photos",
+		"Microsoft.WindowsCamera_8wekyb3d8bbwe":                        "Windows Camera",
+		`C:#Program Files#Zoom#bin#Zoom.exe`:                           "Zoom",
+		"MicrosoftTeams_8wekyb3d8bbwe":                                 "Microsoft Teams",
+		`C:#Windows#System32#svchost.exe`:                              "Windows (service host)",
+		"Microsoft.Windows.Photos_8wekyb3d8bbwe":                       "Photos",
+		"windows.immersivecontrolpanel_cw5n1h2txyewy":                  "Settings",
+		"MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy":          "Widgets",
+		`C:#Program Files (x86)#Microsoft#Edge#Application#msedge.exe`: "Microsoft Edge",
+		`C:#Program Files#Acme#cef_server.exe`:                         "Acme Helper",
+		`C:#Program Files#Other#tool.exe`:                              "tool",
 	} {
-		if got := consentApp(in); got != want {
+		describe := func(path string) string {
+			if path == `C:\Program Files\Acme\cef_server.exe` {
+				return "Acme Helper"
+			}
+			return ""
+		}
+		if got := consentApp(in, describe); got != want {
 			t.Errorf("consentApp(%q) = %q, want %q", in, got, want)
 		}
+	}
+	if got := consentApp(`C:#x#cef_server.exe`, nil); got != "cef_server" {
+		t.Errorf("without describe: %q", got)
 	}
 }
 

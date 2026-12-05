@@ -40,7 +40,7 @@ func TestDrivers(t *testing.T) {
 	if r.Problems[2].Device != "Unknown device" || r.Problems[3].Device != "Unknown sound device" {
 		t.Errorf("unnamed devices %+v", r.Problems[2:])
 	}
-	for in, want := range map[string]string{"KEYBOARD": "Keyboard", "SOFTWARECOMPONENT": "Software component", "Net": "Network", "Keyboard": "Keyboard", "": "Other", "USB": "USB"} {
+	for in, want := range map[string]string{"KEYBOARD": "Keyboard", "SOFTWARECOMPONENT": "Software component", "Net": "Network", "Keyboard": "Keyboard", "": "Other", "USB": "USB", "AUDIOPROCESSINGOBJECT": "Audio effects", "AudioEndpoint": "Audio endpoint"} {
 		if got := className(in); got != want {
 			t.Errorf("className(%q) = %q, want %q", in, got, want)
 		}

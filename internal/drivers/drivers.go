@@ -155,6 +155,10 @@ func className(c string) string {
 		return "Screen"
 	case "System", "SYSTEM":
 		return "System"
+	case "AUDIOENDPOINT", "AudioEndpoint":
+		return "Audio endpoint"
+	case "AUDIOPROCESSINGOBJECT", "AudioProcessingObject":
+		return "Audio effects"
 	case "PRINTQUEUE", "PrintQueue":
 		return "Print queue"
 	case "SOFTWARECOMPONENT", "SoftwareComponent":

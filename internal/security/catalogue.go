@@ -229,17 +229,56 @@ func prettyPackage(name string) string {
 	return b.String()
 }
 
+// knownApps names apps whose package or program name doesn't say what
+// they are. Keys are lower case: a package family name before "_", or a
+// program's file name without ".exe".
+var knownApps = map[string]string{
+	"windows.immersivecontrolpanel":         "Settings",
+	"microsoftwindows.client.webexperience": "Widgets",
+	"microsoft.windows.cortana":             "Cortana",
+	"microsoft.windowsmaps":                 "Maps",
+	"microsoft.windowssoundrecorder":        "Sound Recorder",
+	"microsoft.zunevideo":                   "Films & TV",
+	"msteams":                               "Microsoft Teams",
+	"msedge":                                "Microsoft Edge",
+	"msedgewebview2":                        "Edge WebView (used inside other apps)",
+	"chrome":                                "Google Chrome",
+	"firefox":                               "Firefox",
+	"brave":                                 "Brave",
+	"opera":                                 "Opera",
+	"ms-teams":                              "Microsoft Teams",
+	"zoom":                                  "Zoom",
+	"discord":                               "Discord",
+	"explorer":                              "File Explorer",
+	"dllhost":                               "Windows (COM Surrogate)",
+	"svchost":                               "Windows (service host)",
+	"rundll32":                              "Windows (rundll32)",
+}
+
 // consentApp turns a ConsentStore subkey into an app name:
 // "Microsoft.WindowsCamera_8wekyb3d8bbwe" → "Windows Camera" and
-// "C:#Program Files#Zoom#bin#Zoom.exe" → "Zoom".
-func consentApp(key string) string {
+// "C:#Program Files#Zoom#bin#Zoom.exe" → "Zoom". For a program that isn't
+// from the Store, describe (if not nil) reads the description built into
+// the file at that path, the name Task Manager shows.
+func consentApp(key string, describe func(path string) string) string {
 	if strings.Contains(key, "#") {
 		base := key[strings.LastIndexByte(key, '#')+1:]
 		base = strings.TrimSuffix(strings.TrimSuffix(base, ".exe"), ".EXE")
+		if n, ok := knownApps[strings.ToLower(base)]; ok {
+			return n
+		}
+		if describe != nil {
+			if d := strings.TrimSpace(describe(strings.ReplaceAll(key, "#", `\`))); d != "" && len(d) <= 60 {
+				return d
+			}
+		}
 		return base
 	}
 	if i := strings.IndexByte(key, '_'); i > 0 {
 		key = key[:i]
+	}
+	if n, ok := knownApps[strings.ToLower(key)]; ok {
+		return n
 	}
 	return prettyPackage(key)
 }

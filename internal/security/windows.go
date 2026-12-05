@@ -144,7 +144,7 @@ func readConsent(path, capability string) []core.CapabilityUse {
 		if last == 0 {
 			last = start
 		}
-		out = append(out, core.CapabilityUse{App: consentApp(n), Capability: capability, LastUsed: filetime(last), InUse: stop == 0 || start > stop})
+		out = append(out, core.CapabilityUse{App: consentApp(n, fileDescription), Capability: capability, LastUsed: filetime(last), InUse: stop == 0 || start > stop})
 	}
 	return out
 }
@@ -293,4 +293,29 @@ func (winPlatform) removeApp(ctx context.Context, a core.BloatApp) error {
 		return errors.New("Windows says it's still installed")
 	}
 	return nil
+}
+
+// fileDescription reads the FileDescription from a program's version
+// information ("Microsoft Edge" for msedge.exe), or "" if it has none.
+func fileDescription(path string) string {
+	size, err := windows.GetFileVersionInfoSize(path, nil)
+	if err != nil || size == 0 {
+		return ""
+	}
+	buf := make([]byte, size)
+	block := unsafe.Pointer(&buf[0])
+	if windows.GetFileVersionInfo(path, 0, size, block) != nil {
+		return ""
+	}
+	var p unsafe.Pointer
+	var n uint32
+	if windows.VerQueryValue(block, `\VarFileInfo\Translation`, unsafe.Pointer(&p), &n) != nil || n < 4 {
+		return ""
+	}
+	lang, cp := *(*uint16)(p), *(*uint16)(unsafe.Add(p, 2))
+	sub := fmt.Sprintf(`\StringFileInfo\%04x%04x\FileDescription`, lang, cp)
+	if windows.VerQueryValue(block, sub, unsafe.Pointer(&p), &n) != nil || n == 0 {
+		return ""
+	}
+	return windows.UTF16PtrToString((*uint16)(p))
 }
