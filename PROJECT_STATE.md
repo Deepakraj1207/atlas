@@ -18,7 +18,9 @@ interrupted runs (D84), and the fixes from testing as six kinds of user (D85).
 servers, plugins and skills (D87). Release notes are in `packaging/release-notes.md`.
 
 **Since 0.2.2 (unreleased):** a System section on `-` with a live monitor, a storage
-explorer and startup programs (D88).
+explorer, startup programs (D88), drivers, a benchmark and stress test, device tests and
+scheduled jobs (`atlas -run`); a Security section on `=` with protection checks, privacy
+settings and debloating (D89).
 
 - MIT licence; `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`

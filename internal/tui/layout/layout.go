@@ -48,10 +48,10 @@ const (
 	// ("1 Dashboard  2 Software …  - System"); TwoRowTabsWidth is what
 	// the same names need on two rows. Below that, or on short terminals,
 	// only the current section is named. A components test keeps these in
-	// step with the section names. With eleven sections ShortTabsWidth is
+	// step with the section names. With twelve sections ShortTabsWidth is
 	// wider than MediumMax, so a tab bar with room uses two rows.
-	ShortTabsWidth  = 127
-	TwoRowTabsWidth = 68
+	ShortTabsWidth  = 139
+	TwoRowTabsWidth = 70
 	// TwoRowTabsMinHeight is the shortest terminal that spends a second
 	// row on section names.
 	TwoRowTabsMinHeight = 20

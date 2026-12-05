@@ -575,5 +575,92 @@ Short, dated records of choices that shape the code.
     drop their left padding when even that is too wide.
 - **Not done (yet):** a driver updater, privacy and security checks, benchmarks, device
   tests, scheduled maintenance and debloating. These are Windows-specific and some need
-  administrator rights.
+  administrator rights. (Done in D89.)
+
+## D89. The rest of StellarHub: drivers, benchmarks, device tests, schedule, security
+
+- **Context:** After D88 the user asked for every remaining StellarHub module. As before,
+  only ideas were taken (StellarHub is GPL-3.0); everything is written for ATLAS and
+  follows its rules: every change is previewed, removals need `r`, settings can be put
+  back exactly, and everything is recorded in Activity History.
+- **Decision:** Four more System tabs, and a twelfth section, **Security**, on `=` (the
+  key after `-`). Data for these tabs is read the first time a tab is opened, not at
+  start, because on Windows each read starts PowerShell.
+  - **Drivers** (`internal/drivers`): `Win32_PnPSignedDriver` for the list and
+    `Win32_PnPEntity` for devices with a problem code, explained in plain words
+    (code 45, "not connected", is counted, not listed). On Linux, `lspci -k`.
+    - Newer drivers come from the Windows Update searcher (`Type='Driver'`), or fwupd and
+      ubuntu-drivers on Linux. Asking only reads.
+    - **ATLAS never installs a driver.** `i` opens Windows Update's optional updates,
+      which shows what changes, handles restarts and can roll back. A third-party driver
+      database was rejected: wrong drivers can stop a computer starting.
+  - **Benchmark** (`internal/bench`): SHA-256 on one and on every thread, a 64 MB memory
+    copy, a sequential write of up to 512 MB with a flush, and 4 KB random writes
+    flushed every 16. Each takes about two seconds.
+    - Scores are relative to a typical recent laptop (1000), and the overall score is the
+      geometric mean, so one fast part doesn't hide a slow one.
+    - The drive tests use a temporary file in ATLAS's data folder, deleted straight after,
+      and are skipped when the drive has less than four times the file size free.
+    - Results are kept in `benchmarks.json` (last 30).
+    - The **stress test** keeps every thread busy for up to ten minutes, with live load
+      and heat. It is previewed (heat, fan noise, battery) and `x`, the time limit or
+      quitting stops it.
+  - **Devices** (`internal/devices` plus the screen):
+    - Keyboard test: the screen takes every key, including section shortcuts, until Esc.
+      It says that terminals can't report modifier keys on their own.
+    - Mouse test: the mouse is turned on only for this test (other screens keep normal
+      text selection). It counts buttons and the wheel and measures clicks per second.
+    - Screen colours: a new root interface, `FullScreener`, lets a screen fill the whole
+      terminal.
+    - Sound: ATLAS writes a short stereo WAV (left, right or both, faded so it doesn't
+      click) and plays it with `Media.SoundPlayer` or pw-play/paplay/aplay.
+    - Device list: from Plug and Play on Windows; `/sys` and `/proc/asound` on Linux.
+  - **Schedule** (`internal/schedule`, `atlas -run scan|updates|tidy`):
+    - Jobs only read and record, using the same services as the interface. Results wait
+      in ATLAS and Activity History. Nothing is installed, updated or removed by a
+      scheduled job.
+    - Windows: a Task Scheduler task in an `ATLAS` folder, for the signed-in user with no
+      stored password or administrator rights. It starts ATLAS through PowerShell with a
+      hidden window, so at most a window flashes briefly.
+    - Linux: a systemd user service and timer with `Persistent=true`, so a missed run
+      happens when the computer is back on.
+    - How often each job runs is kept in `schedule.json`; a task made outside ATLAS shows
+      as "Set up outside ATLAS".
+  - **Security** (`internal/security`). Platforms gather facts; shared code turns them
+    into checks, so the wording is the same everywhere and is tested on Linux.
+    - Windows checks:
+      - antivirus (Security Center's `productState`, or Defender);
+      - firewall profiles;
+      - the newest hotfix;
+      - BitLocker (the Shell property, which needs no administrator rights);
+      - Secure Boot and firmware type;
+      - the TPM;
+      - UAC, Remote Desktop and SMB 1;
+      - automatic sign-in. ATLAS checks only whether a saved password exists and never
+        reads it.
+    - Linux checks: ufw or firewalld, a dm-crypt root, Secure Boot, unattended upgrades or
+      dnf-automatic, a pending restart and sshd password or root sign-in.
+    - Camera, microphone and location history comes from Windows' ConsentStore, the same
+      list Settings shows. On Linux it shows what has the camera or microphone open now.
+    - Listening ports are read from `netstat -ano`, using only the numbers so it works in
+      any Windows language, and from `/proc/net/tcp` on Linux. Risky services open to
+      other computers are flagged.
+    - **Privacy and ad settings** are per-user registry values (Windows) or GNOME
+      settings (Linux), so no administrator rights are needed.
+      - The first time a setting is changed, its old value is saved to
+        `settings-backup.json`.
+      - If the old value can't be saved, nothing is changed.
+      - Undo restores the old value exactly, or deletes the value if it didn't exist.
+      - Each change is read back. Settings Windows protects (Widgets on newer builds)
+        report that honestly.
+    - **Debloat** removes listed Store apps for the current user with
+      `Remove-AppxPackage`, then checks they are gone. It is previewed, needs `r`, and
+      links the Store page to reinstall. Apps Windows marks non-removable, and anything
+      that isn't on the list, are never offered. There is no "remove everything" button,
+      and nothing that needs administrator rights.
+  - With twelve sections, two rows of tab names now split 6/6 and need 70 columns (one
+    row needs 139).
+- **Verification:** unit tests for every parser and rule; interface tests for each tab;
+  Windows CI runs the real checks, a settings round trip and a Task Scheduler round trip
+  (CI machines only), plus a read-only ConPTY walk through every new tab.
 

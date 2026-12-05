@@ -46,9 +46,16 @@ type Options struct {
 	Extensions core.ExtensionService
 	// Monitor, Storage and Startup power the System section; nil turns
 	// that part off.
-	Monitor  core.MonitorService
-	Storage  core.StorageService
-	Startup  core.StartupService
+	Monitor core.MonitorService
+	Storage core.StorageService
+	Startup core.StartupService
+	// Drivers, Bench, Devices and Schedule add System's other tabs;
+	// Security powers the Security section. Nil turns that part off.
+	Drivers  core.DriverService
+	Bench    core.BenchService
+	Devices  core.DeviceService
+	Schedule core.ScheduleService
+	Security core.SecurityService
 	StoreErr string
 	DBPath   string
 	// Elevated is true when ATLAS runs as administrator or root.
@@ -88,7 +95,9 @@ type Model struct {
 	// liveOn is true while the monitor's readings are scheduled.
 	liveOn        bool
 	storageCancel context.CancelFunc
-	explain       core.ExplainService
+	// The rest of System and the Security section (more.go).
+	more    more
+	explain core.ExplainService
 	// explaining cancels the question being asked; nil when none is.
 	explaining context.CancelFunc
 	// answer is the AI answer overlay; nil when closed.
@@ -151,6 +160,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
+		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -172,6 +182,11 @@ func New(opts Options) Model {
 	m.data.MonitorAvailable = m.mon != nil
 	m.data.StorageAvailable = m.stor != nil
 	m.data.StartupAvailable = m.start != nil
+	m.data.DriversAvailable = m.more.drv != nil
+	m.data.BenchAvailable = m.more.bench != nil
+	m.data.DevicesAvailable = m.more.devs != nil
+	m.data.ScheduleAvailable = m.more.sched != nil
+	m.data.SecurityAvailable = m.more.sec != nil
 	m.data.InstalledNow = map[string]bool{}
 	m.data.StoreErr = m.storeErr
 	if m.inv == nil && m.storeErr == "" {
@@ -202,6 +217,8 @@ func New(opts Options) Model {
 			m.screens[s] = screens.NewAITools()
 		case nav.System:
 			m.screens[s] = screens.NewSystem()
+		case nav.Security:
+			m.screens[s] = screens.NewSecurity()
 		default:
 			m.screens[s] = screens.NewComingSoon(s)
 		}
@@ -415,13 +432,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	nm, live := nm.ensureLive()
-	if live == nil {
+	nm, load := nm.ensureLoaded()
+	if live == nil && load == nil {
 		return nm, cmd
 	}
-	return nm, tea.Batch(cmd, live)
+	return nm, tea.Batch(cmd, live, load)
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if next, cmd, ok := m.updateMore(msg); ok {
+		return next, cmd
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.layout = layout.Compute(msg.Width, msg.Height)
@@ -431,6 +452,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		return m.handleKey(msg)
+
+	case tea.MouseMsg:
+		// Only the mouse test turns the mouse on.
+		return m.updateScreen(msg)
 
 	case statusClearMsg:
 		if msg.seq == m.statusSeq {
@@ -971,7 +996,7 @@ func (m Model) navKey(k string) (tea.Model, tea.Cmd, bool) {
 	case "enter", " ", "esc":
 		m.navFocus = false
 		return m, nil, true
-	case "q", "?", "m", "t", "x", "/", "tab", "shift+tab", "pgup", "pgdown", "ctrl+u", "ctrl+d":
+	case "q", "?", "m", "t", "x", "/", "tab", "shift+tab", "pgup", "pgdown", "ctrl+u", "ctrl+d", "0", "-", "=":
 		return m, nil, false
 	}
 	if len(k) == 1 && k[0] >= '1' && k[0] <= '9' {
@@ -990,6 +1015,7 @@ func (m Model) startSearch() (tea.Model, tea.Cmd) {
 
 func (m Model) quit() (tea.Model, tea.Cmd) {
 	m.cancelTasks()
+	m.more.stopAll()
 	m.log.Info("quit requested")
 	return m, tea.Quit
 }
@@ -1072,6 +1098,12 @@ func (m Model) View() string {
 			layout.MinWidth, layout.MinHeight, l.Width, l.Height)
 		// Wrap to the window, or the end of each line would be cut off.
 		return t.Warning.Width(max(l.Width, 1)).Render(msg)
+	}
+
+	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen {
+		if v, ok := fs.FullScreen(l.Width, l.Height); ok {
+			return v
+		}
 	}
 
 	var b strings.Builder

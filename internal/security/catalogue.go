@@ -1,0 +1,286 @@
+package security
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/deepakraj1207/atlas/internal/core"
+)
+
+// --- Windows settings -------------------------------------------------------
+//
+// Every tweak is a per-user registry value under HKEY_CURRENT_USER, the same
+// ones the Settings app changes, so none needs administrator rights and each
+// can also be undone in Settings.
+
+const (
+	cdm      = `Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`
+	advanced = `Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`
+)
+
+var windowsTweaks = []tweakDef{
+	{ID: "adid", Group: "privacy", Title: "Turn off the advertising ID",
+		Explain: "Apps can't use an ID that follows you between them to show personalised ads.",
+		Reg:     []regValue{{`Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo`, "Enabled", 0}}},
+	{ID: "tailored", Group: "privacy", Title: "Turn off tailored experiences",
+		Explain: "Microsoft doesn't use your diagnostic data to pick tips and offers for you.",
+		Reg:     []regValue{{`Software\Microsoft\Windows\CurrentVersion\Privacy`, "TailoredExperiencesWithDiagnosticDataEnabled", 0}}},
+	{ID: "language", Group: "privacy", Title: "Hide your language list from websites",
+		Explain: "Websites can't read which languages you've added to Windows.",
+		Reg:     []regValue{{`Control Panel\International\User Profile`, "HttpAcceptLanguageOptOut", 1}}},
+	{ID: "trackapps", Group: "privacy", Title: "Stop Start tracking the apps you open",
+		Explain: "Start and search stop keeping a list of what you launch. Your most-used list goes away.",
+		Reg:     []regValue{{advanced, "Start_TrackProgs", 0}}},
+	{ID: "speech", Group: "privacy", Title: "Turn off online speech recognition",
+		Explain: "Your voice isn't sent to Microsoft to recognise it. Dictation may stop working.",
+		Reg:     []regValue{{`Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy`, "HasAccepted", 0}}},
+	{ID: "inking", Group: "privacy", Title: "Stop collecting typing and handwriting",
+		Explain: "Windows stops building a personal dictionary from what you type and write.",
+		Reg: []regValue{
+			{`Software\Microsoft\InputPersonalization`, "RestrictImplicitInkCollection", 1},
+			{`Software\Microsoft\InputPersonalization`, "RestrictImplicitTextCollection", 1},
+			{`Software\Microsoft\InputPersonalization\TrainedDataStore`, "HarvestContacts", 0},
+		}},
+	{ID: "feedback", Group: "privacy", Title: "Stop feedback requests",
+		Explain: "Windows stops popping up to ask what you think of it.",
+		Reg:     []regValue{{`Software\Microsoft\Siuf\Rules`, "NumberOfSIUFInPeriod", 0}}},
+
+	{ID: "startads", Group: "ads", Title: "Turn off suggested apps in Start",
+		Explain: "Start stops showing apps Microsoft is promoting.",
+		Reg: []regValue{
+			{cdm, "SubscribedContent-338388Enabled", 0},
+			{cdm, "SystemPaneSuggestionsEnabled", 0},
+		}},
+	{ID: "silentapps", Group: "ads", Title: "Stop Windows installing promoted apps",
+		Explain: "Windows stops quietly adding sponsored apps and games.",
+		Reg: []regValue{
+			{cdm, "SilentInstalledAppsEnabled", 0},
+			{cdm, "OemPreInstalledAppsEnabled", 0},
+			{cdm, "PreInstalledAppsEnabled", 0},
+		}},
+	{ID: "tips", Group: "ads", Title: "Turn off tips and tricks",
+		Explain: "No more \"get the most out of Windows\" tips and suggestions while you work.",
+		Reg: []regValue{
+			{cdm, "SubscribedContent-338389Enabled", 0},
+			{cdm, "SoftLandingEnabled", 0},
+		}},
+	{ID: "lockads", Group: "ads", Title: "Turn off fun facts on the lock screen",
+		Explain: "The lock screen stops showing tips and offers over the picture.",
+		Reg: []regValue{
+			{cdm, "RotatingLockScreenOverlayEnabled", 0},
+			{cdm, "SubscribedContent-338387Enabled", 0},
+		}},
+	{ID: "settingsads", Group: "ads", Title: "Turn off suggestions in Settings",
+		Explain: "Settings stops showing suggested content and offers.",
+		Reg: []regValue{
+			{cdm, "SubscribedContent-338393Enabled", 0},
+			{cdm, "SubscribedContent-353694Enabled", 0},
+			{cdm, "SubscribedContent-353696Enabled", 0},
+		}},
+	{ID: "explorerads", Group: "ads", Title: "Turn off offers in File Explorer",
+		Explain: "File Explorer stops advertising OneDrive and Microsoft 365.",
+		Reg:     []regValue{{advanced, "ShowSyncProviderNotifications", 0}}},
+	{ID: "recommend", Group: "ads", Title: "Turn off recommendations in Start",
+		Explain: "Start stops recommending tips, shortcuts and new apps.",
+		Reg:     []regValue{{advanced, "Start_IrisRecommendations", 0}}},
+	{ID: "websearch", Group: "ads", Title: "Keep Start search on this computer",
+		Explain: "Typing in Start no longer searches Bing. (Some Windows 11 versions ignore this.)",
+		Reg: []regValue{
+			{`Software\Microsoft\Windows\CurrentVersion\Search`, "BingSearchEnabled", 0},
+			{`Software\Microsoft\Windows\CurrentVersion\Search`, "CortanaConsent", 0},
+		}},
+	{ID: "copilot", Group: "ads", Title: "Hide the Copilot button",
+		Explain: "Removes the Copilot button from the taskbar. Copilot itself stays.",
+		Reg:     []regValue{{advanced, "ShowCopilotButton", 0}}},
+	{ID: "widgets", Group: "ads", Title: "Hide Widgets and its news feed",
+		Explain: "Removes the weather and news button from the taskbar.",
+		Reg:     []regValue{{advanced, "TaskbarDa", 0}},
+		Note:    "Newer Windows 11 versions protect this one; change it in Settings › Personalisation › Taskbar."},
+	{ID: "scoobe", Group: "ads", Title: "Stop \"finish setting up\" reminders",
+		Explain: "Windows stops asking you to finish setting up Microsoft services.",
+		Reg:     []regValue{{`Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement`, "ScoobeSystemSettingEnabled", 0}}},
+}
+
+// --- Linux settings (GNOME) ------------------------------------------------
+
+var gnomeTweaks = []tweakDef{
+	{ID: "recent", Group: "privacy", Title: "Stop remembering recent files",
+		Explain: "The desktop stops keeping a list of files you opened.",
+		Schema:  "org.gnome.desktop.privacy", Key: "remember-recent-files", Value: "false"},
+	{ID: "appusage", Group: "privacy", Title: "Stop tracking app usage",
+		Explain: "The desktop stops counting which apps you use.",
+		Schema:  "org.gnome.desktop.privacy", Key: "remember-app-usage", Value: "false"},
+	{ID: "location", Group: "privacy", Title: "Turn off location services",
+		Explain: "Apps can't ask where you are.",
+		Schema:  "org.gnome.system.location", Key: "enabled", Value: "false"},
+	{ID: "problems", Group: "privacy", Title: "Don't send problem reports",
+		Explain: "Crash reports aren't sent automatically.",
+		Schema:  "org.gnome.desktop.privacy", Key: "report-technical-problems", Value: "false"},
+	{ID: "usage", Group: "privacy", Title: "Don't send usage statistics",
+		Explain: "Software usage figures aren't sent.",
+		Schema:  "org.gnome.desktop.privacy", Key: "send-software-usage-stats", Value: "false"},
+	{ID: "tempfiles", Group: "privacy", Title: "Empty the trash and temporary files after 30 days",
+		Explain: "Old files you deleted don't stay around for ever.",
+		Schema:  "org.gnome.desktop.privacy", Key: "remove-old-trash-files", Value: "true"},
+}
+
+// --- Preinstalled Windows apps ---------------------------------------------
+
+type bloatDef struct {
+	name    string // the package Name, or a prefix ending in "*"
+	title   string
+	why     string
+	sponsor bool
+}
+
+var bloatCatalogue = []bloatDef{
+	{"Microsoft.BingNews", "Microsoft News", "News headlines; any web browser does the same.", false},
+	{"Microsoft.BingWeather", "Weather", "A weather app; easy to put back if you use it.", false},
+	{"Microsoft.BingSearch", "Bing Search", "Bing web search inside Windows.", false},
+	{"Microsoft.GetHelp", "Get Help", "Opens Microsoft's support pages.", false},
+	{"Microsoft.Getstarted", "Tips", "Tips for new Windows users.", false},
+	{"Microsoft.MicrosoftSolitaireCollection", "Solitaire Collection", "Card games with ads and a subscription.", false},
+	{"Microsoft.MicrosoftOfficeHub", "Microsoft 365 (Office)", "Mostly an advert for a Microsoft 365 subscription; Office itself isn't affected.", false},
+	{"Microsoft.People", "People", "An old contacts app; Outlook keeps your contacts.", false},
+	{"Microsoft.PowerAutomateDesktop", "Power Automate", "A tool for automating office tasks.", false},
+	{"Microsoft.Todos", "Microsoft To Do", "A to-do list app.", false},
+	{"Microsoft.WindowsFeedbackHub", "Feedback Hub", "Sends feedback to Microsoft.", false},
+	{"Microsoft.WindowsMaps", "Maps", "Offline maps; most people use a web browser.", false},
+	{"Microsoft.ZuneVideo", "Movies & TV", "Plays videos you bought from Microsoft.", false},
+	{"Microsoft.YourPhone", "Phone Link", "Links an Android phone or iPhone.", false},
+	{"Microsoft.549981C3F5F10", "Cortana", "Microsoft's old voice assistant; it no longer works.", false},
+	{"Clipchamp.Clipchamp", "Clipchamp", "A video editor.", false},
+	{"Microsoft.MixedReality.Portal", "Mixed Reality Portal", "Only for VR headsets.", false},
+	{"Microsoft.SkypeApp", "Skype", "Skype has closed.", false},
+	{"Microsoft.Microsoft3DViewer", "3D Viewer", "Views 3D models.", false},
+	{"Microsoft.GamingApp", "Xbox", "Only needed for Xbox Game Pass games.", false},
+	{"MicrosoftCorporationII.QuickAssist", "Quick Assist", "Lets someone else control this computer. Scammers often ask people to open it.", false},
+	{"MicrosoftTeams", "Teams (personal)", "The free Teams chat; work Teams is separate and isn't affected.", false},
+	{"Microsoft.Copilot", "Copilot", "Microsoft's AI chat app.", false},
+	{"Microsoft.Windows.DevHome", "Dev Home", "A dashboard for programmers; Microsoft has retired it.", false},
+	{"king.com.*", "", "A game installed as an advert.", true},
+	{"SpotifyAB.SpotifyMusic", "Spotify", "Installed as an advert. Keep it if you use it.", true},
+	{"Disney.*", "Disney+", "Installed as an advert.", true},
+	{"Facebook.*", "Facebook", "Installed as an advert.", true},
+	{"BytedancePte.Ltd.TikTok", "TikTok", "Installed as an advert.", true},
+	{"AmazonVideo.PrimeVideo", "Prime Video", "Installed as an advert.", true},
+	{"4DF9E0F8.Netflix", "Netflix", "Installed as an advert.", true},
+	{"5319275A.WhatsAppDesktop", "WhatsApp", "Installed as an advert. Keep it if you use it.", true},
+	{"7EE7776C.LinkedInforWindows", "LinkedIn", "Installed as an advert.", true},
+}
+
+// appxPackage is what Get-AppxPackage reports.
+type appxPackage struct {
+	Name         string `json:"Name"`
+	FullName     string `json:"PackageFullName"`
+	Family       string `json:"PackageFamilyName"`
+	NonRemovable bool   `json:"NonRemovable"`
+	Display      string `json:"Display"`
+}
+
+// matchBloat turns installed packages into the apps ATLAS offers to remove.
+func matchBloat(pkgs []appxPackage) []core.BloatApp {
+	var out []core.BloatApp
+	seen := map[string]bool{}
+	for _, p := range pkgs {
+		for _, d := range bloatCatalogue {
+			ok := p.Name == d.name
+			if strings.HasSuffix(d.name, "*") {
+				ok = strings.HasPrefix(p.Name, strings.TrimSuffix(d.name, "*"))
+			}
+			if !ok || seen[p.Family] {
+				continue
+			}
+			seen[p.Family] = true
+			name := d.title
+			if name == "" {
+				name = p.Display
+			}
+			if name == "" || strings.HasPrefix(name, "ms-resource:") {
+				name = prettyPackage(p.Name)
+			}
+			a := core.BloatApp{Name: name, Package: p.FullName, Family: p.Family, Why: d.why, CanRemove: !p.NonRemovable,
+				StoreURL: "ms-windows-store://pdp/?PFN=" + p.Family}
+			if p.NonRemovable {
+				a.Note = "Windows marks it as part of the system."
+			}
+			out = append(out, a)
+			break
+		}
+	}
+	return out
+}
+
+// prettyPackage makes "king.com.CandyCrushSaga" read "Candy Crush Saga".
+func prettyPackage(name string) string {
+	if i := strings.LastIndexByte(name, '.'); i >= 0 {
+		name = name[i+1:]
+	}
+	var b strings.Builder
+	for i, r := range name {
+		if i > 0 && r >= 'A' && r <= 'Z' {
+			prev := name[i-1]
+			if prev >= 'a' && prev <= 'z' {
+				b.WriteByte(' ')
+			}
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// consentApp turns a ConsentStore subkey into an app name:
+// "Microsoft.WindowsCamera_8wekyb3d8bbwe" → "Windows Camera" and
+// "C:#Program Files#Zoom#bin#Zoom.exe" → "Zoom".
+func consentApp(key string) string {
+	if strings.Contains(key, "#") {
+		base := key[strings.LastIndexByte(key, '#')+1:]
+		base = strings.TrimSuffix(strings.TrimSuffix(base, ".exe"), ".EXE")
+		return base
+	}
+	if i := strings.IndexByte(key, '_'); i > 0 {
+		key = key[:i]
+	}
+	return prettyPackage(key)
+}
+
+// parseNetstat reads `netstat -ano` and returns the listening TCP sockets.
+// It doesn't rely on the (translated) state column: a TCP socket whose
+// remote address has port 0 is listening.
+func parseNetstat(out string) []core.Listener {
+	var ls []core.Listener
+	seen := map[string]bool{}
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.Fields(line)
+		if len(f) != 5 || !strings.EqualFold(f[0], "TCP") {
+			continue
+		}
+		if !strings.HasSuffix(f[2], ":0") {
+			continue
+		}
+		i := strings.LastIndexByte(f[1], ':')
+		if i < 0 {
+			continue
+		}
+		port, err1 := strconv.Atoi(f[1][i+1:])
+		pid, err2 := strconv.Atoi(f[4])
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		addr := strings.Trim(f[1][:i], "[]")
+		key := addr + ":" + f[1][i+1:]
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		ls = append(ls, core.Listener{Proto: "TCP", Address: addr, Port: port, PID: pid, Public: !loopback(addr)})
+	}
+	return ls
+}
+
+func loopback(addr string) bool {
+	return strings.HasPrefix(addr, "127.") || addr == "::1" || addr == "localhost"
+}
+
+// bitlockerUnknown means the BitLocker state couldn't be read.
+const bitlockerUnknown = -1

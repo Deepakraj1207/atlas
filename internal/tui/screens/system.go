@@ -15,9 +15,9 @@ import (
 	"github.com/deepakraj1207/atlas/internal/tui/theme"
 )
 
-// System has three tabs: a live monitor, a storage explorer and the
-// programs that start when you sign in. Looking changes nothing; ending a
-// program and switching a startup program are previewed first.
+// System has seven tabs: a live monitor, a storage explorer, the programs
+// that start when you sign in, drivers, benchmarks, device tests and
+// scheduled jobs. Looking changes nothing; every change is previewed first.
 type System struct {
 	tab int // sysMonitor, sysStorage, sysStartup
 
@@ -37,15 +37,32 @@ type System struct {
 
 	// Startup.
 	startIdx int
+
+	// Drivers, Devices and Schedule (system_more.go).
+	drvIdx   int
+	devIdx   int
+	test     string // the device test running: "keys", "mouse", "colour"
+	keys     map[string]bool
+	lastKey  string
+	mouse    mouseTest
+	colour   int
+	caption  bool
+	schedIdx int
+	choosing bool
+	choice   int
 }
 
 const (
 	sysMonitor = iota
 	sysStorage
 	sysStartup
+	sysDrivers
+	sysBench
+	sysDevices
+	sysSchedule
 )
 
-var sysTabs = []string{"Monitor", "Storage", "Startup"}
+var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Benchmark", "Devices", "Schedule"}
 
 // NewSystem creates the System screen.
 func NewSystem() *System { return &System{folderIdx: map[*core.StorageNode]int{}} }
@@ -53,12 +70,15 @@ func NewSystem() *System { return &System{folderIdx: map[*core.StorageNode]int{}
 // SelfScrolling: each tab fits itself to the height.
 func (s *System) SelfScrolling() bool { return true }
 
-// Tab is the open tab (for tests): 0 Monitor, 1 Storage, 2 Startup.
+// Tab is the open tab: 0 Monitor, 1 Storage, 2 Startup, 3 Drivers,
+// 4 Benchmark, 5 Devices, 6 Schedule.
 func (s *System) Tab() int { return s.tab }
 
-// MonitorOpen reports whether the live monitor is showing, so the root
-// knows to keep reading.
-func (s *System) MonitorOpen() bool { return s.tab == sysMonitor }
+// MonitorOpen reports whether live readings are showing: the monitor, or
+// the Benchmark tab while a stress test runs. The root keeps reading then.
+func (s *System) MonitorOpen(stressing bool) bool {
+	return s.tab == sysMonitor || (s.tab == sysBench && stressing)
+}
 
 // HandlesBack: Esc goes up a folder, or back to the list of places.
 func (s *System) HandlesBack(ctx Context) bool {
@@ -67,9 +87,15 @@ func (s *System) HandlesBack(ctx Context) bool {
 
 // Update handles keys.
 func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
+	if s.test != "" {
+		return s, s.testInput(msg, ctx)
+	}
 	key, ok := msg.(tea.KeyMsg)
 	if !ok {
 		return s, nil
+	}
+	if s.choosing {
+		return s, s.chooseKey(key.String(), ctx)
 	}
 	switch key.String() {
 	case "right", "l":
@@ -84,13 +110,24 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		return s, s.monitorKey(key.String(), ctx)
 	case sysStorage:
 		return s, s.storageKey(key.String(), ctx)
-	default:
+	case sysStartup:
 		return s, s.startupKey(key.String(), ctx)
+	case sysDrivers:
+		return s, s.driversKey(key.String(), ctx)
+	case sysBench:
+		return s, s.benchKey(key.String(), ctx)
+	case sysDevices:
+		return s, s.devicesKey(key.String(), ctx)
+	default:
+		return s, s.scheduleKey(key.String(), ctx)
 	}
 }
 
 // Hints lists the keys for the open tab.
 func (s *System) Hints(ctx Context) []components.KeyHint {
+	if h := s.moreHints(ctx); h != nil {
+		return h
+	}
 	h := []components.KeyHint{{Key: "←/→", Desc: "tab"}}
 	switch s.tab {
 	case sysMonitor:
@@ -133,19 +170,13 @@ func (s *System) View(ctx Context) string {
 		sub = monitorSubtitle(ctx)
 	case sysStorage:
 		sub = "What takes up space. Looking changes nothing"
-	default:
+	case sysStartup:
 		sub = startupSubtitle(ctx)
+	default:
+		sub = s.moreSubtitle(ctx)
 	}
 	head := components.PageHead(t, "System", sub, w) + "\n"
-	var tabs []string
-	for i, name := range sysTabs {
-		if i == s.tab {
-			tabs = append(tabs, t.Accent.Bold(true).Render("["+name+"]"))
-		} else {
-			tabs = append(tabs, t.Muted.Render(name))
-		}
-	}
-	head += components.Truncate(strings.Join(tabs, "  "), w) + "\n\n"
+	head += tabStrip(t, sysTabs, s.tab, w) + "\n\n"
 	avail := max(ctx.Height()-strings.Count(head, "\n"), 3)
 	var body string
 	switch s.tab {
@@ -153,8 +184,16 @@ func (s *System) View(ctx Context) string {
 		body = s.monitorView(ctx, w, avail)
 	case sysStorage:
 		body = s.storageView(ctx, w, avail)
-	default:
+	case sysStartup:
 		body = s.startupView(ctx, w, avail)
+	case sysDrivers:
+		body = s.driversView(ctx, w, avail)
+	case sysBench:
+		body = s.benchView(ctx, w, avail)
+	case sysDevices:
+		body = s.devicesView(ctx, w, avail)
+	default:
+		body = s.scheduleView(ctx, w, avail)
 	}
 	return head + body
 }
@@ -1080,4 +1119,6 @@ var (
 	_ Screen        = (*System)(nil)
 	_ SelfScrolling = (*System)(nil)
 	_ BackHandler   = (*System)(nil)
+	_ InputCapturer = (*System)(nil)
+	_ FullScreener  = (*System)(nil)
 )

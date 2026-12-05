@@ -215,7 +215,8 @@ func TestSystemStorage(t *testing.T) {
 func TestSystemStartup(t *testing.T) {
 	m, _, st, _ := bootSystem(t)
 	m = press(t, m, "-")
-	m = press(t, m, "left")
+	m = press(t, m, "right")
+	m = press(t, m, "right")
 	if sys(m).Tab() != 2 {
 		t.Fatalf("tab = %d", sys(m).Tab())
 	}

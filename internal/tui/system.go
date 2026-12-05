@@ -93,7 +93,7 @@ func (m Model) monitorOpen() bool {
 		return false
 	}
 	s, ok := m.screens[nav.System].(*screens.System)
-	return ok && s.MonitorOpen()
+	return ok && s.MonitorOpen(m.data.Stress != nil)
 }
 
 // ensureLive starts reading when the monitor comes on screen.

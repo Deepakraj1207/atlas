@@ -134,7 +134,9 @@ curl -fsSL https://raw.githubusercontent.com/Deepakraj1207/atlas/main/install.sh
 ```
 
 This removes the program (and on Windows its PATH entry). Your settings and saved data
-are kept; [delete their folders](#️-settings-and-files) too if you want them gone.
+are kept; [delete their folders](#️-settings-and-files) too if you want them gone. If you
+scheduled jobs (System › Schedule), turn them off there first, or delete the `ATLAS`
+folder in Task Scheduler (Windows) or `~/.config/systemd/user/atlas-*` (Linux).
 
 ---
 
@@ -203,9 +205,9 @@ Code plugins on or off, and remove MCP servers and skills you don't use, each af
 preview. ATLAS keeps a backup of every file it changes and never shows an MCP server's
 keys or environment.
 
-### 9️⃣ Watch your system
+### 9️⃣ Look after your computer
 
-Press **-** (the key after 0) for **System**, which has three tabs (`←` `→`):
+Press **-** (the key after 0) for **System**. Its tabs (`←` `→`):
 
 - **Monitor**: live processor, memory, drive, network, battery and temperature readings,
   updated every second, and the busiest programs. `o` sorts them by memory, and `e` ends
@@ -215,6 +217,36 @@ Press **-** (the key after 0) for **System**, which has three tabs (`←` `→`)
   shows one in your file manager. Looking changes nothing.
 - **Startup**: the programs that start when you sign in. `Space` turns one off or on,
   the same way Task Manager (Windows) or your desktop's startup settings (Linux) do.
+- **Drivers**: every device and its driver, devices that aren't working with what to do
+  about them, and `u` to ask Windows Update (or fwupd on Linux) for newer drivers. ATLAS
+  never installs a driver itself: `i` opens Windows' own optional updates, which can roll
+  a driver back.
+- **Benchmark**: `Enter` times the processor, memory and drive in about ten seconds and
+  keeps every result so you can compare. `p` runs a stress test that keeps every
+  processor thread busy while showing load and heat; `x` stops it.
+- **Devices**: a keyboard test that lights each key you press, a mouse test with clicks
+  per second, full-screen colours for spotting dead pixels, a tone on the left, right or
+  both speakers, and a list of screens, cameras, microphones and speakers.
+- **Schedule**: let ATLAS look for software, updates or things to tidy every day, week or
+  month, using Task Scheduler or a systemd timer. Scheduled jobs only look and record;
+  nothing is installed, updated or removed without you.
+
+### 🔟 Check your security and privacy
+
+Press **=** for **Security**:
+
+- **Security**: antivirus, firewall, Windows updates, drive encryption, Secure Boot, the
+  security chip, permission prompts, Remote Desktop, old file sharing and automatic
+  sign-in (on Linux: firewall, encryption, Secure Boot, automatic updates and SSH), each
+  with what to do. It also shows which apps used the camera, microphone or location and
+  which programs other computers can connect to. Checking changes nothing.
+- **Privacy**: settings that share less about you, such as the advertising ID, online
+  speech recognition and typing data (GNOME settings on Linux). `Space` turns one on
+  after a preview; ATLAS notes the old value first, so `Space` again puts back exactly
+  what was there.
+- **Debloat** (Windows): turn off Start suggestions, tips, lock-screen adverts and other
+  promotions, and remove preinstalled apps such as Solitaire, News or sponsored games for
+  your account (`Enter`, then `r`). Each can be installed again from the Microsoft Store.
 
 > 💡 Press **?** on any screen to see its keys. Press **m** for **Advanced mode** (package
 > IDs, paths and the exact commands) and **t** for the light theme.
@@ -238,7 +270,8 @@ version and your Windows apps.</sub>
 | 🎁 | **Discover Apps** | Suggests free tools that fit what you use, and installs them after a preview |
 | 📜 | **Activity History** | A record of everything ATLAS has done |
 | 🧰 | **AI Tools** | Lists the MCP servers, plugins and skills in your AI apps; turns plugins on or off and removes servers and skills, with a backup |
-| 📈 | **System** | Live monitor (processor, memory, drives, network, battery, busiest programs), a storage explorer that shows what fills a drive, and startup programs you can turn off |
+| 📈 | **System** | Live monitor, a storage explorer, startup programs, drivers and driver updates, a benchmark and stress test, keyboard, mouse, screen and speaker tests, and scheduled maintenance |
+| 🛡️ | **Security** | Protection checks in plain words, recent camera, microphone and location use, open network ports, privacy settings you can undo, and preinstalled apps and adverts you can remove |
 | 🤖 | **AI explanations** | Optional, off by default: ask an AI to explain an app or a finding ([details](#-ai-explanations-optional)) |
 | 🎨 | **Comfort** | Simple and Advanced modes, dark and light themes, help on every screen, works from 40×10 up |
 
@@ -246,9 +279,10 @@ version and your Windows apps.</sub>
 
 ## 🛡️ Safety promises
 
-- ✅ ATLAS changes your computer **only** to install updates or tools you picked, remove
-  software, or clear caches, and **only after you confirm a preview** that lists every
-  change.
+- ✅ ATLAS changes your computer **only** when you ask (installing, updating or removing
+  software, clearing caches, ending a program, switching a startup program or a privacy
+  setting, scheduling a job) and **only after you confirm a preview** that lists every
+  change. Settings it changes can be put back exactly.
 - ✅ Removals and clean-ups need the **r** key. Enter alone never deletes anything.
 - ✅ Package managers run in your terminal, so **you** answer their prompts (your sudo
   password, a Windows permission dialog). ATLAS never answers for you, and never accepts
@@ -267,12 +301,12 @@ version and your Windows apps.</sub>
 |---|---|
 | `↑` `↓` · `Enter` | Move through the list on screen · choose |
 | `Esc` | Back: close what's open, then move to the section list (`↑` `↓`, `Enter` to open) |
-| `1`–`9`, `0`, `-` · `Tab` | Jump to a section (`0` is AI Tools, `-` is System) · next section |
+| `1`–`9`, `0`, `-`, `=` · `Tab` | Jump to a section (`0` is AI Tools, `-` is System, `=` is Security) · next section |
 | `/` | Search your software, from anywhere |
 | `?` | Help for the current screen |
 | `m` · `t` | Simple / Advanced mode · dark / light theme (both remembered) |
 | `PgUp` `PgDn` | Scroll when a screen doesn't fit |
-| `x` | Stop a running scan, check or analysis (nothing is changed) |
+| `x` | Stop a running scan, check, analysis, benchmark or stress test (nothing is changed) |
 | `q` | Quit |
 
 <details>
@@ -286,7 +320,8 @@ version and your Windows apps.</sub>
 | 🧹 Cleanup | `c` look for things to tidy · `Space` select · `Enter` review · `a` analyze |
 | 🎁 Discover Apps | `←` `→` category · `Space` select · `Enter` install (with a preview) |
 | 🧰 AI Tools | `←` `→` type · `Space` turn a plugin on or off · `r` remove (with a preview) · `s` read again |
-| 📈 System | `←` `→` tab · Monitor: `o` sort by memory or processor, `e` end a program (with a preview) · Storage: `Enter` scan or open a folder, `Backspace` up, `f` largest files, `o` show in file manager, `n` new scan, `x` stop · Startup: `Space` turn on or off, `s` read again |
+| 📈 System | `←` `→` tab · Monitor: `o` sort by memory or processor, `e` end a program (with a preview) · Storage: `Enter` scan or open a folder, `Backspace` up, `f` largest files, `o` show in file manager, `n` new scan, `x` stop · Startup: `Space` turn on or off, `s` read again · Drivers: `u` look for newer drivers, `i` install them in Windows Update, `d` Device Manager · Benchmark: `Enter` run, `p` stress test, `x` stop · Devices: `Enter` start a test, `Esc` finish it · Schedule: `Enter` choose how often |
+| 🛡️ Security | `←` `→` tab · `↑` `↓` choose · Privacy and Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) · `s` check again |
 | 👀 A preview | `Enter` go ahead · `r` go ahead with a removal · `Esc` cancel · `m` show technical details |
 | ⏳ While updates run | `Ctrl+C` stop; nothing further starts |
 

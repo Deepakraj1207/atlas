@@ -1,0 +1,96 @@
+package screens
+
+import (
+	"time"
+
+	"github.com/deepakraj1207/atlas/internal/core"
+)
+
+// Security section.
+
+// RefreshSecurityMsg asks the root to run the security checks again.
+type RefreshSecurityMsg struct{}
+
+// RefreshDebloatMsg asks the root to list preinstalled apps again.
+type RefreshDebloatMsg struct{}
+
+// SetTweakMsg applies or undoes a privacy or ad setting. Only sent after a
+// preview.
+type SetTweakMsg struct {
+	Tweak core.Tweak
+	Apply bool
+}
+
+// RemoveAppMsg removes a preinstalled app. Only sent after a preview.
+type RemoveAppMsg struct{ App core.BloatApp }
+
+// System › Drivers.
+
+// RefreshDriversMsg asks the root to read the drivers again.
+type RefreshDriversMsg struct{}
+
+// CheckDriverUpdatesMsg asks Windows Update (or fwupd) for newer drivers.
+type CheckDriverUpdatesMsg struct{}
+
+// OpenDriverInstallerMsg opens the system's own driver installer.
+type OpenDriverInstallerMsg struct{}
+
+// OpenDeviceManagerMsg opens Device Manager.
+type OpenDeviceManagerMsg struct{}
+
+// System › Benchmark.
+
+// StartBenchMsg runs the benchmark.
+type StartBenchMsg struct{}
+
+// CancelBenchMsg stops a running benchmark.
+type CancelBenchMsg struct{}
+
+// StartStressMsg starts a stress test. Only sent after a preview.
+type StartStressMsg struct{ Duration time.Duration }
+
+// StopStressMsg stops the stress test.
+type StopStressMsg struct{}
+
+// System › Devices.
+
+// RefreshDevicesMsg asks the root to list devices again.
+type RefreshDevicesMsg struct{}
+
+// PlayToneMsg plays a test tone on "left", "right" or "both" speakers.
+type PlayToneMsg struct{ Channel string }
+
+// OpenCameraMsg opens the camera app.
+type OpenCameraMsg struct{}
+
+// System › Schedule.
+
+// RefreshScheduleMsg asks the root to read the schedule again.
+type RefreshScheduleMsg struct{}
+
+// SetScheduleMsg schedules a job ("daily", "weekly", "monthly") or removes
+// its schedule (""). Only sent after a preview.
+type SetScheduleMsg struct {
+	Job   core.ScheduleJob
+	Every string
+}
+
+// BenchRunView is the live state of a benchmark.
+type BenchRunView struct {
+	Started    time.Time
+	Progress   core.BenchProgress
+	Cancelling bool
+}
+
+// StressView is the live state of a stress test.
+type StressView struct {
+	Started  time.Time
+	Duration time.Duration
+	Stopping bool
+}
+
+// FullScreener screens can take over the whole terminal, for example to
+// fill it with one colour for a screen test. ok is false otherwise.
+type FullScreener interface {
+	FullScreen(width, height int) (view string, ok bool)
+}

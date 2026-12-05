@@ -140,6 +140,47 @@ type DataView struct {
 	Startup *core.StartupReport
 	// StartupErr explains a failed read.
 	StartupErr string
+
+	// SecurityAvailable is false when the Security section can't run.
+	SecurityAvailable bool
+	// Security is the latest check (nil until read).
+	Security    *core.SecurityReport
+	SecurityErr string
+	// Debloat is the latest list of preinstalled apps (nil until read).
+	Debloat    *core.DebloatReport
+	DebloatErr string
+
+	// DriversAvailable is false when drivers can't be read.
+	DriversAvailable bool
+	Drivers          *core.DriverReport
+	DriversErr       string
+	// DriverUpdates is the latest update check (nil if none this session).
+	DriverUpdates    *core.DriverUpdates
+	DriverUpdatesErr string
+	// CheckingDrivers is true while Windows Update is asked.
+	CheckingDrivers bool
+
+	// BenchAvailable is false when benchmarks can't run.
+	BenchAvailable bool
+	// BenchHistory is earlier runs, newest first (nil until read).
+	BenchHistory []core.BenchRun
+	BenchLoaded  bool
+	BenchErr     string
+	// BenchRun is non-nil while a benchmark runs; Stress while a stress
+	// test runs.
+	BenchRun *BenchRunView
+	Stress   *StressView
+
+	// DevicesAvailable is false when devices can't be listed.
+	DevicesAvailable bool
+	Devices          []core.Device
+	DevicesLoaded    bool
+	DevicesErr       string
+
+	// ScheduleAvailable is false when jobs can't be scheduled.
+	ScheduleAvailable bool
+	Schedule          *core.ScheduleReport
+	ScheduleErr       string
 }
 
 // StorageRun is the live state of a storage scan.

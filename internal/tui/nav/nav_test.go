@@ -5,7 +5,7 @@ import "testing"
 func TestSectionOrderAndTitles(t *testing.T) {
 	want := []string{
 		"Dashboard", "My Software", "Updates", "Smart Analysis", "Dependencies",
-		"Cleanup", "Discover Apps", "Activity History", "Settings", "AI Tools", "System",
+		"Cleanup", "Discover Apps", "Activity History", "Settings", "AI Tools", "System", "Security",
 	}
 	all := All()
 	if len(all) != len(want) {
@@ -21,6 +21,8 @@ func TestSectionOrderAndTitles(t *testing.T) {
 			want = "0"
 		case System:
 			want = "-"
+		case Security:
+			want = "="
 		}
 		if s.Shortcut() != want {
 			t.Errorf("section %d shortcut = %q", i, s.Shortcut())
@@ -37,7 +39,7 @@ func TestComingSoonSectionsHavePlanAndPhase(t *testing.T) {
 		switch info.Availability {
 		case Available:
 			switch s {
-			case Home, MySoftware, Updates, SmartAnalysis, Dependencies, Cleanup, DiscoverApps, ActivityHistory, Settings, AITools, System:
+			case Home, MySoftware, Updates, SmartAnalysis, Dependencies, Cleanup, DiscoverApps, ActivityHistory, Settings, AITools, System, Security:
 			default:
 				t.Errorf("%q marked Available but is not built yet", s.Title())
 			}
@@ -55,12 +57,12 @@ func TestNextPrevWrap(t *testing.T) {
 		t.Fatal("should start at Home")
 	}
 	st.Prev()
-	if st.Current() != System {
-		t.Errorf("Prev from Home = %v, want System", st.Current())
+	if st.Current() != Security {
+		t.Errorf("Prev from Home = %v, want Security", st.Current())
 	}
 	st.Next()
 	if st.Current() != Home {
-		t.Errorf("Next from System = %v, want Home", st.Current())
+		t.Errorf("Next from Security = %v, want Home", st.Current())
 	}
 	for i := 0; i < Count(); i++ {
 		st.Next()
@@ -80,6 +82,9 @@ func TestGoAndShortcut(t *testing.T) {
 	}
 	if !st.GoShortcut("-") || st.Current() != System {
 		t.Errorf("shortcut - should open System, got %v", st.Current())
+	}
+	if !st.GoShortcut("=") || st.Current() != Security {
+		t.Errorf("shortcut = should open Security, got %v", st.Current())
 	}
 	st.GoShortcut("3")
 	if st.GoShortcut("x") || st.GoShortcut("12") {

@@ -29,6 +29,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	runSelftest := flag.Bool("selftest", false, "run read-only checks against this computer and print a report (changes nothing)")
 	reportPath := flag.String("report", "", "with -selftest: write the report to this file instead of the screen")
+	runJob := flag.String("run", "", "run one maintenance job without the interface and exit: scan, updates or tidy (they only read; used by scheduled jobs)")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "ATLAS — understand and manage the software on this computer.")
 		fmt.Fprintln(os.Stderr)
@@ -62,6 +63,14 @@ func main() {
 		}
 		if *reportPath != "" {
 			fmt.Printf("Self-test finished: %d passed, %d warnings, %d failed. Report: %s\n", res.Passed, res.Warnings, res.Failed, *reportPath)
+		}
+		return
+	}
+
+	if *runJob != "" {
+		if err := app.RunJob(app.Options{ConfigPath: *configPath, Version: version}, *runJob, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "The job couldn't finish:", err)
+			os.Exit(1)
 		}
 		return
 	}

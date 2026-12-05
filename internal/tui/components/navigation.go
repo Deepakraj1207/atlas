@@ -107,7 +107,7 @@ func TabBar(t theme.Theme, current nav.Section, width int, preferShort bool) str
 }
 
 // tabsFirstRow is how many sections go on the first of two rows.
-const tabsFirstRow = 5
+const tabsFirstRow = 6
 
 // NavTabs is TabBar with focus: the current tab is highlighted while the
 // user is moving between sections. With rows == 2 every section is named,

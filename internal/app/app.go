@@ -15,14 +15,19 @@ import (
 	"github.com/deepakraj1207/atlas/internal/ai"
 	"github.com/deepakraj1207/atlas/internal/aitools"
 	"github.com/deepakraj1207/atlas/internal/analysis"
+	"github.com/deepakraj1207/atlas/internal/bench"
 	"github.com/deepakraj1207/atlas/internal/cleanup"
 	"github.com/deepakraj1207/atlas/internal/config"
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/database"
+	"github.com/deepakraj1207/atlas/internal/devices"
 	"github.com/deepakraj1207/atlas/internal/discover"
+	"github.com/deepakraj1207/atlas/internal/drivers"
 	"github.com/deepakraj1207/atlas/internal/inventory"
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/platform"
+	"github.com/deepakraj1207/atlas/internal/schedule"
+	"github.com/deepakraj1207/atlas/internal/security"
 	"github.com/deepakraj1207/atlas/internal/startup"
 	"github.com/deepakraj1207/atlas/internal/storage"
 	"github.com/deepakraj1207/atlas/internal/sysmon"
@@ -130,6 +135,20 @@ func Run(opts Options) error {
 	dataDir, _ := platform.DataDir()
 	ext := aitools.NewService(aitools.DefaultEnv(dataDir), rec, logger)
 	home, _ := os.UserHomeDir()
+	exe, _ := os.Executable()
+	if exe != "" {
+		if real, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = real
+		}
+	}
+	var sched core.ScheduleService
+	if exe != "" {
+		sched = schedule.New(exe, dataDir, rec, logger)
+	}
+	var bnc core.BenchService
+	if dataDir != "" {
+		bnc = bench.New(dataDir, rec, logger)
+	}
 
 	model := tui.New(tui.Options{
 		ConfigResult: res,
@@ -147,6 +166,11 @@ func Run(opts Options) error {
 		Monitor:      sysmon.New(rec),
 		Storage:      storage.New(home),
 		Startup:      startup.New(rec, logger),
+		Drivers:      drivers.New(),
+		Bench:        bnc,
+		Devices:      devices.New(),
+		Schedule:     sched,
+		Security:     security.New(dataDir, rec, logger),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,

@@ -66,8 +66,8 @@ jobs:
       - name: Windows-only test results
         shell: pwsh
         run: |
-          Select-String -Path test-output.txt -Pattern '^\s*(--- (PASS|FAIL|SKIP)): (TestRegistryScanReadsThisComputer|TestExecRunnerOnWindows|TestDefaultScannersRunOnWindows|TestExecStarter\w*|TestUserAssistReadsThisComputer|TestWindowsFolders)' | ForEach-Object { $_.Line.Trim() }
-          Select-String -Path test-output.txt -Pattern '(registry_live_windows_test|usage_live_windows_test|paths_windows_test)\.go:\d+:' | ForEach-Object { $_.Line.Trim() }
+          Select-String -Path test-output.txt -Pattern '^\s*(--- (PASS|FAIL|SKIP)): (TestRegistryScanReadsThisComputer|TestExecRunnerOnWindows|TestDefaultScannersRunOnWindows|TestExecStarter\w*|TestUserAssistReadsThisComputer|TestWindowsFolders|TestSecurityReadsThisComputer|TestTweakRoundTripOnCI|TestDriversReadThisComputer|TestDevicesReadThisComputer|TestScheduleRoundTripOnCI)' | ForEach-Object { $_.Line.Trim() }
+          Select-String -Path test-output.txt -Pattern '(registry_live_windows_test|usage_live_windows_test|paths_windows_test|live_windows_test)\.go:\d+:' | ForEach-Object { $_.Line.Trim() }
 
       - name: Fail if any test failed
         shell: pwsh
@@ -93,7 +93,7 @@ jobs:
           Push-Location tools/conharness; go build -o ../../conharness.exe .; Pop-Location
           $env:ATLAS_HOME = Join-Path $env:RUNNER_TEMP 'atlas-home'
           $failed = $false
-          foreach ($s in 'ui-basics', 'readonly-flow', 'system') {
+          foreach ($s in 'ui-basics', 'readonly-flow', 'system', 'more') {
             "::group::$s"
             ./conharness.exe -strict -cols 120 -rows 36 -exitwait 15 -script "tools/conharness/scripts/$s.txt" -out "screens-$s-${{ matrix.os }}.txt" -- ./atlas.exe
             if ($LASTEXITCODE -ne 0) { $failed = $true; "::error::$s found problems (see the screens above)" }
