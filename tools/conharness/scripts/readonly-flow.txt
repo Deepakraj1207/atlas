@@ -94,6 +94,11 @@ until 10 [Registry]
 until 300 No broken entries || Broken entries ·
 absent Couldn't read the registry
 snap registry
+# Off again, so the other scripts find Super Optimizer's usual tabs.
+keys ,
+until 10 Registry cleaner
+keys enter
+until 10 Registry cleaner off
 keys 6
 until 10 App Hangar
 expect [Catalog]
