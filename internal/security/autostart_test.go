@@ -216,3 +216,29 @@ func TestTrackingMatchesStellarHub(t *testing.T) {
 		t.Error("only the HKLM settings need administrator rights")
 	}
 }
+
+// TestSplitCommandUnquotedSpaces: Run entries often name a program in
+// "Program Files" without quotes; Windows finds it, so ATLAS must too.
+func TestSplitCommandUnquotedSpaces(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Program Files", "Cloudflare WARP")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(dir, "Cloudflare WARP.exe")
+	if err := os.WriteFile(exe, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, args := splitCommand(exe + " --tray now"); got != exe || args != "--tray now" {
+		t.Errorf("got %q %q", got, args)
+	}
+	if got, args := splitCommand(exe); got != exe || args != "" {
+		t.Errorf("got %q %q", got, args)
+	}
+	gone := filepath.Join(filepath.Dir(dir), "Gone App", "gone.exe")
+	if got, args := splitCommand(gone + " -x"); got != gone || args != "-x" {
+		t.Errorf("a missing program: got %q %q", got, args)
+	}
+	if got, args := splitCommand(`"` + exe + `" -a "b c"`); got != exe || args != `-a "b c"` {
+		t.Errorf("quoted: got %q %q", got, args)
+	}
+}

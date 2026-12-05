@@ -604,10 +604,32 @@ func launchDepth(exe, args string, depth int) *scriptInfo {
 }
 
 // splitCommand is a command line's program and the rest.
+// An unquoted program path with spaces ("C:\Program Files\App\app.exe
+// --tray") is read the way Windows' CreateProcess reads it: the shortest
+// run of words that names an existing file is the program; when none does,
+// everything up to ".exe".
 func splitCommand(s string) (string, string) {
-	toks := splitArgs(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	toks := splitArgs(s)
 	if len(toks) == 0 {
 		return "", ""
+	}
+	if !strings.HasPrefix(s, `"`) && strings.Contains(s, " ") {
+		words := strings.Split(s, " ")
+		for i := 1; i <= len(words); i++ {
+			cand := strings.Join(words[:i], " ")
+			if !absPath(cand) {
+				break
+			}
+			for _, c := range []string{cand, cand + ".exe"} {
+				if isFile(c) {
+					return c, strings.TrimSpace(strings.Join(words[i:], " "))
+				}
+			}
+		}
+		if i := strings.Index(strings.ToLower(s), ".exe"); i > 0 && absPath(s) && strings.Contains(s[:i], " ") {
+			return s[:i+4], strings.TrimSpace(s[i+4:])
+		}
 	}
 	return toks[0], strings.Join(quoteAll(toks[1:]), " ")
 }
