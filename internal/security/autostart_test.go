@@ -75,6 +75,9 @@ func TestLaunchFindsWhatLaunchersRun(t *testing.T) {
 		{"/usr/bin/java", "-Xmx1g -jar " + script, "file", script},
 	}
 	for _, c := range cases {
+		if runtime.GOOS == "windows" && strings.HasPrefix(c.exe, "/") {
+			continue // POSIX launchers only start POSIX paths
+		}
 		exe := c.exe
 		if runtime.GOOS != "windows" {
 			exe = strings.TrimSuffix(exe, ".exe") + ".exe" // launcherApp knows both spellings
