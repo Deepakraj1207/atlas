@@ -47,37 +47,6 @@ func (winPlatform) drivers(ctx context.Context) ([]core.Driver, []rawProblem, []
 	return ds, out.Problems, nil, nil
 }
 
-// className makes Windows' device classes readable.
-func className(c string) string {
-	switch c {
-	case "DISPLAY", "Display":
-		return "Display"
-	case "NET", "Net":
-		return "Network"
-	case "MEDIA", "Media":
-		return "Sound"
-	case "HIDClass", "HIDCLASS":
-		return "Input"
-	case "USB", "USBDevice":
-		return "USB"
-	case "DiskDrive", "DISKDRIVE":
-		return "Drive"
-	case "SCSIAdapter", "HDC", "hdc", "SCSIADAPTER":
-		return "Storage controller"
-	case "Bluetooth", "BLUETOOTH":
-		return "Bluetooth"
-	case "Camera", "Image":
-		return "Camera"
-	case "Monitor", "MONITOR":
-		return "Screen"
-	case "System", "SYSTEM":
-		return "System"
-	case "":
-		return "Other"
-	}
-	return c
-}
-
 const updatesScript = `$s=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher();$s.Online=$true
 $r=$s.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
 ConvertTo-Json -Compress -InputObject @($r.Updates|%{@{t=[string]$_.Title;m=[string]$_.DriverModel;p=[string]$_.DriverProvider;d=$(if($_.DriverVerDate){([datetime]$_.DriverVerDate).ToString('yyyy-MM-dd')}else{''});s=[int64]$_.MaxDownloadSize}})`

@@ -265,11 +265,11 @@ func TestPortAndUseChecks(t *testing.T) {
 func TestCheckSortsAndCombines(t *testing.T) {
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	p := &fakePlatform{values: map[string]string{}, f: facts{windows: true},
-		ls: []core.Listener{{Port: 80}, {Port: 443, Public: true}, {Port: 22, Public: true}},
+		ls: []core.Listener{{Port: 80}, {Port: 443, Public: true}, {Port: 22, Public: true, Address: "0.0.0.0", Process: "sshd.exe"}, {Port: 22, Public: true, Address: "::", Process: "sshd.exe"}},
 		us: []core.CapabilityUse{{App: "Old", LastUsed: at}, {App: "Newer", LastUsed: at.Add(time.Hour)}, {App: "Now", InUse: true}},
 	}
 	r, _ := newService(p, "", nil, nil).Check(context.Background())
-	if r.Listeners[0].Port != 22 || r.Listeners[2].Port != 80 {
+	if len(r.Listeners) != 3 || r.Listeners[0].Port != 22 || r.Listeners[2].Port != 80 {
 		t.Errorf("listeners order %+v", r.Listeners)
 	}
 	if r.Uses[0].App != "Now" || r.Uses[1].App != "Newer" {

@@ -64,7 +64,15 @@ func (s *Service) Drivers(ctx context.Context) (core.DriverReport, error) {
 		if p.Text != "" {
 			problem, fix = p.Text, p.Fix
 		}
-		r.Problems = append(r.Problems, core.DeviceProblem{Device: p.Device, Class: p.Class, Code: p.Code, Problem: problem, Fix: fix})
+		name := strings.TrimSpace(p.Device)
+		if name == "" {
+			// Windows has no name for a device whose driver is missing.
+			name = "Unknown device"
+			if p.Class != "" && p.Class != "Other" {
+				name = "Unknown " + strings.ToLower(p.Class) + " device"
+			}
+		}
+		r.Problems = append(r.Problems, core.DeviceProblem{Device: name, Class: p.Class, Code: p.Code, Problem: problem, Fix: fix})
 	}
 	return r, ctx.Err()
 }
@@ -121,3 +129,45 @@ func Explain(code int) (problem, fix string) {
 }
 
 var _ core.DriverService = (*Service)(nil)
+
+// className makes Windows' device classes readable.
+func className(c string) string {
+	switch c {
+	case "DISPLAY", "Display":
+		return "Display"
+	case "NET", "Net":
+		return "Network"
+	case "MEDIA", "Media":
+		return "Sound"
+	case "HIDClass", "HIDCLASS":
+		return "Input"
+	case "USB", "USBDevice":
+		return "USB"
+	case "DiskDrive", "DISKDRIVE":
+		return "Drive"
+	case "SCSIAdapter", "HDC", "hdc", "SCSIADAPTER":
+		return "Storage controller"
+	case "Bluetooth", "BLUETOOTH":
+		return "Bluetooth"
+	case "Camera", "Image":
+		return "Camera"
+	case "Monitor", "MONITOR":
+		return "Screen"
+	case "System", "SYSTEM":
+		return "System"
+	case "PRINTQUEUE", "PrintQueue":
+		return "Print queue"
+	case "SOFTWARECOMPONENT", "SoftwareComponent":
+		return "Software component"
+	case "SOFTWAREDEVICE", "SoftwareDevice":
+		return "Software device"
+	case "":
+		return "Other"
+	}
+	// Win32_PnPSignedDriver gives some classes in capitals (KEYBOARD,
+	// MOUSE, PROCESSOR); show them like the rest.
+	if strings.ToUpper(c) == c {
+		return c[:1] + strings.ToLower(c[1:])
+	}
+	return c
+}

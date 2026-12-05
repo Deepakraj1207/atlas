@@ -156,11 +156,28 @@ func (s *Service) Check(ctx context.Context) (core.SecurityReport, error) {
 		}
 		return ls[i].Port < ls[j].Port
 	})
-	r.Listeners = ls
+	r.Listeners = dedupeListeners(ls)
 	r.Checks = checksFrom(f, s.now())
-	r.Checks = append(r.Checks, portCheck(ls, lerr == ""), usesCheck(r.Uses))
+	r.Checks = append(r.Checks, portCheck(r.Listeners, lerr == ""), usesCheck(r.Uses))
 	r.Tweaks = s.tweaks("privacy")
 	return r, ctx.Err()
+}
+
+// dedupeListeners merges a program listening on the same port over both
+// IPv4 and IPv6 (0.0.0.0 and ::), which would otherwise be listed twice.
+// Call it on a sorted list: the first (public) entry is kept.
+func dedupeListeners(ls []core.Listener) []core.Listener {
+	seen := map[string]bool{}
+	out := ls[:0:0]
+	for _, l := range ls {
+		k := fmt.Sprintf("%s|%d|%d|%s|%t", l.Proto, l.Port, l.PID, l.Process, l.Public)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, l)
+	}
+	return out
 }
 
 // Debloat lists preinstalled apps and ad settings. It only reads.
