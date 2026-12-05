@@ -150,3 +150,12 @@ type CleanJunkMsg struct {
 
 // CancelCleanMsg stops a running cleanup between files.
 type CancelCleanMsg struct{}
+
+// AnalyzeOptimizerMsg measures every area of the Overview. Read-only.
+type AnalyzeOptimizerMsg struct{}
+
+// RunOptimizeMsg runs "Optimize everything" with the chosen steps.
+type RunOptimizeMsg struct{ Steps []string }
+
+// UndoOptimizeMsg puts back what the last "Optimize everything" changed.
+type UndoOptimizeMsg struct{}

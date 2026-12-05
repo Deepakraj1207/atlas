@@ -883,3 +883,37 @@ Short, dated records of choices that shape the code.
     skipping files that can't be deleted cover most of what they protect.
   - The "Program leftovers" sample category in StellarHub's interface has no engine
     behind it there either.
+
+## D94. Super Optimizer › Overview is StellarHub's Overview and Optimize everything
+
+- **Context:** StellarHub opens Super Optimizer on an Overview: one score, what each
+  area found, and an **Optimize everything** button that runs the recommended changes
+  in one go and can undo them.
+- **Decision:** port it (`ui/js/modules/optimizer.js`, its Overview and plan; GPL-3.0)
+  as the first tab, `screens.Overview`, driven from `internal/tui/overview.go`.
+  - **Analysis:** only when asked (`Enter`), as StellarHub's `autoAnalyze` is off by
+    default. It measures junk, startup programs, services and the power mode through
+    the same services the other tabs use, so every tab shows the fresh results too.
+  - **Score:** StellarHub's formula. 100, minus up to 25 for junk (0.8 a GB), up to 15
+    for startup programs (4 for each one most people don't need, from StellarHub's
+    list of launchers, chat and cloud-storage apps; 3 for each script host or shell
+    worth a look), and up to 10 for services the Balanced profile would change (2
+    each), kept between 25 and 99. The score after optimizing counts the selected
+    junk, the recommended startup programs and services as done.
+  - **Plan:** StellarHub's steps in its order: a restore point (only as administrator,
+    and only where Windows offers them), clean the recommended junk, turn off the
+    recommended startup programs, the Balanced services profile (administrator), and
+    the best performance power mode when plugged in. The preview lists them; because
+    files are deleted it needs `r`. Without administrator rights the steps that need it
+    are shown as skipped, never elevated.
+  - **Run and undo:** each step shows its state as it runs and the result says what
+    was freed. `u` turns the startup programs back on, puts the services back from
+    their backup and restores the previous power mode. Deleted files can't be brought
+    back, and the undo says so. Everything is recorded, as each tab records it.
+- **Not reproduced:**
+  - The ring graphic around the score is a bar.
+  - StellarHub remembers the last analysis between sessions. ATLAS starts with "Not
+    analyzed yet", as its other measurements are taken fresh.
+  - The footer's weekly scheduled clean-up card and its boot time and free-space
+    figures. Scheduled jobs in ATLAS only read and record (D89), so a
+    scheduled clean-up isn't offered.

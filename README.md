@@ -180,6 +180,15 @@ terminal through the package manager itself, so you see its real output.
 
 Press **8** for **Super Optimizer**:
 
+- **Overview**: `Enter` analyzes the computer (junk files, startup programs, services
+  and power mode) and gives a score out of 100, what it would be after optimizing, and
+  what was found in each area. `o` shows the plan for **Optimize everything**: a restore
+  point first (as administrator), then cleaning the recommended junk, turning off the
+  startup programs most people don't need, the Balanced services profile and the best
+  performance power mode when plugged in. It runs after a preview (then `r`, because
+  files are deleted), step by step, and `u` undoes the startup, services and power
+  changes afterwards (deleted files can't be brought back). Without administrator
+  rights the restore point and the services are skipped.
 - **Cleanup**: StellarHub's junk categories, measured when you open the tab: temporary
   files, Windows temporary files, thumbnails, crash dumps, Windows Update downloads,
   Delivery Optimization, the caches of Chrome, Edge, Brave, Opera, Firefox, Discord,
@@ -303,7 +312,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
-| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Services · Repair · Performance · Debloat | Junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
+| `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
@@ -362,7 +371,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
-| 🧹 Super Optimizer | Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
+| 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |

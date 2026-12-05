@@ -94,7 +94,9 @@ keys v
 wait 500
 snap autostarts worth a look
 keys 8
-until 10 [Cleanup]
+until 10 [Overview]
+expect Not analyzed yet
+snap overview
 keys left
 until 120 Preinstalled apps
 absent Couldn't list the apps

@@ -193,6 +193,7 @@ func New(opts Options) Model {
 	m.data.SecurityAvailable = m.more.sec != nil
 	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.JunkAvailable = m.more.junk != nil
+	m.data.RestorePoints = runtime.GOOS == "windows"
 	if m.more.junk != nil {
 		m.data.JunkOptions = m.more.junk.Options()
 	}
@@ -233,6 +234,7 @@ func newScreens() map[nav.Section]screens.Screen {
 				"Apps you install from the catalog are recorded here, with what happened.", "discover.install"))),
 		nav.StorageChecker: screens.NewModule("Storage Checker", tab("Folders", sys(screens.SysStorage))),
 		nav.SuperOptimizer: screens.NewModule("Super Optimizer",
+			tab("Overview", screens.NewOverview()),
 			tab("Cleanup", screens.NewJunk()),
 			tab("Startup", sys(screens.SysStartup)),
 			tab("Services", screens.NewOptimizer(screens.OptServices)),
@@ -477,6 +479,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next, cmd, ok := m.updateMore(msg); ok {
 		return next, cmd
+	}
+	if next, cmd, ok := m.updateOverview(msg); ok {
+		return next, cmd
+	} else {
+		m = next
 	}
 	if next, cmd, ok := m.updateOptimizer(msg); ok {
 		return next, cmd

@@ -35,6 +35,8 @@ until 5 Largest files
 snap largest files
 keys f
 keys 8
+until 10 [Overview]
+keys right
 until 10 [Cleanup]
 keys right
 until 20 Starts when you sign in || Nothing starts when you sign in

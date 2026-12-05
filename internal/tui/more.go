@@ -33,6 +33,13 @@ type more struct {
 	junkCh      chan tea.Msg
 	cleanCancel context.CancelFunc
 
+	// optPending are the Overview's areas still being read; optRun is the
+	// running or last "Optimize everything".
+	optPending map[string]bool
+	optRun     *optimizeRun
+	// optQuiet: the analysis after an undo doesn't replace its message.
+	optQuiet bool
+
 	benchCancel  context.CancelFunc
 	stressCancel context.CancelFunc
 }

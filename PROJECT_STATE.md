@@ -28,8 +28,8 @@ Analysis now lives in Program Remover › Batch (D93), and the record of everyth
 done is in Scheduled Tasks › Log. The missing tabs are being ported module by module:
 Privacy & Security is complete (D91) with StellarHub's Overview and score, its 20
 tracking settings and its Auto-starts audit. Super Optimizer has StellarHub's Services
-(with its profiles, backups and undo), Repair and Performance tabs (D92) and StellarHub's junk cleaner as Cleanup (D93); its
-Overview and Registry tab come next.
+(with its profiles, backups and undo), Repair and Performance tabs (D92), StellarHub's junk cleaner as Cleanup (D93) and
+its Overview with the score and Optimize everything (D94); its Registry tab comes next.
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -113,6 +113,7 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Safety gate** | done | Blocks: anything other installed software needs; anything whose dependency records couldn't be read completely (fails closed, D77); dpkg Essential/required; DNF protected list; tools ATLAS or the OS rely on; runtimes and components whose users can't be determined; software owned by more than one package manager; RPM removals where the distribution's tool isn't DNF or Zypper |
 | **Things to tidy** | done | Exact, read-only discovery: APT and DNF caches, packages APT or DNF marks unneeded, old snap revisions, old Scoop versions and downloads; sizes shown |
 | **Super Optimizer › Cleanup** (D93) | done | StellarHub's 16 junk categories (Linux equivalents), temporary folders decided per first-level folder (recent, in use, excluded, links kept), open programs and administrator-only categories skipped, live progress, stop between files, recorded |
+| **Super Optimizer › Overview** (D94) | done | StellarHub's score and score after optimizing, findings per area, Optimize everything (restore point, junk, startup, Balanced services, best performance power) after a preview with `r`, step-by-step progress, undo of startup, services and power |
 | **Destructive confirmation** | done | Removal and clean-up previews need `r`; Enter alone never confirms a deletion |
 | **Run and record** | done | Same terminal handover as updates; removed software leaves Program Remover only when no source lists it any more (D79); analysis marked stale; everything is recorded in the log |
 | **AI explanations** | done | Claude (Anthropic API, billed, worst case shown) or Ollama (local, free); identifying names removed before the preview; answer limit configurable; advice only (D81) |

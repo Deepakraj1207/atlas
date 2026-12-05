@@ -169,6 +169,15 @@ type DataView struct {
 	// Cleanup (Super Optimizer): the junk categories as last measured,
 	// the measuring step while it runs, and a cleanup's progress or result.
 	JunkAvailable bool
+
+	// Overview (Super Optimizer): OptAsked once an analysis was asked for
+	// in this session; OptAnalyzing while it runs; OptRun is "Optimize
+	// everything". RestorePoints is true where the system has them.
+	OptAsked, OptAnalyzing bool
+	// OptPending are the areas still being read ("clean", "startup"…).
+	OptPending    map[string]bool
+	OptRun        *OptRun
+	RestorePoints bool
 	Junk          *core.JunkScan
 	JunkErr       string
 	JunkScanning  string

@@ -87,12 +87,13 @@ func TestModuleTabsSwitchWithArrows(t *testing.T) {
 	m, _ := bootMore(t)
 	m = open(t, m, nav.SuperOptimizer, "Cleanup")
 	mod := m.Screen(nav.SuperOptimizer).(*screens.Module)
-	for _, want := range []string{"Startup", "Services", "Repair", "Performance", "Debloat", "Cleanup"} {
+	for _, want := range []string{"Startup", "Services", "Repair", "Performance", "Debloat", "Overview", "Cleanup"} {
 		m = press(t, m, "right")
 		if mod.TabName() != want {
 			t.Fatalf("→ opened %q, want %q", mod.TabName(), want)
 		}
 	}
+	m = press(t, m, "left")
 	m = press(t, m, "left")
 	if mod.TabName() != "Debloat" {
 		t.Errorf("← opened %q", mod.TabName())

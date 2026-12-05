@@ -54,6 +54,19 @@ wait 8000
 absent 1 things
 snap batch
 keys 8
+until 10 [Overview]
+keys enter
+until 240 out of 100
+absent Couldn't measure
+expect What we found
+expect Power mode when plugged in
+snap overview analyzed
+keys o
+until 10 Here's what will happen
+snap overview plan
+keys esc
+wait 300
+keys right
 until 10 [Cleanup]
 until 180 that can be cleaned
 absent Couldn't measure
