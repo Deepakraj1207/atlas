@@ -56,16 +56,16 @@ func TestMediumAndNarrowUseTabBar(t *testing.T) {
 	if n.TwoColumn {
 		t.Error("narrow must be single column")
 	}
-	// 60 columns can't name every section on one row but can on two, so
-	// the tab bar takes one more row.
-	if n.TabRows != 2 || n.ContentHeight != 24-HeaderHeight-FooterHeight-TabBarHeight-1 {
+	// 60 columns can't name all eleven sections even on two rows, so the
+	// tab bar names only the current one.
+	if n.TabRows != 1 || n.ContentHeight != 24-HeaderHeight-FooterHeight-TabBarHeight {
 		t.Errorf("narrow: %d tab rows, content height %d", n.TabRows, n.ContentHeight)
 	}
 }
 
 func TestTabRowsFollowTheWidthAndHeight(t *testing.T) {
 	for _, c := range []struct{ w, h, rows int }{
-		{MediumMax, 30, 2}, // ten names don't fit on one row
+		{MediumMax, 30, 2}, // eleven names don't fit on one row
 		{90, 30, 2},
 		{80, 24, 2},
 		{TwoRowTabsWidth, 24, 2},

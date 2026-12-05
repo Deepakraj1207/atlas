@@ -93,7 +93,7 @@ jobs:
           Push-Location tools/conharness; go build -o ../../conharness.exe .; Pop-Location
           $env:ATLAS_HOME = Join-Path $env:RUNNER_TEMP 'atlas-home'
           $failed = $false
-          foreach ($s in 'ui-basics', 'readonly-flow') {
+          foreach ($s in 'ui-basics', 'readonly-flow', 'system') {
             "::group::$s"
             ./conharness.exe -strict -cols 120 -rows 36 -exitwait 15 -script "tools/conharness/scripts/$s.txt" -out "screens-$s-${{ matrix.os }}.txt" -- ./atlas.exe
             if ($LASTEXITCODE -ne 0) { $failed = $true; "::error::$s found problems (see the screens above)" }

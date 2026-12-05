@@ -44,8 +44,13 @@ type Options struct {
 	Explain core.ExplainService
 	// Extensions lists and manages MCP servers, plugins and skills.
 	Extensions core.ExtensionService
-	StoreErr   string
-	DBPath     string
+	// Monitor, Storage and Startup power the System section; nil turns
+	// that part off.
+	Monitor  core.MonitorService
+	Storage  core.StorageService
+	Startup  core.StartupService
+	StoreErr string
+	DBPath   string
 	// Elevated is true when ATLAS runs as administrator or root.
 	Elevated bool
 	// SystemInfo reads facts about the computer for the dashboard (OS,
@@ -77,7 +82,13 @@ type Model struct {
 	tidy     *scanRun
 	dsc      core.DiscoverService
 	ext      core.ExtensionService
-	explain  core.ExplainService
+	mon      core.MonitorService
+	stor     core.StorageService
+	start    core.StartupService
+	// liveOn is true while the monitor's readings are scheduled.
+	liveOn        bool
+	storageCancel context.CancelFunc
+	explain       core.ExplainService
 	// explaining cancels the question being asked; nil when none is.
 	explaining context.CancelFunc
 	// answer is the AI answer overlay; nil when closed.
@@ -137,6 +148,9 @@ func New(opts Options) Model {
 		cln:      opts.Cleanup,
 		dsc:      opts.Discover,
 		ext:      opts.Extensions,
+		mon:      opts.Monitor,
+		stor:     opts.Storage,
+		start:    opts.Startup,
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -155,6 +169,9 @@ func New(opts Options) Model {
 	m.data.CleanupAvailable = m.cln != nil
 	m.data.DiscoverAvailable = m.dsc != nil
 	m.data.ExtensionsAvailable = m.ext != nil
+	m.data.MonitorAvailable = m.mon != nil
+	m.data.StorageAvailable = m.stor != nil
+	m.data.StartupAvailable = m.start != nil
 	m.data.InstalledNow = map[string]bool{}
 	m.data.StoreErr = m.storeErr
 	if m.inv == nil && m.storeErr == "" {
@@ -183,6 +200,8 @@ func New(opts Options) Model {
 			m.screens[s] = screens.NewSettings()
 		case nav.AITools:
 			m.screens[s] = screens.NewAITools()
+		case nav.System:
+			m.screens[s] = screens.NewSystem()
 		default:
 			m.screens[s] = screens.NewComingSoon(s)
 		}
@@ -246,7 +265,7 @@ type configSavedMsg struct {
 
 // Init starts the status-clear timer and loads saved data.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), m.readSystem())
+	return tea.Batch(m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem())
 }
 
 // Accessors used by tests.
@@ -387,8 +406,22 @@ func (m Model) systemPtr() *platform.SystemInfo {
 	return &s
 }
 
-// Update is the Bubble Tea update loop.
+// Update is the Bubble Tea update loop. After every message it starts the
+// live monitor's readings if the monitor has just come on screen.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	nm, ok := next.(Model)
+	if !ok {
+		return next, cmd
+	}
+	nm, live := nm.ensureLive()
+	if live == nil {
+		return nm, cmd
+	}
+	return nm, tea.Batch(cmd, live)
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.layout = layout.Compute(msg.Width, msg.Height)
@@ -626,6 +659,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case screens.RefreshExtensionsMsg, extensionsLoadedMsg, screens.ChangeExtensionMsg, extensionChangedMsg:
 		next, cmd, _ := m.updateExtensions(msg)
+		return next, cmd
+
+	case liveSampledMsg, liveTickMsg, screens.EndProcessMsg, processEndedMsg,
+		storagePlacesMsg, screens.StartStorageScanMsg, storageEventMsg, screens.CancelStorageScanMsg,
+		screens.ClearStorageScanMsg, screens.RevealPathMsg, revealedMsg,
+		screens.RefreshStartupMsg, startupLoadedMsg, screens.ChangeStartupMsg, startupChangedMsg:
+		next, cmd, _ := m.updateSystem(msg)
 		return next, cmd
 
 	case discoveryLoadedMsg:

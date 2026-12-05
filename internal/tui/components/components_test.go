@@ -183,7 +183,7 @@ func TestTwoRowTabsNameEverySection(t *testing.T) {
 		t.Fatalf("layout thresholds are out of step with the section names: one row needs %d (layout says %d), two rows need %d (layout says %d)",
 			one, layout.ShortTabsWidth, two, layout.TwoRowTabsWidth)
 	}
-	for _, w := range []int{layout.TwoRowTabsWidth, 60, 80, 104} {
+	for _, w := range []int{layout.TwoRowTabsWidth, 72, 80, 104} {
 		bar := NavTabs(th, nav.Updates, w, 2, w < 80, false)
 		lines := strings.Split(bar, "\n")
 		if len(lines) != 3 {

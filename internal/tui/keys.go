@@ -26,7 +26,7 @@ var (
 		{Key: "esc", Desc: "Back to the section list (Enter returns)"},
 		{Key: "↑ ↓", Desc: "Move through the list"},
 		{Key: "enter", Desc: "Choose the highlighted item"},
-		{Key: "0 … 9", Desc: "Jump to a section"},
+		{Key: "0 … 9, -", Desc: "Jump to a section (- is System)"},
 		{Key: "tab / shift+tab", Desc: "Next / previous section"},
 		{Key: "/", Desc: "Search your software"},
 		{Key: "pgup / pgdn", Desc: "Scroll a long screen"},

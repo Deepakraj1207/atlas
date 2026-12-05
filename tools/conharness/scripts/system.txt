@@ -1,0 +1,39 @@
+# System section: live monitor, storage explorer, startup programs. Read-only:
+# the storage scan only reads, and nothing is turned on or off.
+until 20 Press ? for help
+keys -
+until 10 Right now
+until 10 Busiest programs
+expect Processor
+expect Memory
+expect C:
+wait 2500
+expect %
+absent Live readings are unavailable
+snap monitor
+keys m
+wait 1500
+expect Each core
+snap monitor advanced
+keys m
+keys o
+until 5 by memory
+keys right
+until 10 Where to look
+expect Your home folder
+snap storage places
+keys enter
+until 300 Biggest first
+expect Looked through in
+snap storage scanned
+keys f
+until 5 Largest files
+snap largest files
+keys f
+keys right
+until 20 Starts when you sign in || Nothing starts when you sign in
+absent Couldn't read the startup programs
+snap startup
+keys left
+keys left
+keys q

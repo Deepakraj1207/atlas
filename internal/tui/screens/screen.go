@@ -115,6 +115,39 @@ type DataView struct {
 	Extensions *core.ExtensionReport
 	// ExtensionsErr explains a failed read.
 	ExtensionsErr string
+
+	// MonitorAvailable is false when live readings are unavailable.
+	MonitorAvailable bool
+	// Live is the latest reading (nil before the first).
+	Live *core.SystemSnapshot
+	// CPUHistory is the processor load of recent readings, oldest first.
+	CPUHistory []float64
+
+	// StorageAvailable is false when the storage explorer is unavailable.
+	StorageAvailable bool
+	// StoragePlaces are the drives and folders offered for a scan.
+	StoragePlaces []core.StoragePlace
+	// StorageScan is this session's latest storage scan (nil if none).
+	StorageScan *core.StorageScan
+	// StorageRun is non-nil while a storage scan runs.
+	StorageRun *StorageRun
+	// StorageErr explains a scan that couldn't start.
+	StorageErr string
+
+	// StartupAvailable is false when startup programs can't be read.
+	StartupAvailable bool
+	// Startup is the latest read of startup programs (nil until read).
+	Startup *core.StartupReport
+	// StartupErr explains a failed read.
+	StartupErr string
+}
+
+// StorageRun is the live state of a storage scan.
+type StorageRun struct {
+	Root       string
+	Started    time.Time
+	Progress   core.StorageProgress
+	Cancelling bool
 }
 
 // Health sums up the state of the saved data in a few words for the header

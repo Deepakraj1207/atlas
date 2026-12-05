@@ -45,13 +45,13 @@ const (
 	TabBarHeight = 2
 
 	// ShortTabsWidth is the width one row of short section names needs
-	// ("1 Dashboard  2 Software …  0 AI Tools"); TwoRowTabsWidth is what
+	// ("1 Dashboard  2 Software …  - System"); TwoRowTabsWidth is what
 	// the same names need on two rows. Below that, or on short terminals,
 	// only the current section is named. A components test keeps these in
-	// step with the section names. With ten sections ShortTabsWidth is
+	// step with the section names. With eleven sections ShortTabsWidth is
 	// wider than MediumMax, so a tab bar with room uses two rows.
-	ShortTabsWidth  = 117
-	TwoRowTabsWidth = 59
+	ShortTabsWidth  = 127
+	TwoRowTabsWidth = 68
 	// TwoRowTabsMinHeight is the shortest terminal that spends a second
 	// row on section names.
 	TwoRowTabsMinHeight = 20

@@ -136,3 +136,28 @@ type ChangeExtensionMsg struct {
 	Remove bool
 	On     bool
 }
+
+// EndProcessMsg asks the root to end a program. Only sent after a preview.
+type EndProcessMsg struct{ Proc core.ProcessStats }
+
+// StartStorageScanMsg asks the root to look through a folder.
+type StartStorageScanMsg struct{ Path string }
+
+// CancelStorageScanMsg stops a running storage scan.
+type CancelStorageScanMsg struct{}
+
+// ClearStorageScanMsg forgets the storage scan, to choose another place.
+type ClearStorageScanMsg struct{}
+
+// RevealPathMsg asks the root to open a folder in the file manager.
+type RevealPathMsg struct{ Path string }
+
+// RefreshStartupMsg asks the root to read the startup programs again.
+type RefreshStartupMsg struct{}
+
+// ChangeStartupMsg asks the root to turn a startup program on or off. Only
+// sent after a preview.
+type ChangeStartupMsg struct {
+	Item core.StartupItem
+	On   bool
+}

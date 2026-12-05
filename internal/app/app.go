@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"runtime"
 
@@ -22,6 +23,9 @@ import (
 	"github.com/deepakraj1207/atlas/internal/inventory"
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/platform"
+	"github.com/deepakraj1207/atlas/internal/startup"
+	"github.com/deepakraj1207/atlas/internal/storage"
+	"github.com/deepakraj1207/atlas/internal/sysmon"
 	"github.com/deepakraj1207/atlas/internal/tui"
 	"github.com/deepakraj1207/atlas/internal/updates"
 )
@@ -125,6 +129,7 @@ func Run(opts Options) error {
 	// AI Tools reads the AI apps' own settings; it works without the database.
 	dataDir, _ := platform.DataDir()
 	ext := aitools.NewService(aitools.DefaultEnv(dataDir), rec, logger)
+	home, _ := os.UserHomeDir()
 
 	model := tui.New(tui.Options{
 		ConfigResult: res,
@@ -139,6 +144,9 @@ func Run(opts Options) error {
 		Discover:     dsc,
 		Explain:      explain,
 		Extensions:   ext,
+		Monitor:      sysmon.New(rec),
+		Storage:      storage.New(home),
+		Startup:      startup.New(rec, logger),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,

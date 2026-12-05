@@ -8,7 +8,7 @@ type Section int
 
 // Sections in display order. The order is the navigation order and the
 // number shortcut (Home, shown as "Dashboard", = 1 ... Settings = 9, then
-// AI Tools = 0).
+// AI Tools = 0, then System = -).
 const (
 	Home Section = iota
 	MySoftware
@@ -21,6 +21,8 @@ const (
 	Settings
 	// AITools is the tenth section; its shortcut is 0.
 	AITools
+	// System is the eleventh; its shortcut is "-", the key after 0.
+	System
 	sectionCount
 )
 
@@ -99,6 +101,11 @@ var infos = [sectionCount]Info{
 		Short:   "AI Tools",
 		Summary: "The MCP servers, plugins and skills set up in your AI apps.",
 	},
+	System: {
+		Title:   "System",
+		Short:   "System",
+		Summary: "Live load, what fills your disks, and what starts when you sign in.",
+	},
 }
 
 // All returns every section in display order.
@@ -129,8 +136,11 @@ func (s Section) Shortcut() string {
 	if s < 0 || s >= sectionCount {
 		return ""
 	}
-	if s == AITools {
+	switch s {
+	case AITools:
 		return "0"
+	case System:
+		return "-"
 	}
 	return string(rune('1' + int(s)))
 }
@@ -168,10 +178,13 @@ func (s *State) Go(to Section) bool {
 	return true
 }
 
-// GoShortcut jumps to the section bound to a digit key ("1".."9", "0").
+// GoShortcut jumps to the section bound to a key ("1".."9", "0", "-").
 func (s *State) GoShortcut(key string) bool {
-	if key == "0" {
+	switch key {
+	case "0":
 		return s.Go(AITools)
+	case "-":
+		return s.Go(System)
 	}
 	if len(key) != 1 || key[0] < '1' || key[0] > '9' {
 		return false

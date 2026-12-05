@@ -119,9 +119,20 @@ func NavTabs(t theme.Theme, current nav.Section, width, rows int, preferShort, f
 		mode = TabShort
 	}
 	render := func(sections []nav.Section) string {
+		// Labels are padded on both sides; when that is too wide (the
+		// compact row on a very narrow terminal) only on the right.
+		pad := " "
+		if total := 0; mode == TabCompact {
+			for _, s := range sections {
+				total += lipgloss.Width(tabLabel(s, current, mode)) + 2
+			}
+			if total > width {
+				pad = ""
+			}
+		}
 		var parts []string
 		for _, s := range sections {
-			label := " " + tabLabel(s, current, mode) + " "
+			label := pad + tabLabel(s, current, mode) + " "
 			switch {
 			case s == current && focused:
 				parts = append(parts, t.Selected.Foreground(t.Accent.GetForeground()).Render(label))

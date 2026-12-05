@@ -110,6 +110,7 @@ func key(s string) tea.KeyMsg {
 func init() {
 	statusClearAfter = 0
 	systemRefreshEvery = 0 // the drain helper would wait for every refresh
+	liveEvery = 0
 }
 
 // drain runs commands synchronously, feeding each message back in until
@@ -191,8 +192,8 @@ func TestTabAndDigitsNavigate(t *testing.T) {
 	}
 	m = press(t, m, "shift+tab")
 	m = press(t, m, "shift+tab")
-	if m.Section() != nav.AITools {
-		t.Errorf("shift+tab twice from My Software = %v, want AI Tools", m.Section())
+	if m.Section() != nav.System {
+		t.Errorf("shift+tab twice from My Software = %v, want System", m.Section())
 	}
 	m = press(t, m, "7")
 	if m.Section() != nav.DiscoverApps {

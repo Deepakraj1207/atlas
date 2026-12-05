@@ -17,6 +17,9 @@ interrupted runs (D84), and the fixes from testing as six kinds of user (D85).
 **0.2.2** adds the calmer interface (D86) and AI Tools, which lists and manages MCP
 servers, plugins and skills (D87). Release notes are in `packaging/release-notes.md`.
 
+**Since 0.2.2 (unreleased):** a System section on `-` with a live monitor, a storage
+explorer and startup programs (D88).
+
 - MIT licence; `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
   (`atlas-lifecycle`) and checksums, all checked automatically; a version tag creates a

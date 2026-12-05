@@ -5,7 +5,7 @@ import "testing"
 func TestSectionOrderAndTitles(t *testing.T) {
 	want := []string{
 		"Dashboard", "My Software", "Updates", "Smart Analysis", "Dependencies",
-		"Cleanup", "Discover Apps", "Activity History", "Settings", "AI Tools",
+		"Cleanup", "Discover Apps", "Activity History", "Settings", "AI Tools", "System",
 	}
 	all := All()
 	if len(all) != len(want) {
@@ -16,8 +16,11 @@ func TestSectionOrderAndTitles(t *testing.T) {
 			t.Errorf("section %d title = %q, want %q", i, s.Title(), want[i])
 		}
 		want := string(rune('1' + i))
-		if s == AITools {
+		switch s {
+		case AITools:
 			want = "0"
+		case System:
+			want = "-"
 		}
 		if s.Shortcut() != want {
 			t.Errorf("section %d shortcut = %q", i, s.Shortcut())
@@ -34,7 +37,7 @@ func TestComingSoonSectionsHavePlanAndPhase(t *testing.T) {
 		switch info.Availability {
 		case Available:
 			switch s {
-			case Home, MySoftware, Updates, SmartAnalysis, Dependencies, Cleanup, DiscoverApps, ActivityHistory, Settings, AITools:
+			case Home, MySoftware, Updates, SmartAnalysis, Dependencies, Cleanup, DiscoverApps, ActivityHistory, Settings, AITools, System:
 			default:
 				t.Errorf("%q marked Available but is not built yet", s.Title())
 			}
@@ -52,12 +55,12 @@ func TestNextPrevWrap(t *testing.T) {
 		t.Fatal("should start at Home")
 	}
 	st.Prev()
-	if st.Current() != AITools {
-		t.Errorf("Prev from Home = %v, want AI Tools", st.Current())
+	if st.Current() != System {
+		t.Errorf("Prev from Home = %v, want System", st.Current())
 	}
 	st.Next()
 	if st.Current() != Home {
-		t.Errorf("Next from AI Tools = %v, want Home", st.Current())
+		t.Errorf("Next from System = %v, want Home", st.Current())
 	}
 	for i := 0; i < Count(); i++ {
 		st.Next()
@@ -74,6 +77,9 @@ func TestGoAndShortcut(t *testing.T) {
 	}
 	if !st.GoShortcut("0") || st.Current() != AITools {
 		t.Errorf("shortcut 0 should open AI Tools, got %v", st.Current())
+	}
+	if !st.GoShortcut("-") || st.Current() != System {
+		t.Errorf("shortcut - should open System, got %v", st.Current())
 	}
 	st.GoShortcut("3")
 	if st.GoShortcut("x") || st.GoShortcut("12") {

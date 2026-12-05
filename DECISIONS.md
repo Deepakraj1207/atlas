@@ -526,3 +526,54 @@ Short, dated records of choices that shape the code.
     - What comes with a plugin.
   - With ten sections, a single row of short tab names needs 117 columns, so tab bars
     always use two rows when there is room.
+
+## D88. System: live monitor, storage explorer, startup programs
+
+- **Context:** The request was a terminal version of StellarHub, a Windows desktop "PC
+  control centre". ATLAS already covered several of its modules: updates, app installs
+  (Discover), cleanup and the software list. It lacked a live monitor, a disk space
+  explorer and startup programs. StellarHub is GPL-3.0 and ATLAS is MIT, so only the
+  ideas were taken; every line here was written for ATLAS.
+- **Decision:** An eleventh section, **System**, on the key `-` (after `0`, so no number
+  changes), with three tabs.
+  - **Monitor** (`internal/sysmon`) reads the system's own counters, with no new
+    dependency.
+    - Linux reads `/proc` and `/sys`: processor and per-core load, memory and swap, real
+      file systems (not proc, tmpfs or snaps), network without loopback and container
+      bridges, the battery (not a mouse's), hwmon temperatures and processes.
+    - Windows uses the Win32 calls Task Manager's figures come from:
+      `NtQuerySystemInformation`, `GlobalMemoryStatusEx`, fixed and removable drives,
+      `GetIfEntry2Ex` for each adapter that is up (not Hyper-V switches),
+      `GetSystemPowerStatus`, and the Toolhelp snapshot with `GetProcessTimes` and the
+      working set.
+    - Rates and percentages come from two readings, so the first reading shows "…"
+      rather than a made-up 0%.
+    - It reads every second only while the Monitor tab is on screen, and stops when you
+      leave.
+    - Ending a program is previewed and needs `r`. ATLAS checks the process ID still
+      belongs to the same program, refuses itself and system processes, and records the
+      result. On Linux it sends SIGTERM, so the program can close properly.
+  - **Storage** (`internal/storage`) walks a folder in parallel and adds up the sizes.
+    - It never follows links or junctions and stays on one drive, so scanning `/` skips
+      `/proc` and network mounts.
+    - It keeps only folder totals and the 100 largest files, so memory stays small.
+    - `x` stops it and shows what was found so far, marked as incomplete.
+    - It only reads. Files are removed in the file manager, which `o` opens.
+  - **Startup** (`internal/startup`) changes nothing outside the system's own on/off
+    switch, so a change can be undone in the system's own settings too.
+    - On Windows it reads the Run keys (yours, everyone's and 32-bit) and both Startup
+      folders. To turn an item off it writes the `StartupApproved` value that Task
+      Manager uses.
+    - Items that start for everyone need administrator rights to change. Without them,
+      ATLAS shows the item and says why it can't change it.
+    - On Linux it uses the XDG autostart folders. Turning off a system item writes a copy
+      into your own folder with `Hidden=true`; the system file is never touched.
+    - Every change is previewed, confirmed with Enter (it is reversible), read back and
+      recorded.
+  - With eleven sections, one row of short tab names needs 127 columns and two rows need
+    68. Narrower than that, the tab bar names only the current section. Compact tabs
+    drop their left padding when even that is too wide.
+- **Not done (yet):** a driver updater, privacy and security checks, benchmarks, device
+  tests, scheduled maintenance and debloating. These are Windows-specific and some need
+  administrator rights.
+
