@@ -127,8 +127,13 @@ func (j *Job) Run() error {
 	// A rule marks where this handover starts: the terminal still shows
 	// any earlier handover's output above it (seen on Windows 11).
 	j.printf("\n──── %s ────\n", time.Now().Format("15:04:05"))
-	j.printf("ATLAS is handing this terminal to your package managers.\n")
-	j.printf("You'll see their own messages below. Answer any questions they ask; ATLAS never answers for you.\n")
+	if systemTools(j.steps) {
+		j.printf("ATLAS is handing this terminal to your system's own tools.\n")
+		j.printf("You'll see their own messages below. Answer any questions they ask; ATLAS never answers for you.\n")
+	} else {
+		j.printf("ATLAS is handing this terminal to your package managers.\n")
+		j.printf("You'll see their own messages below. Answer any questions they ask; ATLAS never answers for you.\n")
+	}
 	j.printf("Press Ctrl+C to stop. Nothing further will start after that.\n")
 
 	runnable := 0
@@ -156,7 +161,11 @@ func (j *Job) Run() error {
 		if n == 1 && j.onStart != nil {
 			j.onStart()
 		}
-		j.printf("\n[%d/%d] %s: %s %s\n", n, runnable, st.Label, verb(st.Action), describe(st))
+		if systemTools([]core.UpdateStep{st}) {
+			j.printf("\n[%d/%d] %s\n", n, runnable, st.Label)
+		} else {
+			j.printf("\n[%d/%d] %s: %s %s\n", n, runnable, st.Label, verb(st.Action), describe(st))
+		}
 		switch st.Elevation {
 		case core.ElevationSudo:
 			j.printf("      sudo may ask for your password. ATLAS never sees or stores it.\n")
@@ -242,6 +251,19 @@ func resultLine(r core.StepResult) string {
 	}
 }
 
+// systemTools is true when every step runs the system's own tools
+// (Super Optimizer) rather than a package manager.
+func systemTools(steps []core.UpdateStep) bool {
+	for _, st := range steps {
+		switch st.Action {
+		case core.ActionServices, core.ActionUndo, core.ActionRepair:
+		default:
+			return false
+		}
+	}
+	return len(steps) > 0
+}
+
 func verb(action string) string {
 	switch action {
 	case core.ActionRemove:
@@ -271,6 +293,8 @@ func doneWord(results []core.StepResult) string {
 		return "cleaned up"
 	case core.ActionInstall:
 		return "installed"
+	case core.ActionServices, core.ActionUndo, core.ActionRepair:
+		return "done"
 	default:
 		return "updated"
 	}

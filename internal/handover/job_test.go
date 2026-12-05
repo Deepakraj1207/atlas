@@ -228,3 +228,25 @@ func TestJournalWritesNothingWhenEveryStepIsBlocked(t *testing.T) {
 		t.Errorf("list = %q", got)
 	}
 }
+
+// Super Optimizer's steps run the system's own tools, not a package manager.
+func TestSystemToolSteps(t *testing.T) {
+	start := func(c core.Command, in io.Reader, out, errw io.Writer) (int, error) { return 0, nil }
+	var out bytes.Buffer
+	j := New([]core.UpdateStep{
+		{Label: "Windows telemetry: disabled", Action: core.ActionServices, Updates: []core.Update{{Name: "Windows telemetry"}}, Commands: []core.Command{{Program: "sc.exe"}}},
+		{Label: "Fax: disabled", Action: core.ActionServices, Updates: []core.Update{{Name: "Fax"}}, Commands: []core.Command{{Program: "sc.exe"}}},
+	}, start, func() (<-chan os.Signal, func()) { return make(chan os.Signal), func() {} })
+	j.SetStdin(strings.NewReader("\n"))
+	j.SetStdout(&out)
+	j.Run()
+	s := out.String()
+	for _, want := range []string{"your system's own tools", "[1/2] Windows telemetry: disabled\n", "Finished: 2 done."} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q: %s", want, s)
+		}
+	}
+	if strings.Contains(s, "package manager") || strings.Contains(s, "updating") {
+		t.Errorf("package manager wording: %s", s)
+	}
+}

@@ -23,8 +23,9 @@ type more struct {
 	devs  core.DeviceService
 	sched core.ScheduleService
 	sec   core.SecurityService
+	opt   core.OptimizerService
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf bool }
 
 	benchCancel  context.CancelFunc
 	stressCancel context.CancelFunc
@@ -209,6 +210,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 				return m, loadSchedule(x.sched)
 			}
 		}
+	case *screens.Optimizer:
+		return m.ensureOptimizer(s)
 	case *screens.Security:
 		if x.sec == nil {
 			return m, nil
@@ -348,7 +351,12 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 			failed = "Nothing was changed: "
 		}
 		cmds := []tea.Cmd{m.setStatus(statusFor(msg.summary, msg.err, failed)), loadData(m.inv)}
-		if msg.what == "autostart" {
+		if msg.what == "perf" {
+			if x.opt != nil && !x.loading.perf {
+				x.loading.perf = true
+				cmds = append(cmds, loadPerf(x.opt))
+			}
+		} else if msg.what == "autostart" {
 			if c := m.startAutostarts(); c != nil {
 				cmds = append(cmds, c)
 			}

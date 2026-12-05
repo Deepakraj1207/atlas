@@ -52,6 +52,16 @@ func (m *Module) TabName() string { return m.tabs[m.cur].Name }
 // Active is the open tab's screen.
 func (m *Module) Active() Screen { return m.tabs[m.cur].Screen }
 
+// Tab is the screen of the tab with this name, or nil.
+func (m *Module) Tab(name string) Screen {
+	for _, t := range m.tabs {
+		if t.Name == name {
+			return t.Screen
+		}
+	}
+	return nil
+}
+
 // Open opens the tab with this name and reports whether it exists.
 func (m *Module) Open(name string) bool {
 	for i, t := range m.tabs {

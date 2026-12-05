@@ -43,6 +43,12 @@ func NewJournal(store journalStore, log *slog.Logger) *Journal {
 // ("updates.apply"…), doing is "installing updates for" / "removing" /
 // "installing".
 func (j *Journal) Started(kind, doing string, steps []core.UpdateStep) {
+	j.StartedWith(kind, doing, "ATLAS handed the terminal to your package manager, and was closed before the result came back. "+
+		"It doesn't know whether this finished. Scan again (Home) to see what is really installed now.", steps)
+}
+
+// StartedWith is Started with its own explanation of what to check.
+func (j *Journal) StartedWith(kind, doing, summary string, steps []core.UpdateStep) {
 	var names []string
 	var commands []string
 	for _, st := range steps {
@@ -64,8 +70,7 @@ func (j *Journal) Started(kind, doing string, steps []core.UpdateStep) {
 		Kind:    kind,
 		Title:   "Started " + doing + " " + list(names),
 		Outcome: core.OutcomeStarted,
-		Summary: "ATLAS handed the terminal to your package manager, and was closed before the result came back. " +
-			"It doesn't know whether this finished. Scan again (Home) to see what is really installed now.",
+		Summary: summary,
 		Details: "Commands that were about to run:\n" + strings.Join(commands, "\n"),
 	}
 	j.mu.Lock()

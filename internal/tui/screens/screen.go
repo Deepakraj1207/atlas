@@ -159,6 +159,13 @@ type DataView struct {
 	CheckingAutostarts bool
 
 	// DriversAvailable is false when drivers can't be read.
+	OptimizerAvailable bool
+	Services           *core.ServicesReport
+	ServicesErr        string
+	Perf               *core.PerfState
+	PerfErr            string
+	Repairs            []core.RepairTool
+
 	DriversAvailable bool
 	Drivers          *core.DriverReport
 	DriversErr       string

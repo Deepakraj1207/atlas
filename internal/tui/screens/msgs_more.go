@@ -108,3 +108,27 @@ type StressView struct {
 type FullScreener interface {
 	FullScreen(width, height int) (view string, ok bool)
 }
+
+// Super Optimizer.
+
+// RefreshServicesMsg reads the services again.
+type RefreshServicesMsg struct{}
+
+// ApplyServicesMsg changes how services start. Only sent after a preview.
+type ApplyServicesMsg struct{ Changes map[string]core.ServiceStart }
+
+// UndoServicesMsg puts back the newest saved change. Only sent after a
+// preview.
+type UndoServicesMsg struct{}
+
+// RunRepairMsg runs a repair in the terminal. Only sent after a preview.
+type RunRepairMsg struct{ ID string }
+
+// RefreshPerfMsg reads the performance settings again.
+type RefreshPerfMsg struct{}
+
+// SetPerfMsg changes one performance setting. Only sent after a preview.
+type SetPerfMsg struct{ Key, Value string }
+
+// OpenSettingsMsg opens a page of the system's own Settings.
+type OpenSettingsMsg struct{ Page string }

@@ -782,3 +782,54 @@ Short, dated records of choices that shape the code.
 - **Not reproduced:** StellarHub's radar picture and the live "in use now" poll. The
   terminal shows a 20-cell gauge and refreshes when you press `s`.
 
+## D92. Super Optimizer: Services, Repair and Performance
+
+- **Context:** StellarHub's Super Optimizer has eight tabs: Overview, Cleanup, Startup,
+  Services, Registry, Repair, Performance and Debloat. ATLAS had Cleanup, Startup and
+  Debloat.
+- **Decision:** port Services, Repair and Performance from StellarHub's
+  `engine/optimizer.py` and `ui/js/modules/optimizer.js` (GPL-3.0, credited), in a new
+  `internal/optimizer` package:
+  - **Services:** StellarHub's 14 entries, texts, warnings and Balanced/Maximum
+    targets.
+    - Before anything changes, how each service starts (delayed start included) and
+      whether it runs is saved to the data folder; without that backup nothing is
+      changed. `u` puts the newest change back.
+    - Printing is never touched by a profile when printers are installed, or when
+      ATLAS can't tell.
+    - The changes run in the terminal through `sc.exe`, so they are visible, recorded
+      and need administrator rights. ATLAS doesn't elevate itself: it says to start it
+      as administrator.
+    - On Linux the same idea uses systemd: Manual is `systemctl disable` (starts only
+      on demand), Disabled is `systemctl mask`, run through sudo. The list is the
+      services desktops start that many people don't need. A system not running
+      systemd says so.
+  - **Repair:** StellarHub's seven repairs, with their texts, durations and commands,
+    run through ATLAS's terminal handover, so `sfc`, `DISM` and `chkdsk` show their own
+    live progress. As in StellarHub:
+    - the network reset saves every adapter's IP and DNS settings (`netsh interface ip
+      dump`) and doesn't run if it can't;
+    - it needs a second, deliberate key (`r`).
+
+    The Windows Update repair always starts the services again and keeps only the
+    newest renamed cache. On Linux the counterparts are offered only where their tool
+    exists: `dpkg --configure -a`, `rpm --rebuilddb`, `resolvectl flush-caches` and
+    restarting NetworkManager.
+  - **Performance:** the system's own settings, read and changed where it keeps them:
+    - power mode plugged in and on battery (the Windows 11 overlay, set through
+      `PowerSetActiveOverlayScheme` for the current source, or its registry value as
+      administrator for the other);
+    - power plan, visual effects (also applied at once), Game Mode, GPU scheduling
+      (administrator; after a restart);
+    - each Start-menu app's background permission.
+
+    Every change is previewed and recorded. On Linux: the power-profiles-daemon
+    profile.
+- **Interface:** a terminal has no segmented buttons, so each setting is a row showing
+  its choices, and `Space` moves to the next one after a preview. Lists that keep the
+  chosen row on screen now say "↑ N more above" and "↓ N more below" instead of cutting
+  off silently.
+- **Still to come in Super Optimizer:** the Overview with its score and "Optimize
+  everything", StellarHub's cleanup categories, and the opt-in Registry tab.
+- **Not reproduced:** the live progress bar and elapsed clock under a repair. The
+  tool's own output in the terminal shows its progress instead.

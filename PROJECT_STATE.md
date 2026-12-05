@@ -27,7 +27,9 @@ so far. The Smart Analysis, Dependencies and Activity History screens are gone.
 Analysis now lives in Super Optimizer › Cleanup, and the record of everything ATLAS has
 done is in Scheduled Tasks › Log. The missing tabs are being ported module by module:
 Privacy & Security is complete (D91) with StellarHub's Overview and score, its 20
-tracking settings and its Auto-starts audit.
+tracking settings and its Auto-starts audit. Super Optimizer has StellarHub's Services
+(with its profiles, backups and undo), Repair and Performance tabs (D92); its Overview,
+cleanup categories and Registry tab come next.
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`

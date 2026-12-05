@@ -1,5 +1,6 @@
 # Driver Updater, Benchmark Testing, Device Tester, Scheduled Tasks,
-# Privacy & Security and Super Optimizer › Debloat. Read-only: nothing is
+# Privacy & Security and Super Optimizer › Debloat, Performance, Repair
+# and Services. Read-only: nothing is
 # confirmed, installed or changed.
 until 20 Press ? for help
 keys 3
@@ -99,4 +100,28 @@ until 120 Preinstalled apps
 absent Couldn't list the apps
 expect [Debloat]
 snap debloat
+keys left
+until 60 not ours
+absent Couldn't read the settings
+expect [Performance]
+expect Power mode
+expect Visual effects
+expect Game Mode
+snap performance
+keys left
+until 10 Tools ·
+expect [Repair]
+expect Check Windows files
+expect Runs: sfc /scannow
+snap repair
+keys left
+until 60 that can be adjusted safely
+absent Couldn't read the services
+expect [Services]
+expect Windows telemetry
+expect Profile (p)
+keys p
+wait 300
+expect ● Balanced
+snap services balanced
 keys q

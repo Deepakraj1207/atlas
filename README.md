@@ -182,6 +182,23 @@ Press **8** for **Super Optimizer**:
   runtimes nothing needs and apps you haven't opened in a year (Windows).
 - **Startup**: the programs that start when you sign in. `Space` turns one off or on,
   the same way Task Manager (Windows) or your desktop's startup settings (Linux) do.
+- **Services**: system services most people don't use (telemetry, fax, retail demo,
+  remote registry…; on Linux printing, crash reports, modems, network discovery…).
+  `p` picks StellarHub's **Balanced** or **Maximum** profile, `Space` switches one
+  service, `a` applies after a preview. How each service started is saved first, and `u`
+  puts it back exactly. Printing is left alone when printers are installed. Changing
+  services needs administrator rights on Windows (sudo on Linux).
+- **Repair**: the system's own repair tools, run in your terminal with their live
+  output: check Windows files (`sfc`), repair the Windows image (`DISM`), check the
+  disk, repair Windows Update, reset the network (saves your IP and DNS settings first;
+  needs `r`), rebuild icons and fonts, restart File Explorer. On Linux: finish
+  interrupted installs, repair the package database, clear the DNS cache, restart the
+  network.
+- **Performance**: Windows' own settings, read and changed where Windows keeps them:
+  power mode plugged in and on battery, power plan, visual effects, Game Mode, GPU
+  scheduling and each app's background permission. `Space` moves to the next choice
+  after a preview; `o` opens the matching Settings page. On Linux: the power profile
+  (power-profiles-daemon).
 - **Debloat** (Windows): turn off Start suggestions, tips, lock-screen adverts and other
   promotions, and remove preinstalled apps such as Solitaire, News or sponsored games for
   your account (`Enter`, then `r`). Each can be installed again from the Microsoft Store.
@@ -275,7 +292,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
-| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Debloat | Caches, old versions and leftovers; analysis of duplicates, old versions and unused apps; startup programs; preinstalled apps and adverts |
+| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Services · Repair · Performance · Debloat | Caches, old versions and leftovers; analysis of duplicates, old versions and unused apps; startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
@@ -334,7 +351,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
-| 🧹 Super Optimizer | Cleanup: `c` look for things to tidy, `a` analyze, `Space` select, `Enter` review · Startup: `Space` turn on or off · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
+| 🧹 Super Optimizer | Cleanup: `c` look for things to tidy, `a` analyze, `Space` select, `Enter` review · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |

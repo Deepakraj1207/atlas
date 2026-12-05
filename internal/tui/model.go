@@ -56,8 +56,10 @@ type Options struct {
 	Devices  core.DeviceService
 	Schedule core.ScheduleService
 	Security core.SecurityService
-	StoreErr string
-	DBPath   string
+	// Optimizer powers Super Optimizer's Services, Repair and Performance.
+	Optimizer core.OptimizerService
+	StoreErr  string
+	DBPath    string
 	// Elevated is true when ATLAS runs as administrator or root.
 	Elevated bool
 	// SystemInfo reads facts about the computer for the dashboard (OS,
@@ -160,7 +162,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -187,6 +189,7 @@ func New(opts Options) Model {
 	m.data.DevicesAvailable = m.more.devs != nil
 	m.data.ScheduleAvailable = m.more.sched != nil
 	m.data.SecurityAvailable = m.more.sec != nil
+	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.InstalledNow = map[string]bool{}
 	m.data.StoreErr = m.storeErr
 	if m.inv == nil && m.storeErr == "" {
@@ -225,6 +228,9 @@ func newScreens() map[nav.Section]screens.Screen {
 		nav.SuperOptimizer: screens.NewModule("Super Optimizer",
 			tab("Cleanup", screens.NewCleanup()),
 			tab("Startup", sys(screens.SysStartup)),
+			tab("Services", screens.NewOptimizer(screens.OptServices)),
+			tab("Repair", screens.NewOptimizer(screens.OptRepair)),
+			tab("Performance", screens.NewOptimizer(screens.OptPerformance)),
 			tab("Debloat", sec(screens.SecDebloat))),
 		nav.PrivacySecurity: screens.NewModule("Privacy & Security",
 			tab("Overview", sec(screens.SecOverview)),
@@ -463,6 +469,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next, cmd, ok := m.updateMore(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateOptimizer(msg); ok {
 		return next, cmd
 	}
 	switch msg := msg.(type) {
