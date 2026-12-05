@@ -171,3 +171,11 @@ type UndoRegistryMsg struct{ Backup string }
 
 // SetRegistryCleanerMsg turns StellarHub's opt-in registry cleaner on or off.
 type SetRegistryCleanerMsg struct{ On bool }
+
+// Live Monitor.
+type (
+	// ReadHardwareMsg reads the hardware details again.
+	ReadHardwareMsg struct{}
+	// ReadHealthMsg reads the devices and the system's log again.
+	ReadHealthMsg struct{}
+)

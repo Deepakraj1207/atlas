@@ -2,24 +2,62 @@
 # the storage scan only reads, and nothing is turned on or off.
 until 20 Press ? for help
 keys 2
-until 10 Right now
-until 10 Busiest programs
+until 10 Processor ·
 expect Live Monitor
 expect [Overview]
-expect Processor
 expect Memory
-expect C:
+expect Network
+expect Disk
 wait 2500
 expect %
 absent Live readings are unavailable
 snap monitor
-keys m
-wait 1500
-expect Each core
-snap monitor advanced
-keys m
+keys right
+until 10 Busy threads
+expect [Processor]
+expect Using the most CPU
+snap processor
+keys right
+until 10 [Graphics]
+snap graphics
+keys right
+until 10 Memory in use
+wait 10000
+absent Couldn't read the hardware details
+expect Committed
+expect Paged pool
+snap memory
+keys right
+until 10 [Disks]
+expect Activity
+expect MB/s read
+expect C:
+snap disks
+keys right
+until 10 Connection
+expect Traffic
+snap network
+keys right
+until 10 Charge level || This PC has no battery
+snap battery
+keys right
+until 10 sorted by processor
 keys o
-until 5 by memory
+until 5 sorted by memory
+keys /
+keys svchost
+until 5 svchost
+keys enter
+keys esc
+until 5 sorted by memory
+snap processes
+keys right
+until 180 Windows warnings · last 7 days
+until 180 Devices ·
+expect Uptime
+expect Last startup
+absent Couldn't read the devices
+snap health
 keys 7
 until 10 Where to look
 expect Storage Checker

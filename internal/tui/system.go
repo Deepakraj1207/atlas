@@ -114,10 +114,8 @@ func (m Model) updateSystem(msg tea.Msg) (Model, tea.Cmd, bool) {
 			s := msg.snap
 			m.data.Live = &s
 			if s.Warm {
-				m.data.CPUHistory = append(m.data.CPUHistory, s.CPU.Percent)
-				if n := len(m.data.CPUHistory); n > cpuHistoryLen {
-					m.data.CPUHistory = append([]float64(nil), m.data.CPUHistory[n-cpuHistoryLen:]...)
-				}
+				m.data.CPUHistory = push(m.data.CPUHistory, s.CPU.Percent)
+				m.recordLive(s)
 			}
 		}
 		if liveEvery <= 0 {
@@ -249,4 +247,44 @@ func (m Model) updateSystem(msg tea.Msg) (Model, tea.Cmd, bool) {
 		return m, tea.Batch(m.setStatus(st), loadStartup(m.start), loadData(m.inv)), true
 	}
 	return m, nil, false
+}
+
+// push adds a reading, keeping the last cpuHistoryLen.
+func push(h []float64, v float64) []float64 {
+	h = append(h, v)
+	if n := len(h); n > cpuHistoryLen {
+		h = append([]float64(nil), h[n-cpuHistoryLen:]...)
+	}
+	return h
+}
+
+// recordLive keeps the readings the Live Monitor's charts draw, and the
+// hottest temperatures of the session.
+func (m *Model) recordLive(s core.SystemSnapshot) {
+	h := &m.data.Hist
+	if s.Mem.Total > 0 {
+		h.Mem = push(h.Mem, float64(s.Mem.Used)/float64(s.Mem.Total)*100)
+	}
+	h.Rx, h.Tx = push(h.Rx, s.Net.RxRate), push(h.Tx, s.Net.TxRate)
+	if s.DiskIO.Known {
+		h.Read, h.Write = push(h.Read, s.DiskIO.ReadRate), push(h.Write, s.DiskIO.WriteRate)
+	}
+	busiest, known := 0.0, false
+	for _, g := range s.GPUs {
+		if g.BusyKnown {
+			busiest, known = max(busiest, g.Busy), true
+		}
+		if g.Celsius > m.data.Peak.GPU {
+			m.data.Peak.GPU, m.data.Peak.GPUAt = g.Celsius, s.At
+		}
+	}
+	if known {
+		h.GPU = push(h.GPU, busiest)
+	}
+	if b := s.Battery; b != nil {
+		h.Battery = push(h.Battery, float64(b.Percent))
+	}
+	if c, ok := screens.CPUTemp(s.Temps); ok && c > m.data.Peak.CPU {
+		m.data.Peak.CPU, m.data.Peak.CPUAt = c, s.At
+	}
 }

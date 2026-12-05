@@ -62,6 +62,8 @@ type Options struct {
 	Junk core.JunkService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
 	Registry core.RegistryCleaner
+	// Details reads Live Monitor's hardware details and recent errors.
+	Details  core.DetailsService
 	StoreErr string
 	DBPath   string
 	// Elevated is true when ATLAS runs as administrator or root.
@@ -166,7 +168,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -200,6 +202,7 @@ func New(opts Options) Model {
 	if m.more.reg != nil {
 		m.data.RegistryAdmin = m.more.reg.Admin()
 	}
+	m.data.DetailsAvailable = m.more.details != nil
 	if m.more.junk != nil {
 		m.data.JunkOptions = m.more.junk.Options()
 	}
@@ -225,8 +228,17 @@ func newScreens() map[nav.Section]screens.Screen {
 		return screens.NewSystem(screens.SysDevices).WithTests(t, kinds...)
 	}
 	return map[nav.Section]screens.Screen{
-		nav.Home:        screens.NewHome(),
-		nav.LiveMonitor: screens.NewModule("Live Monitor", tab("Overview", sys(screens.SysMonitor))),
+		nav.Home: screens.NewHome(),
+		nav.LiveMonitor: screens.NewModule("Live Monitor",
+			tab("Overview", sys(screens.SysMonitor)),
+			tab("Processor", sys(screens.SysCPU)),
+			tab("Graphics", sys(screens.SysGPU)),
+			tab("Memory", sys(screens.SysMemory)),
+			tab("Disks", sys(screens.SysDisks)),
+			tab("Network", sys(screens.SysNetwork)),
+			tab("Battery", sys(screens.SysBattery)),
+			tab("Processes", sys(screens.SysProcesses)),
+			tab("Health", sys(screens.SysHealth))),
 		nav.DriverUpdater: screens.NewModule("Driver Updater",
 			tab("All drivers", sys(screens.SysDrivers))),
 		nav.ProgramRemover: screens.NewModule("Program Remover",
@@ -497,6 +509,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateRegistry(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateLive(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateJunk(msg); ok {
@@ -1074,7 +1089,8 @@ func isSelfScrolling(s screens.Screen) bool {
 // list, which has its own search box.
 func (m Model) searchHere() bool {
 	mod, ok := m.screens[m.nav.Current()].(*screens.Module)
-	return ok && m.nav.Current() == nav.ProgramRemover && mod.TabName() == "Programs"
+	return ok && ((m.nav.Current() == nav.ProgramRemover && mod.TabName() == "Programs") ||
+		(m.nav.Current() == nav.LiveMonitor && mod.TabName() == "Processes"))
 }
 
 // startSearch opens Program Remover's list with its search box active.

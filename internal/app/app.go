@@ -23,6 +23,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/devices"
 	"github.com/deepakraj1207/atlas/internal/discover"
 	"github.com/deepakraj1207/atlas/internal/drivers"
+	"github.com/deepakraj1207/atlas/internal/hwinfo"
 	"github.com/deepakraj1207/atlas/internal/inventory"
 	"github.com/deepakraj1207/atlas/internal/junk"
 	"github.com/deepakraj1207/atlas/internal/logging"
@@ -177,6 +178,7 @@ func Run(opts Options) error {
 		Optimizer:    optimizer.New(dataDir, rec, logger),
 		Junk:         junk.New(dataDir, rec, logger),
 		Registry:     regclean.New(dataDir, rec, logger),
+		Details:      hwinfo.New(),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,

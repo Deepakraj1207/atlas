@@ -107,7 +107,8 @@ func TestSystemMonitor(t *testing.T) {
 		t.Fatalf("2 should open Live Monitor and take a reading: %v, %d", m.Section(), mon.samples)
 	}
 	v := m.View()
-	for _, want := range []string{"Live Monitor", "[Overview]", "Test CPU 9000 · 8 threads · on for 2 d 2 h", "Right now", "Processor", "Memory", "8.0 GB of 16.0 GB", "C:", "120 GB free", "Battery", "3 h 0 min left", "Busiest programs · by processor", "busy-app"} {
+	for _, want := range []string{"Live Monitor", "[Overview]", "Processor  Graphics  Memory  Disks  Network  Battery  Processes  Health",
+		"Test CPU 9000 · 8 threads · on for 2 d 2 h", "Processor · Test CPU 9000", "Memory", "8.0 GB of 16.0 GB", "big-app", "Network", "Disk"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("monitor missing %q:\n%s", want, v)
 		}
@@ -116,20 +117,40 @@ func TestSystemMonitor(t *testing.T) {
 		t.Error("the first reading has nothing to compare with, so no percentage yet")
 	}
 	m = drain(t, m, func() tea.Msg { return liveTickMsg{} })
-	v = m.View()
-	for _, want := range []string{"42%", "30.0%", "↓ 2.0 MB/s", "Processor 55°C"} {
-		if !strings.Contains(v, want) {
-			t.Errorf("second reading missing %q:\n%s", want, v)
-		}
-	}
-	if len(m.Data().CPUHistory) != 1 {
-		t.Errorf("history = %v", m.Data().CPUHistory)
+	mustShow(t, m.View(), "42%", "16.8 Mb/s down", "55°C", "doesn't report disk activity")
+	if len(m.Data().CPUHistory) != 1 || len(m.Data().Hist.Mem) != 1 || m.Data().Peak.CPU != 55 {
+		t.Errorf("history = %v, %+v, peak %+v", m.Data().CPUHistory, m.Data().Hist, m.Data().Peak)
 	}
 
-	// Sort by memory: the biggest program comes first and is highlighted.
+	// Processor
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Processor]", "Processor usage", "Busy threads", "1 of 2", "above 50%", "Using the most CPU", "busy-app", "55°C", "2 d 2 h")
+	// Battery, and Disks' drive space
+	m = open(t, m, nav.LiveMonitor, "Battery")
+	mustShow(t, m.View(), "64%", "Running on battery.", "3 h 0 min", "Charge level · this session")
+	m = open(t, m, nav.LiveMonitor, "Disks")
+	mustShow(t, m.View(), "C:", "120 GB free", "This system doesn't report disk activity.")
+
+	// Processes: the busiest first; sort by memory; search.
+	m = open(t, m, nav.LiveMonitor, "Processes")
+	if mon.samples < 2 {
+		t.Fatal("the readings stopped on the component tabs")
+	}
+	mustShow(t, m.View(), "[Processes]", "› busy-app", "3 processes · sorted by processor")
 	m = press(t, m, "o")
-	if v := m.View(); !strings.Contains(v, "by memory") || !strings.Contains(v, "› big-app") {
+	if v := m.View(); !strings.Contains(v, "sorted by memory") || !strings.Contains(v, "› big-app") {
 		t.Errorf("by memory:\n%s", v)
+	}
+	m = press(t, m, "/")
+	m = typeText(t, m, "idle")
+	m = press(t, m, "enter")
+	if v := m.View(); !strings.Contains(v, "1 of 3") || !strings.Contains(v, "› idle-app") || strings.Contains(v, "big-app") {
+		t.Errorf("search:\n%s", v)
+	}
+	m = press(t, m, "esc")
+	mustShow(t, m.View(), "3 processes")
+	if m.Section() != nav.LiveMonitor {
+		t.Fatal("esc clearing the search left the module")
 	}
 	// End it: previewed, and Enter alone doesn't confirm.
 	m = press(t, m, "e")

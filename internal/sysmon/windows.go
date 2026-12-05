@@ -14,12 +14,14 @@ import (
 )
 
 type winReader struct {
-	cpuName string
-	mhz     int
+	cpuName  string
+	mhz      int
+	adapters []adapter
+	pdh      counters
 }
 
 func newReader() reader {
-	r := &winReader{}
+	r := &winReader{adapters: readAdapters()}
 	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, `HARDWARE\DESCRIPTION\System\CentralProcessor\0`, registry.QUERY_VALUE); err == nil {
 		name, _, _ := k.GetStringValue("ProcessorNameString")
 		r.cpuName = cleanCPUName(name)
@@ -50,6 +52,11 @@ func (w *winReader) read() raw {
 	r.rx, r.tx, r.ifaces = readNetwork()
 	r.battery = readPower()
 	r.procs, r.procsErr = readProcesses()
+	addMemoryDetails(&r.mem)
+	var busy map[string]float64
+	var mem map[string]uint64
+	r.diskRates, busy, mem = w.pdh.collect()
+	r.gpus = gpuStats(w.adapters, busy, mem)
 	return r
 }
 

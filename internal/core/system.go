@@ -25,6 +25,35 @@ type CPUStats struct {
 type MemStats struct {
 	Total, Used         uint64
 	SwapTotal, SwapUsed uint64
+	// Cached is file data kept in memory, given back when programs need
+	// it. Committed is memory promised to programs, CommitLimit how much
+	// can be (memory plus page file or swap). Paged and NonPaged are the
+	// Windows kernel's pools. Zero when not reported.
+	Cached, Committed, CommitLimit uint64
+	Paged, NonPaged                uint64
+}
+
+// DiskIO is how fast all the physical disks together read and write.
+type DiskIO struct {
+	// Known is false when the system doesn't report it.
+	Known               bool
+	ReadRate, WriteRate float64 // bytes per second
+}
+
+// GPUStats is one graphics processor.
+type GPUStats struct {
+	Name string
+	// Integrated is true for graphics built into the processor.
+	Integrated bool
+	// Busy is the usage, 0–100, when BusyKnown.
+	Busy      float64
+	BusyKnown bool
+	// VRAMUsed and VRAMTotal are its own memory, in bytes; 0 if unknown.
+	VRAMUsed, VRAMTotal uint64
+	// Celsius is its temperature; 0 if not reported.
+	Celsius float64
+	// Driver is the driver's name or version, if known.
+	Driver string
 }
 
 // DiskStats is one mounted drive or file system.
@@ -89,6 +118,8 @@ type SystemSnapshot struct {
 	Net      NetStats
 	Battery  *BatteryStats
 	Temps    []TempStats
+	DiskIO   DiskIO
+	GPUs     []GPUStats
 	Procs    []ProcessStats // every process, unsorted
 	ProcsErr string         // why processes couldn't be read
 	// Warm is false for the first sample, whose rates and percentages

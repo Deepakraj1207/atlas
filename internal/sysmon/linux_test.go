@@ -98,3 +98,48 @@ func TestReadFakeLinux(t *testing.T) {
 		t.Errorf("procs %+v", r.procs)
 	}
 }
+
+func TestDiskstatsCountWholeDisksOnly(t *testing.T) {
+	dir := t.TempDir()
+	for _, d := range []string{"sda", "nvme0n1"} {
+		write(t, filepath.Join(dir, "block", d, "size"), "1")
+	}
+	l := &linuxReader{sys: dir}
+	b := []byte(`   8       0 sda 100 0 2000 0 50 0 1000 0 0 0 0
+   8       1 sda1 90 0 1800 0 40 0 900 0 0 0 0
+ 259       0 nvme0n1 10 0 200 0 5 0 100 0 0 0 0
+   7       0 loop0 999 0 99999 0 0 0 0 0 0 0 0
+ 253       0 dm-0 999 0 99999 0 0 0 0 0 0 0 0
+`)
+	r, w, ok := parseDiskstats(b, l.wholeDisk)
+	if !ok || r != 2200*512 || w != 1100*512 {
+		t.Errorf("read %d written %d ok %v", r, w, ok)
+	}
+	if _, _, ok := parseDiskstats(nil, l.wholeDisk); ok {
+		t.Error("no file must mean unknown")
+	}
+}
+
+func TestGPUsFromSys(t *testing.T) {
+	dir := t.TempDir()
+	amd := filepath.Join(dir, "class", "drm", "card0", "device")
+	write(t, filepath.Join(amd, "vendor"), "0x1002\n")
+	write(t, filepath.Join(amd, "gpu_busy_percent"), "37\n")
+	write(t, filepath.Join(amd, "mem_info_vram_used"), "1073741824\n")
+	write(t, filepath.Join(amd, "mem_info_vram_total"), "8589934592\n")
+	write(t, filepath.Join(amd, "hwmon", "hwmon3", "temp1_input"), "54000\n")
+	write(t, filepath.Join(dir, "class", "drm", "card0-HDMI-A-1", "status"), "connected")
+	intel := filepath.Join(dir, "class", "drm", "card1", "device")
+	write(t, filepath.Join(intel, "vendor"), "0x8086\n")
+	gs := (&linuxReader{sys: dir}).readGPUs()
+	if len(gs) != 2 {
+		t.Fatalf("%+v", gs)
+	}
+	a, i := gs[0], gs[1]
+	if a.Name != "AMD graphics" || !a.BusyKnown || a.Busy != 37 || a.VRAMUsed != 1<<30 || a.VRAMTotal != 8<<30 || a.Celsius != 54 || a.Integrated {
+		t.Errorf("AMD %+v", a)
+	}
+	if i.Name != "Intel graphics" || i.BusyKnown || !i.Integrated {
+		t.Errorf("Intel %+v", i)
+	}
+}

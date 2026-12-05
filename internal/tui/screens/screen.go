@@ -125,6 +125,17 @@ type DataView struct {
 	Live *core.SystemSnapshot
 	// CPUHistory is the processor load of recent readings, oldest first.
 	CPUHistory []float64
+	// Hist are the other live readings' recent values, oldest first, for
+	// the Live Monitor's charts; Peak the hottest readings this session.
+	Hist LiveHistory
+	Peak LivePeaks
+	// Hardware and Health are read once, when a Live Monitor tab needs
+	// them.
+	DetailsAvailable bool
+	Hardware         *core.Hardware
+	HardwareErr      string
+	HealthReport     *core.HealthReport
+	HealthErr        string
 
 	// StorageAvailable is false when the storage explorer is unavailable.
 	StorageAvailable bool
@@ -392,4 +403,17 @@ type InputCapturer interface {
 // focus out of the screen to the section list.
 type BackHandler interface {
 	HandlesBack(ctx Context) bool
+}
+
+// LiveHistory holds recent live readings: memory in use (%), network down
+// and up and disk read and write (bytes/s), the busiest graphics
+// processor (%) and the battery's charge (%).
+type LiveHistory struct {
+	Mem, Rx, Tx, Read, Write, GPU, Battery []float64
+}
+
+// LivePeaks are the highest temperatures seen this session.
+type LivePeaks struct {
+	CPU, GPU     float64
+	CPUAt, GPUAt time.Time
 }

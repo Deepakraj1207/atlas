@@ -26,8 +26,10 @@ type more struct {
 	opt   core.OptimizerService
 	junk  core.JunkService
 	reg   core.RegistryCleaner
+	// details reads Live Monitor's hardware details and recent errors.
+	details core.DetailsService
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health bool }
 
 	// regCh carries the registry cleaner's progress.
 	regCh chan tea.Msg
@@ -208,6 +210,9 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 	x, d := &m.more, &m.data
 	switch s := m.leaf().(type) {
 	case *screens.System:
+		if s.NeedsDetails() || s.NeedsHealth() {
+			return m.ensureDetails(s)
+		}
 		switch s.Tab() {
 		case screens.SysDrivers:
 			if x.drv != nil && d.Drivers == nil && d.DriversErr == "" && !x.loading.drv {

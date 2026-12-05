@@ -952,3 +952,39 @@ Short, dated records of choices that shape the code.
     `optimizer\registry\` and can be imported with `reg import`.
   - StellarHub turns the setting on for someone who already used the cleaner (a
     backup exists). ATLAS never had one, so there's nothing to carry over.
+
+## D96. Live Monitor has StellarHub's nine tabs
+
+- **Context:** StellarHub's Live Monitor has Overview, Processor, Graphics, Memory,
+  Disks, Network, Battery, Processes and Health. ATLAS had one tab with every gauge and
+  the busiest programs.
+- **Decision:** port the tabs (`ui/js/modules/monitor.js`; GPL-3.0) as Live Monitor's
+  tabs, with the same panels where a terminal can show them.
+  - **New readings,** every second while a tab is open: disk read and write rates
+    (Windows performance counters, Linux `/proc/diskstats`), each graphics adapter's
+    usage and video memory (Windows: DXGI and the GPU Engine counters, Task Manager's
+    figure; Linux: `/sys/class/drm`, with its temperature), and memory's cache, commit
+    and the kernel's pools. Charts keep the last two minutes.
+  - **Read once, when a tab needs it** (`internal/hwinfo`, read-only): the disks and
+    their health verdict, the memory modules and slots, the battery's design and full
+    capacity and cycles, and the network adapters with their addresses, gateway, DNS
+    and link speed. Health reads the errors and critical events of the last 7 days
+    (Windows' System log, or the journal on Linux), grouped and counted, and the devices
+    from the Driver Updater's list. `s` reads again.
+  - **Processes** is the full list: `/` searches, `o` sorts by processor, memory or
+    name, `e` ends one after the same preview as before (`r` confirms).
+  - **Overview** became StellarHub's: one panel per part. The busiest programs moved to
+    Processes.
+- **Not reproduced:**
+  - The processor's temperature on Windows (StellarHub reads it from the ACPI zone or a
+    running hardware monitor) and its power draw, the GPU's temperature, power, clock
+    and fan on Windows, and the processes using the GPU: these need vendor libraries or
+    a kernel driver.
+  - SMART details (wear, hours, temperature) and TRIM: only the system's verdict is
+    shown.
+  - Network latency, the DNS switcher (Cloudflare/Google, with undo), the public IP and
+    Wi-Fi signal and band.
+  - The battery's 24-hour history from Windows' battery report; the chart is this
+    session.
+  - Processes grouped by program, and the GPU, disk and network columns.
+  - Memory modules on Linux need root (`dmidecode`); ATLAS says so instead.

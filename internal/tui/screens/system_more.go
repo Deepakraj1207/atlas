@@ -21,7 +21,7 @@ const StressLength = 10 * time.Minute
 // CapturesInput is true while a device test or the schedule chooser is
 // open: they need every key, including the ones that usually switch
 // sections.
-func (s *System) CapturesInput() bool { return s.test != "" || s.choosing }
+func (s *System) CapturesInput() bool { return s.test != "" || s.choosing || s.searching }
 
 // TestRunning is the device test that is open ("" when none), for tests.
 func (s *System) TestRunning() string { return s.test }

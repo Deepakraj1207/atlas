@@ -60,7 +60,87 @@ func (l *linuxReader) read() raw {
 		}
 	}
 	r.procs, r.procsErr = l.readProcs()
+	r.diskRead, r.diskWrite, r.diskKnown = parseDiskstats(readFile(filepath.Join(l.proc, "diskstats")), l.wholeDisk)
+	r.gpus = l.readGPUs()
 	return r
+}
+
+// wholeDisk is true for a physical disk (not a partition, loop device,
+// RAM disk, or a device-mapper or RAID volume built on other disks).
+func (l *linuxReader) wholeDisk(name string) bool {
+	for _, p := range []string{"loop", "ram", "zram", "dm-", "md", "sr", "fd", "nbd"} {
+		if strings.HasPrefix(name, p) {
+			return false
+		}
+	}
+	_, err := os.Stat(filepath.Join(l.sys, "block", name))
+	return err == nil
+}
+
+// parseDiskstats adds up the bytes read and written by whole disks.
+func parseDiskstats(b []byte, whole func(string) bool) (read, written uint64, ok bool) {
+	sc := bufio.NewScanner(bytes.NewReader(b))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) < 10 || !whole(f[2]) {
+			continue
+		}
+		r, err1 := strconv.ParseUint(f[5], 10, 64)
+		w, err2 := strconv.ParseUint(f[9], 10, 64)
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		read += r * 512 // sectors are always 512 bytes here
+		written += w * 512
+		ok = true
+	}
+	return read, written, ok
+}
+
+var gpuVendors = map[string]string{"0x1002": "AMD", "0x10de": "NVIDIA", "0x8086": "Intel", "0x1af4": "Virtual", "0x15ad": "VMware", "0x1234": "Virtual"}
+
+// readGPUs reads each graphics card's usage, memory and temperature where
+// its driver reports them in /sys (AMD's does; Intel and NVIDIA report
+// less).
+func (l *linuxReader) readGPUs() []core.GPUStats {
+	cards, _ := filepath.Glob(filepath.Join(l.sys, "class", "drm", "card[0-9]*"))
+	var out []core.GPUStats
+	for _, c := range cards {
+		if strings.Contains(filepath.Base(c), "-") { // a connector (card0-HDMI-A-1)
+			continue
+		}
+		dev := filepath.Join(c, "device")
+		vendor := strings.TrimSpace(string(readFile(filepath.Join(dev, "vendor"))))
+		if vendor == "" {
+			continue
+		}
+		g := core.GPUStats{Name: gpuVendors[vendor]}
+		if g.Name == "" {
+			g.Name = "Graphics"
+		}
+		if drv, err := os.Readlink(filepath.Join(dev, "driver")); err == nil {
+			g.Driver = filepath.Base(drv)
+		}
+		if p := strings.TrimSpace(string(readFile(filepath.Join(dev, "product_name")))); p != "" {
+			g.Name = p
+		} else {
+			g.Name += " graphics"
+		}
+		if v, err := strconv.ParseFloat(strings.TrimSpace(string(readFile(filepath.Join(dev, "gpu_busy_percent")))), 64); err == nil {
+			g.Busy, g.BusyKnown = v, true
+		}
+		g.VRAMUsed, _ = strconv.ParseUint(strings.TrimSpace(string(readFile(filepath.Join(dev, "mem_info_vram_used")))), 10, 64)
+		g.VRAMTotal, _ = strconv.ParseUint(strings.TrimSpace(string(readFile(filepath.Join(dev, "mem_info_vram_total")))), 10, 64)
+		if hw, _ := filepath.Glob(filepath.Join(dev, "hwmon", "hwmon*", "temp1_input")); len(hw) > 0 {
+			if v, err := strconv.ParseFloat(strings.TrimSpace(string(readFile(hw[0]))), 64); err == nil && v > 0 {
+				g.Celsius = v / 1000
+			}
+		}
+		// AMD APUs report a small carve-out as their own memory.
+		g.Integrated = vendor == "0x8086" || (vendor == "0x1002" && g.VRAMTotal > 0 && g.VRAMTotal <= 1<<30)
+		out = append(out, g)
+	}
+	return out
 }
 
 func readFile(p string) []byte {
@@ -137,7 +217,8 @@ func parseMem(b []byte) core.MemStats {
 			v[strings.TrimSuffix(f[0], ":")] = n * 1024
 		}
 	}
-	m := core.MemStats{Total: v["MemTotal"], SwapTotal: v["SwapTotal"]}
+	m := core.MemStats{Total: v["MemTotal"], SwapTotal: v["SwapTotal"],
+		Cached: v["Cached"] + v["Buffers"] + v["SReclaimable"], Committed: v["Committed_AS"], CommitLimit: v["CommitLimit"]}
 	avail, ok := v["MemAvailable"]
 	if !ok {
 		avail = v["MemFree"] + v["Buffers"] + v["Cached"]

@@ -240,9 +240,18 @@ was installed.
 
 ### 7️⃣ Look after your computer
 
-- **2 Live Monitor**: live processor, memory, drive, network, battery and temperature
-  readings, updated every second, and the busiest programs. `o` sorts them by memory,
-  and `e` ends one after a preview.
+- **2 Live Monitor**: StellarHub's nine tabs, updated every second. **Overview** has a
+  panel for the processor, graphics, memory, network and disk; **Processor** has the
+  usage chart, frequency, temperature, busy threads, each core and the programs using
+  the most; **Graphics** each adapter's usage, temperature and video memory; **Memory**
+  in use, cached and free, the modules in their slots, committed memory and the kernel's
+  pools; **Disks** read and write activity, each disk's health and the drives' space;
+  **Network** the traffic and your connection (address, gateway, DNS, link speed);
+  **Battery** the charge, time left and wear; **Processes** every process, with `/` to
+  search, `o` to sort and `e` to end one after a preview; **Health** the devices with
+  errors, the session's peak temperatures and the system's errors of the last 7 days.
+  Hardware details and the log are read once, when a tab first needs them; `s` reads them
+  again.
 - **3 Driver Updater**: every device and its driver, devices that aren't working with
   what to do about them, and `u` to ask Windows Update (or fwupd on Linux) for newer
   drivers. ATLAS never installs a driver itself: `i` opens Windows' own optional updates,
@@ -314,7 +323,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | Key | Module | Tabs today | What it does |
 |---|---|---|---|
 | `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
-| `2` | 📈 **Live Monitor** | Overview | Processor, memory, disks, network, battery, temperatures and the busiest programs, live |
+| `2` | 📈 **Live Monitor** | Overview, Processor, Graphics, Memory, Disks, Network, Battery, Processes, Health | Each part of the computer live, every process, and the devices and errors that need a look |
 | `3` | 🧩 **Driver Updater** | All drivers | Devices and their drivers, devices that need attention, and newer drivers from Windows Update |
 | `4` | 📋 **Program Remover** | Programs · Batch · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
@@ -373,7 +382,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 
 | Screen | Keys |
 |---|---|
-| 📈 Live Monitor | `o` sort by memory or processor · `e` end a program (with a preview) |
+| 📈 Live Monitor | `↑/↓` scroll a tab · Processes: `/` search, `o` sort by processor, memory or name, `e` end a process (with a preview) · `s` read the hardware details or Health again |
 | 🧩 Driver Updater | `u` look for newer drivers · `i` install them in Windows Update · `d` Device Manager · `s` read again |
 | 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again · Batch: `a` analyze, `c` look for package-manager leftovers, `Space` select, `Enter` review |
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |

@@ -45,6 +45,13 @@ type raw struct {
 	uptime   time.Duration
 	procs    []rawProc
 	procsErr string
+	// diskRead and diskWrite are bytes since start (diskKnown); a platform
+	// that reads rates directly sets diskRates instead.
+	diskRead, diskWrite uint64
+	diskKnown           bool
+	diskRates           *[2]float64
+	// gpus are read as they are now.
+	gpus []core.GPUStats
 	// procUnits is how many rawProc.cpu units make one second.
 	procUnits float64
 }
@@ -98,6 +105,10 @@ func compute(prev, cur *raw) core.SystemSnapshot {
 		ProcsErr: cur.procsErr,
 		CPU:      core.CPUStats{Name: cur.cpuName, MHz: cur.mhz, Threads: len(cur.cores)},
 		Net:      core.NetStats{RxTotal: cur.rx, TxTotal: cur.tx, Interfaces: cur.ifaces},
+		GPUs:     cur.gpus,
+	}
+	if r := cur.diskRates; r != nil {
+		snap.DiskIO = core.DiskIO{Known: true, ReadRate: r[0], WriteRate: r[1]}
 	}
 	snap.Procs = make([]core.ProcessStats, 0, len(cur.procs))
 	if prev == nil {
@@ -121,6 +132,9 @@ func compute(prev, cur *raw) core.SystemSnapshot {
 		}
 		if cur.tx >= prev.tx {
 			snap.Net.TxRate = float64(cur.tx-prev.tx) / secs
+		}
+		if cur.diskKnown && prev.diskKnown && cur.diskRead >= prev.diskRead && cur.diskWrite >= prev.diskWrite {
+			snap.DiskIO = core.DiskIO{Known: true, ReadRate: float64(cur.diskRead-prev.diskRead) / secs, WriteRate: float64(cur.diskWrite-prev.diskWrite) / secs}
 		}
 	}
 	before := make(map[[2]uint64]uint64, len(prev.procs))

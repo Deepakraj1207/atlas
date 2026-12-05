@@ -23,9 +23,15 @@ type System struct {
 
 	// Monitor: the highlighted process is followed by its ID, so it
 	// doesn't jump as the order changes every second.
-	procPID   int
-	procIdx   int
-	procByMem bool
+	procPID  int
+	procIdx  int
+	procSort int // 0 processor, 1 memory, 2 name
+
+	// Live Monitor's component tabs (system_live.go): the scroll
+	// position, and the Processes tab's search.
+	liveOff   int
+	searching bool
+	query     string
 
 	// Storage.
 	place     int
@@ -66,7 +72,8 @@ const (
 	SysSchedule
 )
 
-var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Benchmark", "Devices", "Schedule"}
+var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Benchmark", "Devices", "Schedule",
+	"Processor", "Graphics", "Memory", "Disks", "Network", "Battery", "Processes", "Health"}
 
 // NewSystem creates one of the system tabs (SysMonitor … SysSchedule),
 // which a module shows as one of its tabs.
@@ -91,12 +98,12 @@ func (s *System) Tab() int { return s.tab }
 // MonitorOpen reports whether live readings are showing: the monitor, or
 // the Benchmark tab while a stress test runs. The root keeps reading then.
 func (s *System) MonitorOpen(stressing bool) bool {
-	return s.tab == SysMonitor || (s.tab == SysBench && stressing)
+	return s.tab == SysMonitor || s.liveTab() || (s.tab == SysBench && stressing)
 }
 
 // HandlesBack: Esc goes up a folder, or back to the list of places.
 func (s *System) HandlesBack(ctx Context) bool {
-	return s.tab == SysStorage && ctx.Data.StorageScan != nil && ctx.Data.StorageRun == nil
+	return (s.tab == SysStorage && ctx.Data.StorageScan != nil && ctx.Data.StorageRun == nil) || s.handlesBackLive()
 }
 
 // Update handles keys.
@@ -111,9 +118,12 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	if s.choosing {
 		return s, s.chooseKey(key.String(), ctx)
 	}
+	if s.liveTab() {
+		return s, s.liveKey(key, ctx)
+	}
 	switch s.tab {
 	case SysMonitor:
-		return s, s.monitorKey(key.String(), ctx)
+		return s, s.liveKey(key, ctx) // scrolls, like the component tabs
 	case SysStorage:
 		return s, s.storageKey(key.String(), ctx)
 	case SysStartup:
@@ -131,16 +141,14 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 
 // Hints lists the keys for the open tab.
 func (s *System) Hints(ctx Context) []components.KeyHint {
+	if s.liveTab() || s.tab == SysMonitor {
+		return s.liveHints(ctx)
+	}
 	if h := s.moreHints(ctx); h != nil {
 		return h
 	}
 	var h []components.KeyHint
 	switch s.tab {
-	case SysMonitor:
-		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "o", Desc: map[bool]string{true: "by processor", false: "by memory"}[s.procByMem]})
-		if _, ok := s.selectedProc(ctx); ok {
-			h = append(h, components.KeyHint{Key: "e", Desc: "end…"})
-		}
 	case SysStorage:
 		d := ctx.Data
 		switch {
@@ -178,7 +186,11 @@ func (s *System) View(ctx Context) string {
 	case SysStartup:
 		sub = startupSubtitle(ctx)
 	default:
-		sub = s.moreSubtitle(ctx)
+		if s.liveTab() {
+			sub = s.liveSubtitle(ctx)
+		} else {
+			sub = s.moreSubtitle(ctx)
+		}
 	}
 	head := pageHead(ctx, sysTabs[s.tab], sub, w) + "\n\n"
 	avail := max(ctx.Height()-strings.Count(head, "\n"), 3)
@@ -196,8 +208,10 @@ func (s *System) View(ctx Context) string {
 		body = s.benchView(ctx, w, avail)
 	case SysDevices:
 		body = s.devicesView(ctx, w, avail)
-	default:
+	case SysSchedule:
 		body = s.scheduleView(ctx, w, avail)
+	default:
+		body = s.liveView(ctx, w, avail)
 	}
 	return head + body
 }
@@ -329,10 +343,22 @@ func (s *System) sortedProcs(ctx Context) []core.ProcessStats {
 	if l == nil {
 		return nil
 	}
-	ps := append([]core.ProcessStats(nil), l.Procs...)
+	var ps []core.ProcessStats
+	q := strings.ToLower(strings.TrimSpace(s.query))
+	for _, p := range l.Procs {
+		if q == "" || strings.Contains(strings.ToLower(p.Name), q) {
+			ps = append(ps, p)
+		}
+	}
 	sort.SliceStable(ps, func(i, j int) bool {
 		a, b := ps[i], ps[j]
-		if s.procByMem {
+		if s.procSort == 2 {
+			if !strings.EqualFold(a.Name, b.Name) {
+				return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+			}
+			return a.PID < b.PID
+		}
+		if s.procSort == 1 {
 			if a.Mem != b.Mem {
 				return a.Mem > b.Mem
 			}
@@ -384,7 +410,7 @@ func (s *System) monitorKey(k string, ctx Context) tea.Cmd {
 	case "end", "G":
 		move(len(ps) - 1)
 	case "o":
-		s.procByMem = !s.procByMem
+		s.procSort = (s.procSort + 1) % 3
 		s.procPID, s.procIdx = 0, 0
 	case "e", "delete":
 		if p, ok := s.selectedProc(ctx); ok {
@@ -417,85 +443,6 @@ func meterRow(t theme.Theme, w int, label string, pct float64, known bool, tone 
 // textRow is a meter-less row: "Label      text".
 func textRow(t theme.Theme, w int, label, text string) string {
 	return components.Truncate(t.Muted.Render(components.PadRight(label, 10))+" "+text, w)
-}
-
-func (s *System) gauges(ctx Context, w int) []string {
-	t := ctx.Theme
-	l := ctx.Data.Live
-	var rows []string
-	warm := l.Warm
-	spark := ""
-	if sw := w - 10 - 6 - 2 - min(max(w-10-6-2-24, 6), 24) - 2; sw >= 8 {
-		spark = t.Accent.Render(sparkline(ctx.Data.CPUHistory, min(sw, 40)))
-	}
-	rows = append(rows, meterRow(t, w, "Processor", l.CPU.Percent, warm, loadTone(l.CPU.Percent), spark))
-	if ctx.Advanced() && len(l.CPU.PerCore) > 0 {
-		rows = append(rows, textRow(t, w, "Each core", t.Accent.Render(sparkline(l.CPU.PerCore, w-11))))
-	}
-	if l.Mem.Total > 0 {
-		pct := float64(l.Mem.Used) / float64(l.Mem.Total) * 100
-		rows = append(rows, meterRow(t, w, "Memory", pct, true, loadTone(pct), t.Muted.Render(sizeText(l.Mem.Used)+" of "+sizeText(l.Mem.Total))))
-	}
-	if l.Mem.SwapTotal > 0 && (ctx.Advanced() || l.Mem.SwapUsed > l.Mem.SwapTotal/4) {
-		pct := float64(l.Mem.SwapUsed) / float64(l.Mem.SwapTotal) * 100
-		name := "Swap"
-		if strings.HasPrefix(ctx.Platform, "windows") {
-			name = "Page file"
-		}
-		rows = append(rows, meterRow(t, w, name, pct, true, loadTone(pct), t.Muted.Render(sizeText(l.Mem.SwapUsed)+" of "+sizeText(l.Mem.SwapTotal))))
-	}
-	for i, d := range l.Disks {
-		if i == 4 && !ctx.Advanced() {
-			break
-		}
-		if d.Total == 0 {
-			continue
-		}
-		pct := float64(d.Used()) / float64(d.Total) * 100
-		rows = append(rows, meterRow(t, w, d.Mount, pct, true, loadTone(pct), t.Muted.Render(sizeText(d.Free)+" free")))
-	}
-	if warm || l.Net.RxTotal > 0 {
-		net := t.Muted.Render("…")
-		if warm {
-			net = t.Body.Render("↓ "+rateText(l.Net.RxRate)) + "  " + t.Body.Render("↑ "+rateText(l.Net.TxRate))
-		}
-		if ctx.Advanced() && len(l.Net.Interfaces) > 0 {
-			net += t.Subtle.Render("  " + strings.Join(l.Net.Interfaces, ", "))
-		}
-		rows = append(rows, textRow(t, w, "Network", net))
-	}
-	if b := l.Battery; b != nil {
-		detail := "on battery"
-		switch {
-		case b.Charging:
-			detail = "charging"
-		case b.Plugged:
-			detail = "plugged in"
-		case b.Remaining > 0:
-			detail = spanText(b.Remaining) + " left"
-		}
-		// A full battery is good, so it isn't coloured as a load.
-		if !b.Plugged && b.Percent <= 15 {
-			rows = append(rows, meterRow(t, w, "Battery", float64(b.Percent), true, theme.ToneBad, t.Danger.Render(detail+" · low")))
-		} else {
-			rows = append(rows, meterRow(t, w, "Battery", float64(b.Percent), true, theme.ToneOK, t.Muted.Render(detail)))
-		}
-	}
-	if len(l.Temps) > 0 {
-		var parts []string
-		for _, tm := range l.Temps {
-			style := t.Body
-			switch {
-			case tm.Celsius >= 90:
-				style = t.Danger
-			case tm.Celsius >= 80:
-				style = t.Warning
-			}
-			parts = append(parts, t.Muted.Render(tm.Label+" ")+style.Render(fmt.Sprintf("%.0f°C", tm.Celsius)))
-		}
-		rows = append(rows, textRow(t, w, "Heat", strings.Join(parts, t.Subtle.Render(" · "))))
-	}
-	return rows
 }
 
 func (s *System) procRows(ctx Context, w, avail int) []string {
@@ -549,41 +496,7 @@ func (s *System) monitorView(ctx Context, w, avail int) string {
 	case d.Live == nil:
 		return t.Muted.Render("Reading…")
 	}
-	by := "processor"
-	if s.procByMem {
-		by = "memory"
-	}
-	procTitle := "Busiest programs · by " + by
-	if w >= 100 {
-		leftW := w * 54 / 100
-		rightW := w - leftW - 1
-		g := s.gauges(ctx, leftW-4)
-		// Both boxes take the height; the programs list fills it.
-		h := max(min(avail-1, max(len(g)+2, 30)), min(len(g)+2, avail))
-		left := components.Box(t, "Right now", strings.Join(g, "\n"), leftW, len(g)+2)
-		// Under it, each processor core fills the rest of the column.
-		if ch := h - len(g) - 3; ch >= 3 && len(d.Live.CPU.PerCore) > 0 && d.Live.Warm {
-			rows := min(ch-2, len(d.Live.CPU.PerCore))
-			left += "\n" + components.Box(t, "Each core", coreGrid(t, d.Live.CPU.PerCore, leftW-4, rows), leftW, rows+2)
-		} else {
-			left = components.Box(t, "Right now", strings.Join(g, "\n"), leftW, h)
-		}
-		right := components.Box(t, procTitle, strings.Join(s.procRows(ctx, rightW-4, h-2), "\n"), rightW, h)
-		out := lipgloss.JoinHorizontal(lipgloss.Top, left, " ", right)
-		if rest := avail - h; rest >= 2 {
-			if p, ok := s.selectedProc(ctx); ok {
-				out += "\n" + t.Subtle.Render(components.Truncate("  e ends "+p.Name+" after a preview · o sorts by "+map[bool]string{true: "processor", false: "memory"}[s.procByMem], w))
-			}
-		}
-		return out
-	}
-	g := s.gauges(ctx, w-4)
-	gh := min(len(g)+2, max(avail-4, 3))
-	out := components.Box(t, "Right now", strings.Join(g, "\n"), w, gh)
-	if ph := avail - gh; ph >= 3 {
-		out += "\n" + components.Box(t, procTitle, strings.Join(s.procRows(ctx, w-4, ph-2), "\n"), w, ph)
-	}
-	return out
+	return s.overviewView(ctx, w, avail)
 }
 
 // coreGrid shows each core's load as "  3 ████░░  42%", in as many columns
