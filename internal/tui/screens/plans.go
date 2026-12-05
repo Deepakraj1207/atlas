@@ -55,7 +55,7 @@ func ScanPlan(ctx Context) core.ActionPlan {
 	return p
 }
 
-// AnalyzePlan describes "Analyze Program Remover".
+// AnalyzePlan describes "Analyze your software".
 func AnalyzePlan(ctx Context) core.ActionPlan {
 	happens := "ATLAS will review your saved software list for things worth knowing: runtimes whose support has ended or ends soon, apps installed twice or in several versions, and updates waiting. It also maps which runtimes other software needs, using your package managers' own records."
 	reads := false
@@ -68,7 +68,7 @@ func AnalyzePlan(ctx Context) core.ActionPlan {
 		happens += " It also reads Windows' own record of when you last opened programs, to spot apps you haven't used in over a year."
 	}
 	p := core.ActionPlan{
-		Title:       "Analyze Program Remover",
+		Title:       "Analyze your software",
 		WhatHappens: happens,
 		Why:         "It helps you decide what to keep, update or replace, without reading technical documentation.",
 		Safety:      "Safe. Analysis only reads information and never changes anything. Nothing leaves this computer.",

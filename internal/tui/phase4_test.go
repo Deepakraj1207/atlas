@@ -73,7 +73,7 @@ func analyzeFromHome(t *testing.T, m Model) Model {
 	t.Helper()
 	m = open(t, m, nav.SuperOptimizer, "Cleanup")
 	m = press(t, m, "a")
-	if !m.PreviewOpen() || !strings.Contains(m.View(), "Analysis only reads information") {
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Analyze your software") || !strings.Contains(m.View(), "Analysis only reads information") {
 		t.Fatalf("analysis must preview first:\n%s", m.View())
 	}
 	m = press(t, m, "enter")

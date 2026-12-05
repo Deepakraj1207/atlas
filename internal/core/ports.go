@@ -518,7 +518,7 @@ type CheckSummary struct {
 	Available bool
 }
 
-// AnalysisResult is the outcome of Analyze Program Remover.
+// AnalysisResult is the outcome of Analyze your software.
 type AnalysisResult struct {
 	StartedAt  time.Time
 	FinishedAt time.Time

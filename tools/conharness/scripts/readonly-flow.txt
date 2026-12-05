@@ -41,7 +41,7 @@ snap updates
 keys 8
 until 10 [Cleanup]
 keys a
-until 10 Analyze My Software
+until 10 Analyze your software
 keys enter
 until 180 Analysis complete
 snap cleanup analyzed
