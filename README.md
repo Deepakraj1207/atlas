@@ -208,6 +208,14 @@ Press **8** for **Super Optimizer**:
   service, `a` applies after a preview. How each service started is saved first, and `u`
   puts it back exactly. Printing is left alone when printers are installed. Changing
   services needs administrator rights on Windows (sudo on Linux).
+- **Registry** (Windows, off unless you turn on **Registry cleaner** in Settings):
+  StellarHub's registry cleaner. It lists only entries that point to files that no
+  longer exist (uninstallers, app paths, file types, startup entries, shared files and
+  right-click menu entries), never one Windows protects. Everything is selected;
+  `Space` and `a` (the whole group) change that, and `f` fixes them after a preview
+  (then `r`). Each entry is backed up first and checked again just before it is
+  deleted; `u` puts the backup back. Entries of the whole computer need administrator
+  rights. It is never part of **Optimize everything**.
 - **Repair**: the system's own repair tools, run in your terminal with their live
   output: check Windows files (`sfc`), repair the Windows image (`DISM`), check the
   disk, repair Windows Update, reset the network (saves your IP and DNS settings first;
@@ -312,13 +320,13 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
-| `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
+| `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
 | `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
 | `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
-| `,` | ⚙️ **Settings** | | Mode, theme, previews, AI explanations, and where ATLAS keeps its files |
+| `,` | ⚙️ **Settings** | | Mode, theme, previews, AI explanations, the registry cleaner (Windows), and where ATLAS keeps its files |
 
 | | Also | |
 |---|---|---|
@@ -371,7 +379,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
-| 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
+| 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |
@@ -417,6 +425,7 @@ ai:
 | ⚙️ Settings | `%AppData%\atlas\config.yaml` | `~/.config/atlas/config.yaml` |
 | 🗄️ Saved data | `%LocalAppData%\atlas\atlas.db` | `~/.local/share/atlas/atlas.db` |
 | 📝 Log | `%LocalAppData%\atlas\logs\atlas.log` | `~/.local/state/atlas/logs/atlas.log` |
+| ↩️ Backups (services, registry) | `%LocalAppData%\atlas\optimizer\` | `~/.local/share/atlas/optimizer/` |
 
 **Command-line options**
 

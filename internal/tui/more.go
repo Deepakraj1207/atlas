@@ -25,8 +25,12 @@ type more struct {
 	sec   core.SecurityService
 	opt   core.OptimizerService
 	junk  core.JunkService
+	reg   core.RegistryCleaner
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg bool }
+
+	// regCh carries the registry cleaner's progress.
+	regCh chan tea.Msg
 
 	// junkCh carries a measurement's or a cleanup's progress; cleanCancel
 	// stops a running cleanup.
@@ -230,6 +234,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
 		return m.ensureJunk()
+	case *screens.Registry:
+		return m.ensureRegistry()
 	case *screens.Security:
 		if x.sec == nil {
 			return m, nil

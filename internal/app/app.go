@@ -28,6 +28,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/optimizer"
 	"github.com/deepakraj1207/atlas/internal/platform"
+	"github.com/deepakraj1207/atlas/internal/regclean"
 	"github.com/deepakraj1207/atlas/internal/schedule"
 	"github.com/deepakraj1207/atlas/internal/security"
 	"github.com/deepakraj1207/atlas/internal/startup"
@@ -175,6 +176,7 @@ func Run(opts Options) error {
 		Security:     security.New(dataDir, rec, logger),
 		Optimizer:    optimizer.New(dataDir, rec, logger),
 		Junk:         junk.New(dataDir, rec, logger),
+		Registry:     regclean.New(dataDir, rec, logger),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,

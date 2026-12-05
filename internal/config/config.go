@@ -89,6 +89,15 @@ type Config struct {
 	UI      UIConfig  `yaml:"ui"`
 	Logging LogConfig `yaml:"logging"`
 	AI      AIConfig  `yaml:"ai"`
+	// Optimizer holds Super Optimizer's preferences.
+	Optimizer OptimizerConfig `yaml:"optimizer"`
+}
+
+// OptimizerConfig holds Super Optimizer's preferences.
+type OptimizerConfig struct {
+	// RegistryCleaner shows StellarHub's Registry tab. Off by default:
+	// Windows doesn't need a registry cleaner to stay fast.
+	RegistryCleaner bool `yaml:"registry_cleaner"`
 }
 
 // AIConfig controls the optional AI explanations. Off by default: nothing is
@@ -277,6 +286,7 @@ func merge(base, raw Config, data []byte) (Config, []string) {
 	}
 
 	out.AI, warnings = validateAI(raw.AI, warnings)
+	out.Optimizer = raw.Optimizer
 
 	switch raw.Logging.Level {
 	case "":

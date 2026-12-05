@@ -917,3 +917,38 @@ Short, dated records of choices that shape the code.
   - The footer's weekly scheduled clean-up card and its boot time and free-space
     figures. Scheduled jobs in ATLAS only read and record (D89), so a
     scheduled clean-up isn't offered.
+
+## D95. Super Optimizer › Registry is StellarHub's opt-in registry cleaner
+
+- **Context:** StellarHub has a registry cleaner behind a setting that is off by
+  default ("Microsoft doesn't usually recommend registry cleaners"). While it is off,
+  nothing about it shows or runs, and it is never part of Optimize everything.
+- **Decision:** port it (`engine/optimizer.py` registry section, `engine/removal/registry.py`,
+  the Registry tab of `ui/js/modules/optimizer.js`; GPL-3.0) as `internal/regclean`,
+  Windows only, with its setting in Settings (`optimizer.registry_cleaner` in the
+  settings file, off by default; the row appears only on Windows).
+  - **What is offered:** StellarHub's six kinds of broken entry, in its order:
+    uninstallers whose program and folder are gone, app paths, the user's file types and
+    program classes, Run entries, shared files, and right-click menu handlers whose DLL
+    is gone. A path counts as missing only when it surely is: relative and network
+    paths, drives that aren't a ready local fixed drive, and files that can't be looked
+    at are left alone. A 32-bit program's System32, Program Files and %ProgramFiles%
+    are read both ways. Windows' own app paths and anything owned by TrustedInstaller,
+    or that refuses the access the fix needs, are never offered.
+  - **Fix:** each entry is checked again just before it is changed (the program may be
+    back), then backed up (a value as its exact bytes and type, a key as a `reg export`
+    file) before it is deleted. If a backup can't be written, nothing else is touched.
+    A key whose deletion fails is imported back whole. The fix is previewed and needs
+    `r`, because entries are deleted; `u` puts the backup back (Enter). Entries of the
+    whole computer (HKLM) and the user's policies need administrator rights, and ATLAS
+    says to start it as administrator.
+  - **Overview:** while the cleaner is on, the analysis also checks the registry and
+    shows a Registry area. It doesn't count in the score and is never in the plan.
+  - **Tabs that come and go:** a module's tab can now be hidden; Super Optimizer's
+    Registry tab is hidden while the setting is off.
+- **Not reproduced:**
+  - Settings › Backups and restore, where StellarHub lists every backup to put back
+    later. In ATLAS, `u` restores the last fix of the session; older backups stay in
+    `optimizer\registry\` and can be imported with `reg import`.
+  - StellarHub turns the setting on for someone who already used the cleaner (a
+    backup exists). ATLAS never had one, so there's nothing to carry over.

@@ -20,6 +20,8 @@ type Module struct {
 type ModuleTab struct {
 	Name   string
 	Screen Screen
+	// Hidden tabs are left out until shown (an opt-in tab).
+	Hidden bool
 }
 
 // ModuleHead is what a tab needs to draw its module's heading.
@@ -37,13 +39,38 @@ func NewModule(title string, tabs ...ModuleTab) *Module {
 // Title is the module's name.
 func (m *Module) Title() string { return m.title }
 
-// Tabs are the names of the module's tabs, in order.
+// Tabs are the names of the module's shown tabs, in order.
 func (m *Module) Tabs() []string {
-	names := make([]string, len(m.tabs))
-	for i, t := range m.tabs {
-		names[i] = t.Name
+	var names []string
+	for _, t := range m.tabs {
+		if !t.Hidden {
+			names = append(names, t.Name)
+		}
 	}
 	return names
+}
+
+// SetHidden shows or hides a tab. Hiding the open tab opens the first one.
+func (m *Module) SetHidden(name string, hidden bool) {
+	for i := range m.tabs {
+		if m.tabs[i].Name == name {
+			m.tabs[i].Hidden = hidden
+			if hidden && i == m.cur {
+				m.cur = 0
+			}
+		}
+	}
+}
+
+// shown are the indexes of the shown tabs.
+func (m *Module) shown() []int {
+	var out []int
+	for i, t := range m.tabs {
+		if !t.Hidden {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 // TabName is the open tab's name.
@@ -65,7 +92,7 @@ func (m *Module) Tab(name string) Screen {
 // Open opens the tab with this name and reports whether it exists.
 func (m *Module) Open(name string) bool {
 	for i, t := range m.tabs {
-		if t.Name == name {
+		if t.Name == name && !t.Hidden {
 			m.cur = i
 			return true
 		}
@@ -74,14 +101,20 @@ func (m *Module) Open(name string) bool {
 }
 
 func (m *Module) ctx(ctx Context) Context {
-	ctx.Module = &ModuleHead{Title: m.title, Tabs: m.Tabs(), Current: m.cur}
+	cur := 0
+	for n, i := range m.shown() {
+		if i == m.cur {
+			cur = n
+		}
+	}
+	ctx.Module = &ModuleHead{Title: m.title, Tabs: m.Tabs(), Current: cur}
 	return ctx
 }
 
 // switching reports whether k moves between tabs: ←/→ when there is more
 // than one tab and the open one isn't taking every key.
 func (m *Module) switching(k string) bool {
-	if len(m.tabs) < 2 || m.CapturesInput() {
+	if len(m.shown()) < 2 || m.CapturesInput() {
 		return false
 	}
 	switch k {
@@ -94,11 +127,17 @@ func (m *Module) switching(k string) bool {
 // Update switches tabs or passes the message to the open tab.
 func (m *Module) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	if key, ok := msg.(tea.KeyMsg); ok && m.switching(key.String()) {
-		n := len(m.tabs)
+		shown := m.shown()
+		n, at := len(shown), 0
+		for p, i := range shown {
+			if i == m.cur {
+				at = p
+			}
+		}
 		if k := key.String(); k == "right" || k == "l" {
-			m.cur = (m.cur + 1) % n
+			m.cur = shown[(at+1)%n]
 		} else {
-			m.cur = (m.cur + n - 1) % n
+			m.cur = shown[(at+n-1)%n]
 		}
 		return m, nil
 	}
@@ -113,7 +152,7 @@ func (m *Module) View(ctx Context) string { return m.Active().View(m.ctx(ctx)) }
 // Hints are the open tab's keys, with ←/→ for the tabs first.
 func (m *Module) Hints(ctx Context) []components.KeyHint {
 	var out []components.KeyHint
-	if len(m.tabs) > 1 && !m.CapturesInput() {
+	if len(m.shown()) > 1 && !m.CapturesInput() {
 		out = append(out, components.KeyHint{Key: "←/→", Desc: "tab"})
 	}
 	for _, h := range m.Active().Hints(m.ctx(ctx)) {

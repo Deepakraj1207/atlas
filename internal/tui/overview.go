@@ -80,6 +80,16 @@ func (m Model) analyzeOptimizer() (Model, tea.Cmd) {
 	} else {
 		d.ServicesErr, d.PerfErr = "Super Optimizer isn't available", "Super Optimizer isn't available"
 	}
+	if m.registryOn() && d.RegistryBusy == "" {
+		x.optPending["registry"] = true
+		d.Registry, d.RegistryScanned, d.RegistryErr = nil, false, ""
+		if !x.loading.reg {
+			next, cmd := m.scanRegistry()
+			m = next
+			x, d = &m.more, &m.data
+			cmds = append(cmds, cmd)
+		}
+	}
 	m.syncPending()
 	return m, tea.Batch(append(cmds, m.setStatus(components.Status{Text: "Analyzing… this is read-only; nothing changes."}))...)
 }
@@ -114,7 +124,7 @@ func (m Model) updateOverview(msg tea.Msg) (Model, tea.Cmd, bool) {
 	// The areas are stored by their own handlers first, so the score
 	// counts them.
 	switch msg.(type) {
-	case junkScannedMsg, startupLoadedMsg, servicesLoadedMsg, perfLoadedMsg:
+	case junkScannedMsg, startupLoadedMsg, servicesLoadedMsg, perfLoadedMsg, regScannedMsg:
 		var cmd tea.Cmd
 		var next Model
 		area := ""
@@ -128,6 +138,9 @@ func (m Model) updateOverview(msg tea.Msg) (Model, tea.Cmd, bool) {
 		case servicesLoadedMsg:
 			next, cmd, _ = m.updateOptimizer(msg)
 			area = "services"
+		case regScannedMsg:
+			next, cmd, _ = m.updateRegistry(msg)
+			area = "registry"
 		default:
 			next, cmd, _ = m.updateOptimizer(msg)
 			area = "performance"

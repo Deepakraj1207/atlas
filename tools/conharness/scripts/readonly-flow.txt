@@ -79,6 +79,21 @@ until 10 Folders
 snap cleanup details
 keys esc
 wait 300
+# The registry cleaner: turned on in the scratch settings, then only read.
+keys ,
+until 10 Registry cleaner
+keys up
+keys enter
+until 10 The Registry tab is now in Super Optimizer
+keys 8
+until 10 [Cleanup]
+keys right
+keys right
+keys right
+until 10 [Registry]
+until 300 No broken entries || Broken entries ·
+absent Couldn't read the registry
+snap registry
 keys 6
 until 10 App Hangar
 expect [Catalog]

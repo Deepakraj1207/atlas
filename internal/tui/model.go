@@ -59,7 +59,9 @@ type Options struct {
 	// Optimizer powers Super Optimizer's Services, Repair and Performance.
 	Optimizer core.OptimizerService
 	// Junk is Super Optimizer's Cleanup.
-	Junk     core.JunkService
+	Junk core.JunkService
+	// Registry is the opt-in registry cleaner; nil where there is no registry.
+	Registry core.RegistryCleaner
 	StoreErr string
 	DBPath   string
 	// Elevated is true when ATLAS runs as administrator or root.
@@ -164,7 +166,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -194,6 +196,10 @@ func New(opts Options) Model {
 	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.JunkAvailable = m.more.junk != nil
 	m.data.RestorePoints = runtime.GOOS == "windows"
+	m.data.RegistryAvailable = m.more.reg != nil
+	if m.more.reg != nil {
+		m.data.RegistryAdmin = m.more.reg.Admin()
+	}
 	if m.more.junk != nil {
 		m.data.JunkOptions = m.more.junk.Options()
 	}
@@ -204,6 +210,7 @@ func New(opts Options) Model {
 	}
 	m.spinner.Style = m.theme.Accent
 	m.screens = newScreens()
+	m.showRegistryTab()
 	m.status = m.startupStatus()
 	return m
 }
@@ -238,6 +245,7 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Cleanup", screens.NewJunk()),
 			tab("Startup", sys(screens.SysStartup)),
 			tab("Services", screens.NewOptimizer(screens.OptServices)),
+			screens.ModuleTab{Name: "Registry", Screen: screens.NewRegistry(), Hidden: true},
 			tab("Repair", screens.NewOptimizer(screens.OptRepair)),
 			tab("Performance", screens.NewOptimizer(screens.OptPerformance)),
 			tab("Debloat", sec(screens.SecDebloat))),
@@ -486,6 +494,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m = next
 	}
 	if next, cmd, ok := m.updateOptimizer(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateRegistry(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateJunk(msg); ok {

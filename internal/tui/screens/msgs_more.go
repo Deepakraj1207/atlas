@@ -159,3 +159,15 @@ type RunOptimizeMsg struct{ Steps []string }
 
 // UndoOptimizeMsg puts back what the last "Optimize everything" changed.
 type UndoOptimizeMsg struct{}
+
+// ScanRegistryMsg asks for the registry to be checked for broken entries.
+type ScanRegistryMsg struct{}
+
+// FixRegistryMsg backs up and deletes these registry entries.
+type FixRegistryMsg struct{ IDs []string }
+
+// UndoRegistryMsg puts a registry backup back.
+type UndoRegistryMsg struct{ Backup string }
+
+// SetRegistryCleanerMsg turns StellarHub's opt-in registry cleaner on or off.
+type SetRegistryCleanerMsg struct{ On bool }

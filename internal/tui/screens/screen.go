@@ -178,12 +178,28 @@ type DataView struct {
 	OptPending    map[string]bool
 	OptRun        *OptRun
 	RestorePoints bool
-	Junk          *core.JunkScan
-	JunkErr       string
-	JunkScanning  string
-	JunkOptions   core.JunkOptions
-	Cleaning      *core.CleanProgress
-	Cleaned       *core.CleanResult
+
+	// The opt-in registry cleaner (Windows only). RegistryGen counts
+	// finished scans; RegistryScanning and RegistryBusy are the step being
+	// read or changed; RegistryBackup is the last fix's backup, this
+	// session.
+	RegistryAvailable bool
+	RegistryOn        bool
+	RegistryAdmin     bool
+	Registry          []core.RegGroup
+	RegistryScanned   bool
+	RegistryGen       int
+	RegistryErr       string
+	RegistryScanning  string
+	RegistryBusy      string
+	RegistryBackup    string
+	RegistryFolder    string
+	Junk              *core.JunkScan
+	JunkErr           string
+	JunkScanning      string
+	JunkOptions       core.JunkOptions
+	Cleaning          *core.CleanProgress
+	Cleaned           *core.CleanResult
 
 	DriversAvailable bool
 	Drivers          *core.DriverReport

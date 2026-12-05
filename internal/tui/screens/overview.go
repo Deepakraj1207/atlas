@@ -118,6 +118,26 @@ func OptAreas(d DataView) []OptArea {
 	}
 	out = append(out, sv)
 
+	// The registry, only while the opt-in cleaner is on. It is never
+	// part of the score or of "Optimize everything".
+	if d.RegistryOn {
+		rg := OptArea{ID: "registry", Name: "Registry", Tab: "Registry"}
+		switch {
+		case d.RegistryScanned:
+			n := 0
+			for _, g := range d.Registry {
+				n += len(g.Items)
+			}
+			rg.Ready, rg.Text, rg.Tone, rg.Fill = true, "No broken entries", "ok", 1
+			if n > 0 {
+				rg.Text, rg.Value, rg.Tone, rg.Fill = fmt.Sprintf("%d broken entries", n), fmt.Sprint(n), "warn", 0.7
+			}
+		case d.RegistryErr != "":
+			rg.Ready, rg.Text, rg.Value, rg.Tone = true, "Couldn't measure: "+d.RegistryErr, "—", "warn"
+		}
+		out = append(out, rg)
+	}
+
 	pf := OptArea{ID: "performance", Name: "Performance", Tab: "Performance"}
 	switch {
 	case d.Perf != nil && d.Perf.AC == "":

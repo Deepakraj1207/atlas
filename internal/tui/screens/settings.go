@@ -33,7 +33,7 @@ func (s *Settings) rows(ctx Context) []settingRow {
 		}
 		return "Off"
 	}
-	return []settingRow{
+	rows := []settingRow{
 		{
 			label:  "Mode",
 			value:  ui.Mode.Label(),
@@ -74,6 +74,18 @@ func (s *Settings) rows(ctx Context) []settingRow {
 			toggle: func(ctx Context) tea.Msg { return SetAIEnabledMsg{Enabled: !ctx.Config.AI.Enabled} },
 		},
 	}
+	if ctx.Data.RegistryAvailable {
+		rows = append(rows, settingRow{
+			label: "Registry cleaner",
+			value: onOff(ctx.Config.Optimizer.RegistryCleaner),
+			help: "Microsoft doesn't usually recommend registry cleaners: Windows doesn't need one to stay fast. You can turn it on if you'd like to use it; " +
+				"everything it changes is backed up and can be undone. It adds a Registry tab to Super Optimizer and is never part of Optimize everything.",
+			toggle: func(ctx Context) tea.Msg {
+				return SetRegistryCleanerMsg{On: !ctx.Config.Optimizer.RegistryCleaner}
+			},
+		})
+	}
+	return rows
 }
 
 func aiValue(ctx Context) string {
