@@ -20,29 +20,37 @@ import (
 type Security struct {
 	tab                     int
 	secIdx, privIdx, debIdx int
+	ovIdx, autoIdx          int
+	// showPassed opens the overview's list of checks that passed;
+	// onlyRisky hides the auto-starts with nothing odd about them.
+	showPassed, onlyRisky bool
 }
 
 const (
-	SecProtection = iota
+	SecOverview = iota
 	SecApps
+	SecProtection
 	SecNetwork
 	SecPrivacy
+	SecAutostarts
 	SecDebloat
 )
 
-var secTabs = []string{"Protection", "App permissions", "Network", "Tracking", "Debloat"}
+var secTabs = []string{"Overview", "App permissions", "Protection", "Network", "Tracking", "Auto-starts", "Debloat"}
 
-// NewSecurity creates one of the security tabs (SecProtection …
+// NewSecurity creates one of the security tabs (SecOverview …
 // SecDebloat), which a module shows as one of its tabs.
 func NewSecurity(tab int) *Security { return &Security{tab: tab} }
 
 // checks reports whether this tab shows results of the security checks.
-func (s *Security) checks() bool { return s.tab <= SecNetwork }
+func (s *Security) checks() bool {
+	return s.tab == SecApps || s.tab == SecProtection || s.tab == SecNetwork
+}
 
 // SelfScrolling: each tab fits itself to the height.
 func (s *Security) SelfScrolling() bool { return true }
 
-// Tab is which tab this is: SecProtection … SecDebloat.
+// Tab is which tab this is: SecOverview … SecDebloat.
 func (s *Security) Tab() int { return s.tab }
 
 // Update handles keys.
@@ -54,13 +62,22 @@ func (s *Security) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	k := key.String()
 	switch k {
 	case "s", "f5":
-		if s.tab == SecDebloat {
+		switch s.tab {
+		case SecDebloat:
 			return s, send(RefreshDebloatMsg{})
+		case SecAutostarts:
+			return s, send(RefreshAutostartsMsg{})
+		case SecOverview:
+			return s, tea.Batch(send(RefreshSecurityMsg{}), send(RefreshAutostartsMsg{}))
 		}
 		return s, send(RefreshSecurityMsg{})
 	}
 	switch s.tab {
-	case SecProtection, SecApps, SecNetwork:
+	case SecOverview:
+		return s, s.overviewKey(k, ctx)
+	case SecAutostarts:
+		return s, s.autostartKey(k, ctx)
+	case SecApps, SecProtection, SecNetwork:
 		moveIdx(&s.secIdx, k, len(s.checkRows(ctx)))
 	case SecPrivacy:
 		var ts []core.Tweak
@@ -118,11 +135,15 @@ func tweakRequest(ctx Context, t core.Tweak) tea.Cmd {
 func (s *Security) Hints(ctx Context) []components.KeyHint {
 	h := []components.KeyHint{{Key: "↑/↓", Desc: "choose"}}
 	switch s.tab {
+	case SecOverview:
+		return append(h, s.overviewHints(ctx)...)
+	case SecAutostarts:
+		return append(h, s.autostartHints(ctx)...)
 	case SecPrivacy:
 		if r := ctx.Data.Security; r != nil && len(r.Tweaks) > 0 {
 			t := r.Tweaks[clampIdx(s.privIdx, len(r.Tweaks))]
 			if t.CanChange {
-				h = append(h, components.KeyHint{Key: "space", Desc: map[bool]string{true: "undo…", false: "turn on…"}[t.Applied]})
+				h = append(h, components.KeyHint{Key: "space", Desc: tweakVerb(t)})
 			}
 		}
 	case SecDebloat:
@@ -131,7 +152,7 @@ func (s *Security) Hints(ctx Context) []components.KeyHint {
 			r := rows[clampIdx(s.debIdx, len(rows))]
 			switch {
 			case r.tweak != nil && r.tweak.CanChange:
-				h = append(h, components.KeyHint{Key: "space", Desc: map[bool]string{true: "undo…", false: "turn on…"}[r.tweak.Applied]})
+				h = append(h, components.KeyHint{Key: "space", Desc: tweakVerb(*r.tweak)})
 			case r.app != nil && r.app.CanRemove:
 				h = append(h, components.KeyHint{Key: "enter", Desc: "remove…"})
 			}
@@ -140,20 +161,40 @@ func (s *Security) Hints(ctx Context) []components.KeyHint {
 	return append(h, components.KeyHint{Key: "s", Desc: "check again"})
 }
 
+// tweakVerb is what space does to a setting.
+func tweakVerb(t core.Tweak) string {
+	switch {
+	case t.Tracking && t.Applied:
+		return "turn on…"
+	case t.Tracking:
+		return "turn off…"
+	case t.Applied:
+		return "undo…"
+	}
+	return "turn on…"
+}
+
 // View renders the open tab.
 func (s *Security) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	var sub string
 	switch s.tab {
+	case SecOverview:
+		sub = "Every tab's findings in one place, with a score. Checking changes nothing"
 	case SecProtection:
 		sub = securitySubtitle(ctx)
 	case SecApps:
 		sub = "Apps that used the camera, microphone or location"
 	case SecNetwork:
-		sub = "Programs other computers can connect to"
+		sub = "What other computers can reach on this one"
 	case SecPrivacy:
 		sub = "Settings that share less about you. Each one can be undone"
+		if r := ctx.Data.Security; r != nil && len(r.Tweaks) > 0 && r.Tweaks[0].Tracking {
+			sub = "What Windows shares about you. Each one can be turned back on"
+		}
+	case SecAutostarts:
+		sub = "What starts by itself outside the usual startup list, and how it looks"
 	default:
 		sub = "Preinstalled apps and adverts you can remove or turn off"
 	}
@@ -164,6 +205,10 @@ func (s *Security) View(ctx Context) string {
 		return head + components.ErrorState{Title: "Security checks are unavailable", Summary: "ATLAS couldn't set them up."}.Render(t, w)
 	}
 	switch {
+	case s.tab == SecOverview:
+		return head + s.overviewView(ctx, w, avail)
+	case s.tab == SecAutostarts:
+		return head + s.autostartView(ctx, w, avail)
 	case s.checks():
 		return head + s.checksView(ctx, w, avail)
 	case s.tab == SecPrivacy:
@@ -261,13 +306,20 @@ func (s *Security) checkRows(ctx Context) []secRow {
 	switch s.tab {
 	case SecProtection:
 		for i := range r.Checks {
-			rows = append(rows, secRow{check: &r.Checks[i]})
+			if core.CheckArea(r.Checks[i].ID) == "protection" {
+				rows = append(rows, secRow{check: &r.Checks[i]})
+			}
 		}
 	case SecApps:
 		for i := range r.Uses {
 			rows = append(rows, secRow{use: &r.Uses[i]})
 		}
 	case SecNetwork:
+		for i := range r.Checks {
+			if core.CheckArea(r.Checks[i].ID) == "network" {
+				rows = append(rows, secRow{check: &r.Checks[i]})
+			}
+		}
 		for i := range r.Listeners {
 			if r.Listeners[i].Public || ctx.Advanced() {
 				rows = append(rows, secRow{listener: &r.Listeners[i]})
@@ -365,13 +417,11 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 			selEnd = len(lines)
 		}
 	}
-	if len(rows) == 0 {
-		switch s.tab {
-		case SecApps:
-			lines = append(lines, t.Subtle.Render(noUses))
-		case SecNetwork:
-			lines = append(lines, t.Subtle.Render("Nothing accepts connections from other computers."))
-		}
+	if len(rows) == 0 && s.tab == SecApps {
+		lines = append(lines, t.Subtle.Render(noUses))
+	}
+	if s.tab == SecNetwork && !hasListener(rows) {
+		lines = append(lines, "  "+t.Subtle.Render("Nothing accepts connections from other computers."))
 	}
 	tail := ""
 	if len(r.Problems) > 0 {
@@ -392,6 +442,15 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 }
 
 const noUses = "No app has used them, as far as the system records."
+
+func hasListener(rows []secRow) bool {
+	for _, r := range rows {
+		if r.listener != nil {
+			return true
+		}
+	}
+	return false
+}
 
 func capitalise(s string) string {
 	if s == "" {
@@ -457,6 +516,9 @@ func (s *Security) privacyView(ctx Context, w, avail int) string {
 		return t.Muted.Render("Reading…")
 	case len(r.Tweaks) == 0:
 		return components.EmptyState{Title: "No privacy settings here", Message: "ATLAS doesn't know privacy settings for this desktop."}.Render(t, w)
+	}
+	if r.Tweaks[0].Tracking {
+		return s.trackingView(ctx, w, avail)
 	}
 	if note, none := noneChangeable(r.Tweaks); none {
 		return components.EmptyState{Title: "These settings can't be changed here", Message: note}.Render(t, w)
@@ -576,6 +638,12 @@ func TweakPlan(ctx Context, tw core.Tweak, apply bool) core.ActionPlan {
 		Unavailability: tw.Note,
 		Technical:      []string{"Setting: " + tw.Where},
 		Safety:         "Safe. It's a per-user setting; no administrator rights are used and nothing is deleted.",
+	}
+	if tw.Admin {
+		p.Safety = "Safe. It changes the setting for everyone on this computer, so it needs administrator rights; nothing is deleted."
+	}
+	if tw.Tracking {
+		return trackingPlan(ctx, tw, apply, p)
 	}
 	if apply {
 		p.Title = tw.Title

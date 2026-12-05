@@ -152,6 +152,11 @@ type DataView struct {
 	// Debloat is the latest list of preinstalled apps (nil until read).
 	Debloat    *core.DebloatReport
 	DebloatErr string
+	// Autostarts is the latest auto-starts audit (nil until read).
+	Autostarts    *core.AutostartReport
+	AutostartsErr string
+	// CheckingAutostarts is true while an audit runs.
+	CheckingAutostarts bool
 
 	// DriversAvailable is false when drivers can't be read.
 	DriversAvailable bool

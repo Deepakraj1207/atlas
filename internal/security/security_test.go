@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,9 @@ type fakePlatform struct {
 	removed []string
 	ls      []core.Listener
 	us      []core.CapabilityUse
+	starts  []rawStart
+	hooked  bool
+	toggled []string
 }
 
 var testTweaks = []tweakDef{
@@ -71,6 +75,15 @@ func (p *fakePlatform) setTweak(d tweakDef, apply bool, saved []savedValue, had 
 			delete(p.values, w)
 		}
 	}
+	return nil
+}
+
+func (p *fakePlatform) autostarts(context.Context) ([]rawStart, bool, []string) {
+	return p.starts, !p.hooked, nil
+}
+
+func (p *fakePlatform) setAutostart(_ context.Context, a core.Autostart, on bool) error {
+	p.toggled = append(p.toggled, fmt.Sprintf("%s=%t", a.ID, on))
 	return nil
 }
 

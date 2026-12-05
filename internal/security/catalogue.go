@@ -1,6 +1,7 @@
 package security
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,33 +19,108 @@ const (
 	advanced = `Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`
 )
 
-var windowsTweaks = []tweakDef{
-	{ID: "adid", Group: "privacy", Title: "Turn off the advertising ID",
-		Explain: "Apps can't use an ID that follows you between them to show personalised ads.",
-		Reg:     []regValue{{`Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo`, "Enabled", 0}}},
-	{ID: "tailored", Group: "privacy", Title: "Turn off tailored experiences",
-		Explain: "Microsoft doesn't use your diagnostic data to pick tips and offers for you.",
-		Reg:     []regValue{{`Software\Microsoft\Windows\CurrentVersion\Privacy`, "TailoredExperiencesWithDiagnosticDataEnabled", 0}}},
-	{ID: "language", Group: "privacy", Title: "Hide your language list from websites",
-		Explain: "Websites can't read which languages you've added to Windows.",
-		Reg:     []regValue{{`Control Panel\International\User Profile`, "HttpAcceptLanguageOptOut", 1}}},
-	{ID: "trackapps", Group: "privacy", Title: "Stop Start tracking the apps you open",
-		Explain: "Start and search stop keeping a list of what you launch. Your most-used list goes away.",
-		Reg:     []regValue{{advanced, "Start_TrackProgs", 0}}},
-	{ID: "speech", Group: "privacy", Title: "Turn off online speech recognition",
-		Explain: "Your voice isn't sent to Microsoft to recognise it. Dictation may stop working.",
-		Reg:     []regValue{{`Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy`, "HasAccepted", 0}}},
-	{ID: "inking", Group: "privacy", Title: "Stop collecting typing and handwriting",
-		Explain: "Windows stops building a personal dictionary from what you type and write.",
-		Reg: []regValue{
-			{`Software\Microsoft\InputPersonalization`, "RestrictImplicitInkCollection", 1},
-			{`Software\Microsoft\InputPersonalization`, "RestrictImplicitTextCollection", 1},
-			{`Software\Microsoft\InputPersonalization\TrainedDataStore`, "HarvestContacts", 0},
-		}},
-	{ID: "feedback", Group: "privacy", Title: "Stop feedback requests",
-		Explain: "Windows stops popping up to ask what you think of it.",
-		Reg:     []regValue{{`Software\Microsoft\Siuf\Rules`, "NumberOfSIUFInPeriod", 0}}},
+var windowsTweaks = slices.Concat(trackingTweaks, adTweaks)
 
+// trackingTweaks are StellarHub's Windows privacy settings (engine/privacy.py,
+// TRACKING), in its order and groups, with the same registry values. Each
+// row is a Windows feature that shares something about you; "applied"
+// means it is off. The first value that exists decides whether the feature
+// is on; when none exists, Windows' default applies.
+var trackingTweaks = []tweakDef{
+	trk("adid", "Ads and promotions", "Advertising ID", 2, true,
+		"Apps get an ID that lets them show you ads based on what you do in them.",
+		dw("HKCU", `Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo`, "Enabled", "0", "1")),
+	trk("tailored", "Ads and promotions", "Tailored experiences", 1.5, true,
+		"Microsoft uses your diagnostic data to show you tips, ads and recommendations.",
+		dw("HKCU", `Software\Microsoft\Windows\CurrentVersion\Privacy`, "TailoredExperiencesWithDiagnosticDataEnabled", "0", "1")),
+	trk("langlist", "Ads and promotions", "Websites see your language list", .5, true,
+		"Websites can read the languages you use to show local content. It also helps tell you apart from others.",
+		dw("HKCU", `Control Panel\International\User Profile`, "HttpAcceptLanguageOptOut", "1", "")),
+	trk("syncads", "Ads and promotions", "Promotions in File Explorer", .5, true,
+		"File Explorer shows notices from Microsoft, such as OneDrive and Microsoft 365 offers.",
+		dw("HKCU", advanced, "ShowSyncProviderNotifications", "0", "1")),
+	trk("lockfacts", "Ads and promotions", "Fun facts and tips on the lock screen", .5, true,
+		"The lock screen shows tips, facts and promotions picked by Microsoft.",
+		dw("HKCU", cdm, "RotatingLockScreenOverlayEnabled", "0", "1"), dw("HKCU", cdm, "SubscribedContent-338387Enabled", "0", "1")),
+	lock(trk("diag", "Diagnostics and activity", "Optional diagnostic data", 2, true,
+		"Besides the required data, Windows sends Microsoft which websites you visit and how you use apps.",
+		dw("HKLM", `SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection`, "AllowTelemetry", "1", "3")),
+		trackVal{Hive: "HKLM", Key: `SOFTWARE\Policies\Microsoft\Windows\DataCollection`, Name: "AllowTelemetry"}),
+	trk("activity", "Diagnostics and activity", "Activity history", 1, true,
+		"Windows keeps a history of the apps, files and websites you open on this PC.",
+		dw("HKLM", `SOFTWARE\Policies\Microsoft\Windows\System`, "PublishUserActivities", "0", ""),
+		dw("HKLM", `SOFTWARE\Policies\Microsoft\Windows\System`, "UploadUserActivities", "0", "")),
+	trk("launch", "Diagnostics and activity", "App launch tracking", 1, true,
+		"Windows records which apps you open to improve Start and search results.",
+		dw("HKCU", advanced, "Start_TrackProgs", "0", "1")),
+	trk("feedback", "Diagnostics and activity", "Feedback requests", .5, true,
+		"Windows asks you from time to time what you think of it.",
+		dw("HKCU", `Software\Microsoft\Siuf\Rules`, "NumberOfSIUFInPeriod", "0", "")),
+	trk("startrec", "Start, search and Settings", "Recommendations in Start", 1, true,
+		"Start shows tips, shortcuts and new apps that Microsoft recommends.",
+		dw("HKCU", advanced, "Start_IrisRecommendations", "0", "1")),
+	trk("settingsads", "Start, search and Settings", "Suggested content in Settings", 1, true,
+		"The Settings app shows suggestions and offers for Microsoft products.",
+		dw("HKCU", cdm, "SubscribedContent-338393Enabled", "0", "1"), dw("HKCU", cdm, "SubscribedContent-353694Enabled", "0", "1"),
+		dw("HKCU", cdm, "SubscribedContent-353696Enabled", "0", "1")),
+	trk("tips", "Start, search and Settings", "Tips and suggestions", 1, true,
+		"Notifications with tips, tricks and suggestions while you use Windows.",
+		dw("HKCU", cdm, "SubscribedContent-338389Enabled", "0", "1"), dw("HKCU", cdm, "SoftLandingEnabled", "0", "1")),
+	trk("welcome", "Start, search and Settings", "Welcome screens after updates", .5, true,
+		"After some updates Windows shows what is new and suggests finishing setting up your device.",
+		dw("HKCU", cdm, "SubscribedContent-310093Enabled", "0", "1"),
+		dw("HKCU", `Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement`, "ScoobeSystemSettingEnabled", "0", "1")),
+	note(trk("bing", "Start, search and Settings", "Web results in Start search", 1.5, true,
+		"What you type in Start search is also sent to Bing to show web results.",
+		dw("HKCU", `Software\Policies\Microsoft\Windows\Explorer`, "DisableSearchBoxSuggestions", "1", ""),
+		dw("HKCU", `Software\Microsoft\Windows\CurrentVersion\Search`, "BingSearchEnabled", "0", "")),
+		"Takes effect after you sign out or restart File Explorer."),
+	trk("searchhist", "Start, search and Settings", "Search history on this device", .5, true,
+		"Windows remembers what you searched for to improve suggestions.",
+		dw("HKCU", searchSettings, "IsDeviceSearchHistoryEnabled", "0", "1")),
+	trk("cloudsearch", "Start, search and Settings", "Search your online accounts", .5, true,
+		"Start search includes content from your Microsoft account, such as OneDrive and Outlook.",
+		dw("HKCU", searchSettings, "IsMSACloudSearchEnabled", "0", "1"), dw("HKCU", searchSettings, "IsAADCloudSearchEnabled", "0", "1")),
+	off(trk("speech", "Speech, inking and typing", "Online speech recognition", 1, true,
+		"Your voice is sent to Microsoft to be recognized when you dictate or talk to apps.",
+		dw("HKCU", `Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy`, "HasAccepted", "0", "1"))),
+	trk("inking", "Speech, inking and typing", "Inking and typing personalization", 1, true,
+		"Windows learns words you write and type, and your contacts, to build a personal dictionary.",
+		dw("HKCU", `Software\Microsoft\CPSS\Store\InkingAndTypingPersonalization`, "Value", "0", "1"),
+		dw("HKCU", `Software\Microsoft\InputPersonalization`, "RestrictImplicitTextCollection", "1", "0"),
+		dw("HKCU", `Software\Microsoft\InputPersonalization`, "RestrictImplicitInkCollection", "1", "0"),
+		dw("HKCU", `Software\Microsoft\InputPersonalization\TrainedDataStore`, "HarvestContacts", "0", "1"),
+		dw("HKCU", `Software\Microsoft\Personalization\Settings`, "AcceptedPrivacyPolicy", "0", "1")),
+	trk("typing", "Speech, inking and typing", "Typing insights", .5, true,
+		"Windows keeps statistics of your typing, such as words per minute and corrections.",
+		dw("HKCU", `Software\Microsoft\input\Settings`, "InsightsEnabled", "0", "1")),
+	trk("location", "Location", "Location for apps", 0, false,
+		"Apps you allow can see where you are. Weather, Maps and Find my device need it.",
+		trackVal{Hive: "HKCU", Key: `Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location`, Name: "Value", Str: true, Off: "Deny", On: "Allow"}),
+}
+
+const searchSettings = `Software\Microsoft\Windows\CurrentVersion\SearchSettings`
+
+// trk builds a tracking setting. rec is whether turning it off is
+// recommended (StellarHub recommends off for all but Location).
+func trk(id, section, name string, weight float64, rec bool, desc string, vals ...trackVal) tweakDef {
+	return tweakDef{ID: id, Group: "privacy", Section: section, Title: name, Explain: desc, Weight: weight, Recommend: rec, DefaultOn: true, Vals: vals}
+}
+
+// dw is a DWORD value: off is written to turn the feature off, on to turn
+// it on ("" deletes it, which is Windows' default).
+func dw(hive, key, name, off, on string) trackVal {
+	return trackVal{Hive: hive, Key: key, Name: name, Off: off, On: on}
+}
+
+func lock(d tweakDef, v ...trackVal) tweakDef { d.Lock = v; return d }
+func note(d tweakDef, n string) tweakDef      { d.Note = n; return d }
+
+// off marks a feature that Windows has off until you turn it on.
+func off(d tweakDef) tweakDef { d.DefaultOn = false; return d }
+
+// adTweaks are the advertising settings on the Debloat tab.
+var adTweaks = []tweakDef{
 	{ID: "startads", Group: "ads", Title: "Turn off suggested apps in Start",
 		Explain: "Start stops showing apps Microsoft is promoting.",
 		Reg: []regValue{
@@ -104,22 +180,22 @@ var windowsTweaks = []tweakDef{
 // --- Linux settings (GNOME) ------------------------------------------------
 
 var gnomeTweaks = []tweakDef{
-	{ID: "recent", Group: "privacy", Title: "Stop remembering recent files",
+	{ID: "recent", Group: "privacy", Section: "Diagnostics and activity", Recommend: true, Weight: 1, Title: "Stop remembering recent files",
 		Explain: "The desktop stops keeping a list of files you opened.",
 		Schema:  "org.gnome.desktop.privacy", Key: "remember-recent-files", Value: "false"},
-	{ID: "appusage", Group: "privacy", Title: "Stop tracking app usage",
+	{ID: "appusage", Group: "privacy", Section: "Diagnostics and activity", Recommend: true, Weight: 1, Title: "Stop tracking app usage",
 		Explain: "The desktop stops counting which apps you use.",
 		Schema:  "org.gnome.desktop.privacy", Key: "remember-app-usage", Value: "false"},
-	{ID: "location", Group: "privacy", Title: "Turn off location services",
+	{ID: "location", Group: "privacy", Section: "Location", Recommend: true, Weight: 1, Title: "Turn off location services",
 		Explain: "Apps can't ask where you are.",
 		Schema:  "org.gnome.system.location", Key: "enabled", Value: "false"},
-	{ID: "problems", Group: "privacy", Title: "Don't send problem reports",
+	{ID: "problems", Group: "privacy", Section: "Diagnostics and activity", Recommend: true, Weight: 1, Title: "Don't send problem reports",
 		Explain: "Crash reports aren't sent automatically.",
 		Schema:  "org.gnome.desktop.privacy", Key: "report-technical-problems", Value: "false"},
-	{ID: "usage", Group: "privacy", Title: "Don't send usage statistics",
+	{ID: "usage", Group: "privacy", Section: "Diagnostics and activity", Recommend: true, Weight: 1, Title: "Don't send usage statistics",
 		Explain: "Software usage figures aren't sent.",
 		Schema:  "org.gnome.desktop.privacy", Key: "send-software-usage-stats", Value: "false"},
-	{ID: "tempfiles", Group: "privacy", Title: "Empty the trash and temporary files after 30 days",
+	{ID: "tempfiles", Group: "privacy", Section: "Files", Recommend: true, Weight: 1, Title: "Empty the trash and temporary files after 30 days",
 		Explain: "Old files you deleted don't stay around for ever.",
 		Schema:  "org.gnome.desktop.privacy", Key: "remove-old-trash-files", Value: "true"},
 }

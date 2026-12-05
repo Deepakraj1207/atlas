@@ -218,18 +218,31 @@ was installed.
 
 ### 8️⃣ Check your privacy and security
 
-Press **9** for **Privacy & Security**:
+Press **9** for **Privacy & Security**, in StellarHub's tabs:
 
+- **Overview**: a score out of 100 and everything the other tabs found, most serious
+  first. `Enter` opens the tab a finding came from; `p` lists the checks that passed;
+  `f` (**Fix what is safe**) turns off, after a preview, the tracking settings that
+  share more than they need to.
 - **App permissions**: which apps used the camera, microphone or location, and when.
 - **Protection**: antivirus, firewall, Windows updates, drive encryption, Secure Boot,
-  the security chip, permission prompts, Remote Desktop, old file sharing and automatic
-  sign-in (on Linux: firewall, encryption, Secure Boot, automatic updates and SSH), each
-  with what to do. Checking changes nothing.
-- **Network**: which programs other computers can connect to.
-- **Tracking**: settings that share less about you, such as the advertising ID, online
-  speech recognition and typing data (GNOME settings on Linux). `Space` turns one on
-  after a preview; ATLAS notes the old value first, so `Space` again puts back exactly
-  what was there.
+  the security chip, permission prompts and automatic sign-in (on Linux: firewall,
+  encryption, Secure Boot and automatic updates), each with what to do. Checking
+  changes nothing.
+- **Network**: Remote Desktop, old file sharing and SSH, and which programs other
+  computers can connect to.
+- **Tracking**: StellarHub's 20 Windows privacy settings in five groups (ads and
+  promotions; diagnostics and activity; Start, search and Settings; speech, inking and
+  typing; location), each shown on or off. `Space` turns one off or back on after a
+  preview; ATLAS notes the old value first and puts it back. Two need administrator
+  rights and say so; ones your organization manages are shown but not changed. On Linux,
+  GNOME's privacy settings.
+- **Auto-starts**: what starts by itself outside the usual startup list (scheduled
+  tasks, services, unusual Run entries, sign-in hooks and browser extensions; on Linux
+  systemd units, cron jobs, autostart entries, `ld.so.preload` and `rc.local`), each
+  marked suspicious, worth a look or fine, with the reasons. `Space` turns a scheduled
+  task (or your own systemd unit) off or back on after a preview; `v` shows only what is
+  worth a look.
 
 ### 9️⃣ See your AI tools
 
@@ -263,7 +276,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
 | `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Debloat | Caches, old versions and leftovers; analysis of duplicates, old versions and unused apps; startup programs; preinstalled apps and adverts |
-| `9` | 🛡️ **Privacy & Security** | App permissions · Protection · Network · Tracking | Recent camera, microphone and location use; protection checks in plain words; what other computers can reach; privacy settings you can undo |
+| `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
 | `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
@@ -322,7 +335,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
 | 🧹 Super Optimizer | Cleanup: `c` look for things to tidy, `a` analyze, `Space` select, `Enter` review · Startup: `Space` turn on or off · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
-| 🛡️ Privacy & Security | `↑` `↓` choose · Tracking: `Space` turn a setting on or undo it · `s` check again |
+| 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |
 | 🗓️ Scheduled Tasks | Routines: `Enter` choose how often |

@@ -194,7 +194,81 @@ func processNames() map[int]string {
 
 func (winPlatform) tweakDefs() []tweakDef { return windowsTweaks }
 
+func hiveKey(h string) registry.Key {
+	if h == "HKLM" {
+		return registry.LOCAL_MACHINE
+	}
+	return registry.CURRENT_USER
+}
+
+// readVal reads a tracking value as text; ok is false when it doesn't exist.
+func readVal(v trackVal) (string, bool) {
+	k, err := registry.OpenKey(hiveKey(v.Hive), v.Key, registry.QUERY_VALUE)
+	if err != nil {
+		return "", false
+	}
+	defer k.Close()
+	if s, _, err := k.GetStringValue(v.Name); err == nil {
+		return s, true
+	}
+	if n, _, err := k.GetIntegerValue(v.Name); err == nil {
+		return fmt.Sprint(n), true
+	}
+	return "", false
+}
+
+// elevated reports whether ATLAS runs with administrator rights.
+func elevated() bool { return windows.GetCurrentProcessToken().IsElevated() }
+
+// readTracking is StellarHub's tracking_state: the first value that exists
+// says whether the feature is on.
+func readTracking(d tweakDef) (bool, bool, string) {
+	on := d.DefaultOn
+	for _, v := range d.Vals {
+		if data, ok := readVal(v); ok {
+			on = !strings.EqualFold(strings.TrimSpace(data), v.Off)
+			break
+		}
+	}
+	for _, l := range d.Lock {
+		if _, ok := readVal(l); ok {
+			return !on, false, "Your organization manages this setting."
+		}
+	}
+	if d.admin() && !elevated() {
+		return !on, false, "Changing it needs administrator rights: start ATLAS as administrator."
+	}
+	return !on, true, ""
+}
+
+func setVal(v trackVal, data string, exists bool) error {
+	k, _, err := registry.CreateKey(hiveKey(v.Hive), v.Key, registry.SET_VALUE|registry.QUERY_VALUE)
+	if err != nil {
+		return friendly(err)
+	}
+	defer k.Close()
+	switch {
+	case !exists:
+		err = k.DeleteValue(v.Name)
+		if errors.Is(err, registry.ErrNotExist) {
+			err = nil
+		}
+	case v.Str:
+		err = k.SetStringValue(v.Name, data)
+	default:
+		var n uint32
+		if _, serr := fmt.Sscan(data, &n); serr != nil {
+			return fmt.Errorf("%s isn't a number ATLAS can write", v.Name)
+		}
+		err = k.SetDWordValue(v.Name, n)
+	}
+	return friendly(err)
+}
+
 func (winPlatform) readTweak(d tweakDef) (bool, bool, string) {
+	if len(d.Vals) > 0 {
+		return readTracking(d)
+	}
 	applied := true
 	for _, r := range d.Reg {
 		v, ok := dword(registry.CURRENT_USER, r.Key, r.Name)
@@ -207,6 +281,10 @@ func (winPlatform) readTweak(d tweakDef) (bool, bool, string) {
 
 func (winPlatform) saveTweak(d tweakDef) ([]savedValue, error) {
 	var out []savedValue
+	for _, v := range d.Vals {
+		data, ok := readVal(v)
+		out = append(out, savedValue{Where: v.Hive + `\` + v.Key + `\` + v.Name, Existed: ok, Value: data})
+	}
 	for _, r := range d.Reg {
 		sv := savedValue{Where: r.Key + `\` + r.Name}
 		k, err := registry.OpenKey(registry.CURRENT_USER, r.Key, registry.QUERY_VALUE)
@@ -231,6 +309,22 @@ func (winPlatform) setTweak(d tweakDef, apply bool, saved []savedValue, hadSaved
 	old := map[string]savedValue{}
 	for _, s := range saved {
 		old[s.Where] = s
+	}
+	for _, v := range d.Vals {
+		var err error
+		switch sv, ok := old[v.Hive+`\`+v.Key+`\`+v.Name]; {
+		case apply:
+			err = setVal(v, v.Off, true)
+		case ok:
+			// Put back what was there before ATLAS turned it off.
+			err = setVal(v, sv.Value, sv.Existed)
+		default:
+			// ATLAS didn't note this value, so turn the feature on.
+			err = setVal(v, v.On, v.On != "")
+		}
+		if err != nil {
+			return err
+		}
 	}
 	for _, r := range d.Reg {
 		k, _, err := registry.CreateKey(registry.CURRENT_USER, r.Key, registry.SET_VALUE|registry.QUERY_VALUE)

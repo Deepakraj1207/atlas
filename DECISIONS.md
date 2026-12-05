@@ -738,3 +738,47 @@ Short, dated records of choices that shape the code.
   - Benchmark Testing's per-component tabs;
   - Device Tester's Microphone and Controller;
   - Scheduled Tasks' Calendar and Notifications.
+
+## D91. Privacy & Security, complete
+
+- **Context:** Second module of "do all modules" (D90). StellarHub's Privacy & Security
+  has six tabs. ATLAS had four, and the Protection tab also held two summary checks.
+- **Decision:** port the rest from StellarHub's `engine/privacy.py` and
+  `ui/js/modules/privacy.js` (GPL-3.0, credited):
+  - **Overview:** StellarHub's findings and score:
+    - every problem is a finding with a severity and a weight;
+    - the score is 100 minus the weights, never below 5;
+    - the headline bands are the same (90 well protected, 75 good, 55 needs attention).
+
+    Weights follow StellarHub (no antivirus 30, UAC off 20, firewall off 15, months
+    without updates 15, the tracking settings up to 12, suspicious auto-starts up to 20,
+    and so on). Checks ATLAS has and StellarHub hasn't get a weight in the same spirit.
+    The "Open to the network" and "Camera, microphone and location" summary checks left
+    Protection; their findings are on the Overview. "Fix what is safe" fixes only the
+    tracking settings: they need no restart and are per-setting reversible. Firewall,
+    UAC and SmartScreen stay advice, because ATLAS doesn't change system protection
+    without administrator rights.
+  - **Tracking:** StellarHub's 20 settings, ids, groups, registry values, weights and
+    which are recommended off (all but Location). The state is read StellarHub's way:
+    the first value that exists decides, otherwise Windows' default. Turning one back on
+    restores the noted value, or writes Windows' "on" value when ATLAS never turned it
+    off. The two HKLM settings need administrator rights and say so instead of failing.
+    A policy value marks a setting as managed by the organization. The Windows update
+    check now uses StellarHub's thresholds (35 and 60 days).
+  - **Auto-starts:** StellarHub's audit:
+    - what it reads: scheduled tasks (Windows' own only when a launcher runs a file
+      from elsewhere), automatic services that aren't Microsoft's, Run/RunOnce/policy
+      entries for the computer and every signed-in user (ordinary ones only when
+      something is odd), Winlogon/AppInit/IFEO/SilentProcessExit hooks, and Chromium
+      and Firefox extensions;
+    - how it judges them: `assess`, launcher parsing and `ext_risk` are ported rule
+      for rule. Signatures and publishers come from one PowerShell run over a list file.
+
+    On Linux the same rules look at systemd units not installed by a package, cron,
+    odd autostart entries, `/etc/ld.so.preload` and `/etc/rc.local`. Only scheduled
+    tasks (and your own systemd units) can be turned off here, after a preview, and it
+    is recorded. Everything else says where to change it. StellarHub's "Mark as safe"
+    trust list isn't ported yet.
+- **Not reproduced:** StellarHub's radar picture and the live "in use now" poll. The
+  terminal shows a 20-cell gauge and refreshes when you press `s`.
+

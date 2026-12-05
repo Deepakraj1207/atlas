@@ -20,13 +20,17 @@ type fakeSecurity struct {
 	tweaks  map[string]bool
 	removed []string
 	checks  int
+	audits  int
+	off     map[string]bool
 }
 
 func (f *fakeSecurity) tw(group string) []core.Tweak {
 	var out []core.Tweak
 	for _, t := range []core.Tweak{
-		{ID: "adid", Group: "privacy", Title: "Turn off the advertising ID", Explain: "No ad ID.", CanChange: true, Where: `HKCU\X\Enabled`},
-		{ID: "speech", Group: "privacy", Title: "Turn off online speech recognition", Explain: "Voice stays here.", Note: "Locked by your organisation."},
+		{ID: "adid", Group: "privacy", Section: "Ads and promotions", Title: "Advertising ID", Explain: "Apps get an ID for ads.", CanChange: true, Where: `HKCU\X\Enabled`,
+			Tracking: true, Recommend: true, Weight: 2},
+		{ID: "speech", Group: "privacy", Section: "Speech, inking and typing", Title: "Online speech recognition", Explain: "Your voice is sent away.",
+			Note: "Your organization manages this setting.", Tracking: true, Recommend: true, Weight: 1},
 		{ID: "tips", Group: "ads", Title: "Turn off tips and tricks", Explain: "No tips.", CanChange: true},
 	} {
 		if t.Group == group {
@@ -74,6 +78,22 @@ func (f *fakeSecurity) Debloat(context.Context) (core.DebloatReport, error) {
 func (f *fakeSecurity) SetTweak(_ context.Context, t core.Tweak, apply bool) (string, error) {
 	f.tweaks[t.ID] = apply
 	return t.Title + ": done.", nil
+}
+
+func (f *fakeSecurity) Autostarts(context.Context) (core.AutostartReport, error) {
+	f.audits++
+	return core.AutostartReport{At: time.Now(), HooksOK: true, Items: []core.Autostart{
+		{ID: "task|\\Updater", Kind: "task", Name: "Updater", Where: `\Updater`, Trigger: "At sign-in", Risk: core.RiskHigh, Enabled: !f.off["task|\\Updater"],
+			Why: []string{"Not digitally signed", "Runs from a temporary folder"}, Command: `C:\Temp\up.exe`, CanToggle: true},
+		{ID: "ext|x", Kind: "ext", Name: "Coupon Helper", Where: "Google Chrome", Trigger: "When Google Chrome is open", Risk: core.RiskMedium, Enabled: true,
+			Note: "Remove or turn it off in Google Chrome's extensions page."},
+		{ID: "svc|y", Kind: "service", Name: "Printer helper", Trigger: "At startup", Risk: core.RiskLow, Enabled: true, Publisher: "HP"},
+	}}, nil
+}
+
+func (f *fakeSecurity) SetAutostart(_ context.Context, a core.Autostart, on bool) (string, error) {
+	f.off[a.ID] = !on
+	return "done", nil
 }
 
 func (f *fakeSecurity) RemoveApp(_ context.Context, a core.BloatApp) (string, error) {
@@ -160,7 +180,7 @@ type fakes struct {
 
 func bootMore(t *testing.T) (Model, fakes) {
 	t.Helper()
-	f := fakes{&fakeSecurity{tweaks: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, &fakeDevices{}, &fakeSchedule{every: map[core.ScheduleJob]string{}}}
+	f := fakes{&fakeSecurity{tweaks: map[string]bool{}, off: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, &fakeDevices{}, &fakeSchedule{every: map[core.ScheduleJob]string{}}}
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Monitor: &fakeMonitor{},
 		Security: f.sec, Drivers: f.drv, Bench: f.bench, Devices: f.devs, Schedule: f.sched})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
@@ -187,18 +207,28 @@ func mustShow(t *testing.T, v string, wants ...string) {
 
 func TestSecuritySection(t *testing.T) {
 	m, f := bootMore(t)
-	if f.sec.checks != 0 {
+	if f.sec.checks != 0 || f.sec.audits != 0 {
 		t.Fatal("checks ran before the section was opened")
 	}
 	m = press(t, m, "9")
-	if m.Section() != nav.PrivacySecurity || f.sec.checks != 1 {
-		t.Fatalf("9 should open Privacy & Security and check once: %v %d", m.Section(), f.sec.checks)
+	if m.Section() != nav.PrivacySecurity || f.sec.checks != 1 || f.sec.audits != 1 {
+		t.Fatalf("9 should open Privacy & Security's overview and check once: %v %d %d", m.Section(), f.sec.checks, f.sec.audits)
 	}
-	mustShow(t, m.View(), "Privacy & Security", "[App permissions]", "Camera, microphone and location", "Zoom", "in use now", "Teams")
-	m = press(t, m, "right")
+	// Overview: the score (100 - 15 firewall - 8 suspicious - 6 encryption
+	// - 2 advertising ID - 1 extension), most serious first.
+	mustShow(t, m.View(), "Privacy & Security", "[Overview]", " 68  Some things need your attention", "Protection level, out of 100",
+		"1 fix can be applied safely", "What ATLAS found", "› ✗ Firewall", "Protection", "1 thing starts by itself and looks suspicious",
+		"Auto-starts", "Windows shares more than it needs: 1 setting", "checks passed  (p shows them)")
+	m = press(t, m, "p")
+	mustShow(t, m.View(), "✓ Antivirus: Microsoft Defender is on")
+	// Enter opens the finding's tab.
+	m = press(t, m, "enter")
 	mustShow(t, m.View(), "[Protection]", "1 fine · 1 to look at · 1 problem", "✓ Antivirus", "Microsoft Defender is on", "✗ Firewall")
 	m = press(t, m, "down")
 	mustShow(t, m.View(), "Open Windows Security and turn it on.")
+	m = press(t, m, "left")
+	mustShow(t, m.View(), "[App permissions]", "Camera, microphone and location", "Zoom", "in use now", "Teams")
+	m = press(t, m, "right")
 	m = press(t, m, "right")
 	mustShow(t, m.View(), "[Network]", "Open to other computers", "port 3389 (Remote Desktop)", "svchost.exe")
 	if strings.Contains(m.View(), "local.exe") {
@@ -208,28 +238,63 @@ func TestSecuritySection(t *testing.T) {
 		t.Errorf("the tabs share one check, ran %d", f.sec.checks)
 	}
 
-	// Tracking: apply a setting, then undo it.
+	// Tracking: turn a Windows feature off, then back on.
 	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Tracking]", "Privacy settings (0 of 2 done)", "› ○ Turn off the advertising ID", "Space turns it on")
+	mustShow(t, m.View(), "[Tracking]", "sharing more than needed", "Ads and promotions", "› Advertising ID", "On  · recommended off",
+		"Apps get an ID for ads.", "Space turns it off", "Speech, inking and typing", "managed by your organization")
 	m = press(t, m, " ")
-	if !m.PreviewOpen() {
-		t.Fatal("no preview for a privacy setting")
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Turn off: Advertising ID") {
+		t.Fatalf("no preview for a privacy setting:\n%s", m.View())
 	}
 	m = press(t, m, "enter")
 	if !f.sec.tweaks["adid"] {
 		t.Fatal("setting not applied")
 	}
-	mustShow(t, m.View(), "(1 of 2 done)", "● Turn off the advertising ID", "Space puts it back")
+	mustShow(t, m.View(), "Windows shares only what it needs", "Off", "Space turns it back on")
 	m = press(t, m, " ")
 	m = press(t, m, "enter")
 	if f.sec.tweaks["adid"] {
-		t.Error("undo didn't reach the service")
+		t.Error("turning it back on didn't reach the service")
 	}
-	// A locked setting explains itself instead of opening a preview.
+	// A managed setting explains itself instead of opening a preview.
 	m = press(t, m, "down")
 	m = press(t, m, " ")
-	if m.PreviewOpen() || !strings.Contains(m.Status().Text, "Locked by your organisation") {
+	if m.PreviewOpen() || !strings.Contains(m.Status().Text, "Your organization manages this setting") {
 		t.Errorf("locked setting: preview %v status %q", m.PreviewOpen(), m.Status().Text)
+	}
+
+	// Auto-starts: risk, reasons, and turning a task off and on.
+	m = press(t, m, "right")
+	mustShow(t, m.View(), "[Auto-starts]", "3 items", "1 suspicious", "1 worth a look", "› ✗ Updater", "Scheduled task",
+		"Not digitally signed. Runs from a temporary folder.", "Space turns it off", "! Coupon Helper", "✓ Printer helper")
+	m = press(t, m, " ")
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Turn off: Updater") {
+		t.Fatalf("no preview:\n%s", m.View())
+	}
+	m = press(t, m, "enter")
+	if !f.sec.off["task|\\Updater"] || f.sec.audits != 2 {
+		t.Fatalf("task not turned off or list not refreshed: %v %d", f.sec.off, f.sec.audits)
+	}
+	mustShow(t, m.View(), "· off", "Space turns it back on")
+	m = press(t, m, "v")
+	if strings.Contains(m.View(), "Printer helper") {
+		t.Error("v should hide what has nothing odd about it")
+	}
+	m = press(t, m, "down")
+	m = press(t, m, " ")
+	if m.PreviewOpen() || !strings.Contains(m.Status().Text, "extensions page") {
+		t.Errorf("an extension can't be changed here: preview %v status %q", m.PreviewOpen(), m.Status().Text)
+	}
+
+	// Fix what is safe, from the overview: a preview, then every setting.
+	m = open(t, m, nav.PrivacySecurity, "Overview")
+	m = press(t, m, "f")
+	if !m.PreviewOpen() || !strings.Contains(m.View(), "Fix what is safe (1)") || !strings.Contains(m.View(), "Turn off: Advertising ID") {
+		t.Fatalf("no fix preview:\n%s", m.View())
+	}
+	m = press(t, m, "enter")
+	if !f.sec.tweaks["adid"] || !strings.Contains(m.Status().Text, "Turned off 1 settings") {
+		t.Errorf("fix didn't apply: %v %q", f.sec.tweaks, m.Status().Text)
 	}
 
 	// Debloat, in Super Optimizer: removing an app needs r, not Enter.

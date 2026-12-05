@@ -63,6 +63,17 @@ type Tweak struct {
 	Note      string
 	// Where is the setting's technical location (Advanced mode).
 	Where string
+	// Section is the heading it is listed under.
+	Section string
+	// Tracking settings are Windows features that share something about
+	// you (StellarHub's Tracking tab): Applied means the feature is off.
+	Tracking bool
+	// Recommend is whether ATLAS recommends the private choice; Weight is
+	// what the feature takes off the privacy score while it is on.
+	Recommend bool
+	Weight    float64
+	// Admin is true when changing it needs administrator rights.
+	Admin bool
 }
 
 // SecurityReport is everything the Security section shows.
@@ -111,6 +122,10 @@ type SecurityService interface {
 	SetTweak(ctx context.Context, t Tweak, apply bool) (string, error)
 	// RemoveApp removes a preinstalled app for the current user.
 	RemoveApp(ctx context.Context, a BloatApp) (string, error)
+	// Autostarts audits what starts by itself. It only reads.
+	Autostarts(ctx context.Context) (AutostartReport, error)
+	// SetAutostart turns an auto-start off or back on.
+	SetAutostart(ctx context.Context, a Autostart, on bool) (string, error)
 }
 
 // Driver is one device and the driver it uses.

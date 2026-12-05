@@ -85,6 +85,10 @@ type platform interface {
 	setTweak(d tweakDef, apply bool, saved []savedValue, hadSaved bool) error
 	bloat(ctx context.Context) ([]core.BloatApp, error)
 	removeApp(ctx context.Context, a core.BloatApp) error
+	// autostarts gathers what starts by itself; hooksOK is false when a
+	// sign-in or launch hook differs from the default.
+	autostarts(ctx context.Context) (items []rawStart, hooksOK bool, problems []string)
+	setAutostart(ctx context.Context, a core.Autostart, on bool) error
 }
 
 // tweakDef describes a setting. Windows tweaks are registry values under
@@ -95,6 +99,38 @@ type tweakDef struct {
 	// GSettings: schema, key, and the private value.
 	Schema, Key, Value string
 	Note               string
+
+	// Section is the heading the setting is listed under; Weight is what
+	// it takes off the privacy score while the feature is on, and
+	// Recommend is whether turning it off is recommended.
+	Section   string
+	Weight    float64
+	Recommend bool
+	// Vals are a tracking setting's registry values (StellarHub's
+	// TRACKING): the first that exists says whether the Windows feature is
+	// on; when none exists it is DefaultOn. Lock values, when present,
+	// mean an organization manages it.
+	Vals      []trackVal
+	DefaultOn bool
+	Lock      []trackVal
+}
+
+// trackVal is one registry value of a tracking setting.
+type trackVal struct {
+	Hive, Key, Name string // Hive is "HKCU" or "HKLM"
+	Str             bool   // REG_SZ instead of REG_DWORD
+	// Off turns the feature off; On turns it on ("" deletes the value).
+	Off, On string
+}
+
+// admin reports whether changing the setting needs administrator rights.
+func (d tweakDef) admin() bool {
+	for _, v := range d.Vals {
+		if v.Hive == "HKLM" {
+			return true
+		}
+	}
+	return false
 }
 
 type regValue struct {
@@ -208,7 +244,8 @@ func (s *Service) tweaks(group string) []core.Tweak {
 		if note == "" {
 			note = d.Note
 		}
-		out = append(out, core.Tweak{ID: d.ID, Group: d.Group, Title: d.Title, Explain: d.Explain, Applied: applied, CanChange: can, Note: note, Where: d.where()})
+		out = append(out, core.Tweak{ID: d.ID, Group: d.Group, Title: d.Title, Explain: d.Explain, Applied: applied, CanChange: can, Note: note, Where: d.where(),
+			Section: d.Section, Weight: d.Weight, Recommend: d.Recommend, Tracking: len(d.Vals) > 0, Admin: d.admin()})
 	}
 	return out
 }
@@ -221,16 +258,27 @@ func (d tweakDef) where() string {
 	for _, r := range d.Reg {
 		parts = append(parts, `HKCU\`+r.Key+`\`+r.Name)
 	}
+	for _, v := range d.Vals {
+		parts = append(parts, v.Hive+`\`+v.Key+`\`+v.Name)
+	}
 	return strings.Join(parts, "; ")
 }
 
-func (s *Service) def(id string) (tweakDef, bool) {
-	for _, d := range s.p.tweakDefs() {
-		if d.ID == id {
-			return d, true
+// def finds a setting by its group and id. The same id can be in both
+// groups (StellarHub lists "Tips and suggestions" under privacy and
+// debloat); they change the same values, so they share a backup.
+func (s *Service) def(group, id string) (tweakDef, bool) {
+	var found *tweakDef
+	defs := s.p.tweakDefs()
+	for i, d := range defs {
+		if d.ID == id && (d.Group == group || found == nil) {
+			found = &defs[i]
 		}
 	}
-	return tweakDef{}, false
+	if found == nil {
+		return tweakDef{}, false
+	}
+	return *found, true
 }
 
 // SetTweak applies or undoes a tweak. The first time it is applied the old
@@ -239,7 +287,7 @@ func (s *Service) SetTweak(ctx context.Context, t core.Tweak, apply bool) (strin
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	summary, err := func() (string, error) {
-		d, ok := s.def(t.ID)
+		d, ok := s.def(t.Group, t.ID)
 		if !ok {
 			return "", fmt.Errorf("ATLAS doesn't know the setting %q", t.Title)
 		}
@@ -269,13 +317,21 @@ func (s *Service) SetTweak(ctx context.Context, t core.Tweak, apply bool) (strin
 			delete(all, d.ID)
 			_ = s.storeBackups(all)
 		}
-		if apply {
+		switch {
+		case len(d.Vals) > 0 && apply:
+			return d.Title + ": turned off. You can turn it back on here at any time.", nil
+		case len(d.Vals) > 0:
+			return d.Title + ": turned on.", nil
+		case apply:
 			return d.Title + ": done. You can undo it here at any time.", nil
 		}
 		return d.Title + ": put back as it was.", nil
 	}()
 	title := t.Title
-	if !apply {
+	switch {
+	case t.Tracking:
+		title = map[bool]string{true: "Turned off: ", false: "Turned on: "}[apply] + t.Title
+	case !apply:
 		title = "Undid: " + t.Title
 	}
 	s.record(ctx, "settings."+map[bool]string{true: "apply", false: "undo"}[apply], title, summary, t.Where, err)
@@ -320,6 +376,16 @@ func (s *Service) loadBackups() map[string][]savedValue {
 	}
 	if b, err := os.ReadFile(s.backups); err == nil {
 		_ = json.Unmarshal(b, &out)
+	}
+	// Two settings were renamed to StellarHub's ids; their values are the
+	// same.
+	for old, now := range map[string]string{"language": "langlist", "trackapps": "launch"} {
+		if v, ok := out[old]; ok {
+			if _, has := out[now]; !has {
+				out[now] = v
+			}
+			delete(out, old)
+		}
 	}
 	return out
 }
@@ -420,9 +486,9 @@ func windowsChecks(f facts, now time.Time) []core.SecurityCheck {
 		days := int(now.Sub(f.lastPatch).Hours() / 24)
 		up.Summary = fmt.Sprintf("Last update installed %s", ago(days))
 		switch {
-		case days <= 45:
+		case days <= 35:
 			up.State = core.CheckGood
-		case days <= 90:
+		case days <= 60:
 			up.State, up.Fix = core.CheckWarn, "Open Settings › Windows Update and install what's waiting."
 		default:
 			up.State, up.Fix = core.CheckBad, "Windows hasn't updated in months. Open Settings › Windows Update."

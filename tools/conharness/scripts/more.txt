@@ -50,12 +50,22 @@ keys right
 until 10 [Log]
 snap log
 keys 9
-until 120 Camera, microphone and location
+until 300 Protection level, out of 100
 expect Privacy & Security
+expect [Overview]
+expect What ATLAS found
+absent Couldn't read
+snap overview
+keys p
+wait 500
+expect checks passed
+snap overview passed
+keys right
+until 30 Camera, microphone and location
 expect [App permissions]
 snap app permissions
 keys right
-until 120 Antivirus
+until 30 Antivirus
 expect Firewall
 expect Windows updates
 absent Some checks couldn't run
@@ -68,9 +78,20 @@ keys right
 until 10 Open to other computers
 snap network
 keys right
-until 10 Privacy settings
-expect advertising ID
+until 10 Ads and promotions
+expect [Tracking]
+expect Advertising ID
+expect Diagnostics and activity
+expect Location for apps
 snap tracking
+keys right
+until 30 items ·
+expect [Auto-starts]
+absent Couldn't check the auto-starts
+snap autostarts
+keys v
+wait 500
+snap autostarts worth a look
 keys 8
 until 10 [Cleanup]
 keys left

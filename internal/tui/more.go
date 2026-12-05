@@ -24,7 +24,7 @@ type more struct {
 	sched core.ScheduleService
 	sec   core.SecurityService
 
-	loading struct{ sec, deb, drv, dev, sched, hist bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist bool }
 
 	benchCancel  context.CancelFunc
 	stressCancel context.CancelFunc
@@ -49,9 +49,16 @@ type (
 		r   core.DebloatReport
 		err error
 	}
+	autostartsLoadedMsg struct {
+		r   core.AutostartReport
+		err error
+	}
 	settingChangedMsg struct {
 		summary, what string
 		err           error
+		// failed starts the error message ("Nothing was changed: " when
+		// empty).
+		failed string
 	}
 	driversLoadedMsg struct {
 		r   core.DriverReport
@@ -115,6 +122,23 @@ func loadDebloat(svc core.SecurityService) tea.Cmd {
 		r, err := svc.Debloat(ctx)
 		return debloatLoadedMsg{r: r, err: err}
 	})
+}
+
+func loadAutostarts(svc core.SecurityService) tea.Cmd {
+	return run(4*time.Minute, func(ctx context.Context) tea.Msg {
+		r, err := svc.Autostarts(ctx)
+		return autostartsLoadedMsg{r: r, err: err}
+	})
+}
+
+// startAutostarts starts an audit unless one is running.
+func (m *Model) startAutostarts() tea.Cmd {
+	x, d := &m.more, &m.data
+	if x.sec == nil || x.loading.auto {
+		return nil
+	}
+	x.loading.auto, d.CheckingAutostarts = true, true
+	return loadAutostarts(x.sec)
 }
 
 func loadDrivers(svc core.DriverService) tea.Cmd {
@@ -189,15 +213,21 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		if x.sec == nil {
 			return m, nil
 		}
-		if s.Tab() == screens.SecDebloat {
+		var cmds []tea.Cmd
+		tab := s.Tab()
+		if tab == screens.SecDebloat {
 			if d.Debloat == nil && d.DebloatErr == "" && !x.loading.deb {
 				x.loading.deb = true
-				return m, loadDebloat(x.sec)
+				cmds = append(cmds, loadDebloat(x.sec))
 			}
-		} else if d.Security == nil && d.SecurityErr == "" && !x.loading.sec {
+		} else if tab != screens.SecAutostarts && d.Security == nil && d.SecurityErr == "" && !x.loading.sec {
 			x.loading.sec = true
-			return m, loadSecurity(x.sec)
+			cmds = append(cmds, loadSecurity(x.sec))
 		}
+		if (tab == screens.SecOverview || tab == screens.SecAutostarts) && d.Autostarts == nil && d.AutostartsErr == "" {
+			cmds = append(cmds, m.startAutostarts())
+		}
+		return m, tea.Batch(cmds...)
 	}
 	return m, nil
 }
@@ -249,6 +279,51 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 		r := msg.r
 		d.Debloat, d.DebloatErr = &r, ""
 		return m, nil, true
+	case screens.RefreshAutostartsMsg:
+		if x.sec == nil || x.loading.auto {
+			return m, nil, true
+		}
+		return m, tea.Batch(m.startAutostarts(), m.setStatus(components.Status{Text: "Checking what starts by itself…"})), true
+	case autostartsLoadedMsg:
+		x.loading.auto, d.CheckingAutostarts = false, false
+		if msg.err != nil && !errors.Is(msg.err, context.Canceled) {
+			m.log.Error("auto-starts", "error", msg.err)
+			if len(msg.r.Items) == 0 {
+				d.AutostartsErr = msg.err.Error()
+				return m, nil, true
+			}
+		}
+		r := msg.r
+		d.Autostarts, d.AutostartsErr = &r, ""
+		return m, nil, true
+	case screens.SetAutostartMsg:
+		if x.sec == nil {
+			return m, nil, true
+		}
+		svc := x.sec
+		return m, run(time.Minute, func(ctx context.Context) tea.Msg {
+			s, err := svc.SetAutostart(ctx, msg.Item, msg.On)
+			return settingChangedMsg{summary: s, what: "autostart", err: err}
+		}), true
+	case screens.SetTweaksMsg:
+		if x.sec == nil {
+			return m, nil, true
+		}
+		svc, ts := x.sec, msg.Tweaks
+		return m, tea.Batch(m.setStatus(components.Status{Text: fmt.Sprintf("Turning off %d settings…", len(ts))}), run(2*time.Minute, func(ctx context.Context) tea.Msg {
+			done := 0
+			for _, t := range ts {
+				if _, err := svc.SetTweak(ctx, t, true); err != nil {
+					failed := "Nothing was changed: "
+					if done > 0 {
+						failed = fmt.Sprintf("Turned off %d of %d, then stopped: ", done, len(ts))
+					}
+					return settingChangedMsg{what: "tweak", err: fmt.Errorf("%s: %w", t.Title, err), failed: failed}
+				}
+				done++
+			}
+			return settingChangedMsg{what: "tweak", summary: fmt.Sprintf("Turned off %d settings. Turn any of them back on in Privacy & Security › Tracking.", done)}
+		})), true
 	case screens.SetTweakMsg:
 		if x.sec == nil {
 			return m, nil, true
@@ -268,8 +343,16 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 			return settingChangedMsg{summary: s, what: "app", err: err}
 		})), true
 	case settingChangedMsg:
-		cmds := []tea.Cmd{m.setStatus(statusFor(msg.summary, msg.err, "Nothing was changed: ")), loadData(m.inv)}
-		if msg.what == "schedule" {
+		failed := msg.failed
+		if failed == "" {
+			failed = "Nothing was changed: "
+		}
+		cmds := []tea.Cmd{m.setStatus(statusFor(msg.summary, msg.err, failed)), loadData(m.inv)}
+		if msg.what == "autostart" {
+			if c := m.startAutostarts(); c != nil {
+				cmds = append(cmds, c)
+			}
+		} else if msg.what == "schedule" {
 			if x.sched != nil && !x.loading.sched {
 				x.loading.sched = true
 				cmds = append(cmds, loadSchedule(x.sched))

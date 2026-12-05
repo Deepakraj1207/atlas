@@ -24,6 +24,20 @@ type SetTweakMsg struct {
 // RemoveAppMsg removes a preinstalled app. Only sent after a preview.
 type RemoveAppMsg struct{ App core.BloatApp }
 
+// SetTweaksMsg turns off several tracking settings at once ("Fix what is
+// safe" on the Privacy & Security overview). Only sent after a preview.
+type SetTweaksMsg struct{ Tweaks []core.Tweak }
+
+// RefreshAutostartsMsg asks the root to audit the auto-starts again.
+type RefreshAutostartsMsg struct{}
+
+// SetAutostartMsg turns an auto-start off or back on. Only sent after a
+// preview.
+type SetAutostartMsg struct {
+	Item core.Autostart
+	On   bool
+}
+
 // System › Drivers.
 
 // RefreshDriversMsg asks the root to read the drivers again.
