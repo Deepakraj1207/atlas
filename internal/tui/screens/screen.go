@@ -166,6 +166,16 @@ type DataView struct {
 	PerfErr            string
 	Repairs            []core.RepairTool
 
+	// Cleanup (Super Optimizer): the junk categories as last measured,
+	// the measuring step while it runs, and a cleanup's progress or result.
+	JunkAvailable bool
+	Junk          *core.JunkScan
+	JunkErr       string
+	JunkScanning  string
+	JunkOptions   core.JunkOptions
+	Cleaning      *core.CleanProgress
+	Cleaned       *core.CleanResult
+
 	DriversAvailable bool
 	Drivers          *core.DriverReport
 	DriversErr       string

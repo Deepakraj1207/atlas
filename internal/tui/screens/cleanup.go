@@ -178,7 +178,7 @@ func (c *Cleanup) View(ctx Context) string {
 	t := ctx.Theme
 	w := ctx.Width()
 	d := ctx.Data
-	head := pageHead(ctx, "Cleanup", "Nothing is removed until you confirm", w) + "\n\n"
+	head := pageHead(ctx, "Batch", "Removal suggestions and package-manager leftovers. Nothing is removed until you confirm", w) + "\n\n"
 
 	switch {
 	case !d.CleanupAvailable:

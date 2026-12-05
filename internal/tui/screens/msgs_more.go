@@ -132,3 +132,21 @@ type SetPerfMsg struct{ Key, Value string }
 
 // OpenSettingsMsg opens a page of the system's own Settings.
 type OpenSettingsMsg struct{ Page string }
+
+// RefreshJunkMsg measures the cleanup categories again.
+type RefreshJunkMsg struct{}
+
+// SetJunkOptionsMsg saves the cleanup choices and measures again; Note is
+// said once they are saved.
+type SetJunkOptionsMsg struct {
+	Options core.JunkOptions
+	Note    string
+}
+
+// CleanJunkMsg deletes the chosen categories (confirmed in a preview).
+type CleanJunkMsg struct {
+	IDs, Skip []string
+}
+
+// CancelCleanMsg stops a running cleanup between files.
+type CancelCleanMsg struct{}

@@ -116,7 +116,7 @@ func tidyResultStatus(r core.TidyReport) components.Status {
 	if b := r.Bytes(); b > 0 {
 		text += fmt.Sprintf(", about %s", humanBytes(b))
 	}
-	return components.Status{Text: text + ". Nothing was changed; review them in Super Optimizer › Cleanup (8).", Kind: components.StatusSuccess}
+	return components.Status{Text: text + ". Nothing was changed; review them in Program Remover › Batch (4).", Kind: components.StatusSuccess}
 }
 
 func cleanupResultStatus(results []core.StepResult, out core.RecordOutcome, recordErr error) components.Status {

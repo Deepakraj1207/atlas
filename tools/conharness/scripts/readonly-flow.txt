@@ -38,8 +38,10 @@ gone 240 An update check is running
 keys 5
 until 10 Program Updater
 snap updates
-keys 8
-until 10 [Cleanup]
+keys 4
+until 10 Program Remover
+keys right
+until 10 [Batch]
 keys a
 until 10 Analyze your software
 keys enter
@@ -50,7 +52,20 @@ until 10 Look for things to tidy
 keys enter
 wait 8000
 absent 1 things
+snap batch
+keys 8
+until 10 [Cleanup]
+until 180 that can be cleaned
+absent Couldn't measure
+expect Keep temp files from the last
+expect User temporary files
+expect Recycle Bin
 snap cleanup
+keys enter
+until 10 Folders
+snap cleanup details
+keys esc
+wait 300
 keys 6
 until 10 App Hangar
 expect [Catalog]

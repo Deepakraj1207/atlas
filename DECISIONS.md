@@ -830,6 +830,56 @@ Short, dated records of choices that shape the code.
   chosen row on screen now say "↑ N more above" and "↓ N more below" instead of cutting
   off silently.
 - **Still to come in Super Optimizer:** the Overview with its score and "Optimize
-  everything", StellarHub's cleanup categories, and the opt-in Registry tab.
+  everything", and the opt-in Registry tab. StellarHub's cleanup categories came in D93.
 - **Not reproduced:** the live progress bar and elapsed clock under a repair. The
   tool's own output in the terminal shows its progress instead.
+
+## D93. Super Optimizer › Cleanup is StellarHub's junk cleaner
+
+- **Context:** ATLAS's Cleanup tab held its own features: removal suggestions from the
+  software analysis and package-manager leftovers (APT, DNF, Snap, Scoop). StellarHub's
+  Cleanup is a junk-file cleaner.
+- **Decision:** port StellarHub's cleaner (`engine/removal/cleaner.py`,
+  `engine/optimizer.py`, the Cleanup tab of `ui/js/modules/optimizer.js`; GPL-3.0) as
+  `internal/junk`, and move ATLAS's suggestions and leftovers screen to Program
+  Remover's **Batch** tab. Removing several programs at once belongs there.
+  - **Categories:** StellarHub's 16, in its groups, with its texts and defaults:
+    - Windows: user and Windows temporary files, the thumbnail cache, crash dumps,
+      Windows Update downloads, Delivery Optimization and the Recycle Bin;
+    - Browsers: Chrome, Edge, Brave, Opera and Firefox;
+    - Apps: Discord, Spotify, Steam's built-in browser and shader caches.
+
+    Linux gets the same idea where freedesktop.org programs keep these things: the
+    temporary folder, thumbnails, crash reports, browser and app caches, shader caches
+    and the Trash. Only files that belong to the user are counted or deleted.
+  - **Rules, as in StellarHub:**
+    - only the contents of the listed places are deleted, never the places themselves;
+    - links and junctions are never followed;
+    - a category whose program is open is skipped;
+    - administrator-only categories are skipped without administrator rights;
+    - files that can't be deleted are skipped once and counted.
+
+    Temporary folders are decided per first-level entry. One is kept whole if it is
+    recent (1, 7 or 30 days, the user's choice), used by a running program, excluded,
+    or a link, and it is never emptied file by file. Loose files follow the same rules
+    one by one. A temporary folder that is a drive, the user's folder, a personal
+    folder or a system folder is refused.
+  - **Programs in use:**
+    - On Windows, each program's file and the paths in its command line, read with
+      the least access Windows offers.
+    - On Linux, `/proc` gives each program's file, working folder, command-line paths
+      and open files.
+  - **Interface:** groups and checkboxes become a list with `[x]`. The segmented day
+    picker becomes `d`. The details show each first-level folder with its reason, with
+    `Space` (keep this time) and `x` (always skip, or stop skipping). Cleaning is
+    previewed and needs `r`: files are deleted for good. The live numbers are
+    StellarHub's: files deleted of total, freed of total, files per second, skipped,
+    time left and the current folder. `x` stops between files.
+- **Not reproduced:**
+  - On Windows, a program's working folder and its open files are not read. StellarHub
+    reads the first from the program's memory and the second from a snapshot of the
+    system's handle table. Both need more access than ATLAS asks for, and security
+    software can take them for an attack. The recency rule, the command lines, and
+    skipping files that can't be deleted cover most of what they protect.
+  - The "Program leftovers" sample category in StellarHub's interface has no engine
+    behind it there either.

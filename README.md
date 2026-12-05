@@ -163,8 +163,11 @@ Press **4** for **Program Remover**: everything that was found, in one list. Pre
 to search (from any screen), **Enter** for details, **f** to also show libraries and
 system components, and **r** to remove something. Before any removal ATLAS checks again
 what depends on it, and refuses to remove anything other software or your system needs.
-Removals need the **r** key; Enter alone never deletes anything. The **History** tab
-lists what was removed.
+Removals need the **r** key; Enter alone never deletes anything. The **Batch** tab
+removes several things at once: `a` analyzes your software and suggests what you could
+remove (apps installed twice, old versions, runtimes nothing needs and apps you haven't
+opened in a year on Windows), and `c` looks for package-manager caches, old versions
+and leftovers. The **History** tab lists what was removed.
 
 ### 4️⃣ Check for updates
 
@@ -177,9 +180,17 @@ terminal through the package manager itself, so you see its real output.
 
 Press **8** for **Super Optimizer**:
 
-- **Cleanup**: `c` looks for package caches, old versions and leftovers. `a` analyzes
-  your software and suggests what you could remove: apps installed twice, old versions,
-  runtimes nothing needs and apps you haven't opened in a year (Windows).
+- **Cleanup**: StellarHub's junk categories, measured when you open the tab: temporary
+  files, Windows temporary files, thumbnails, crash dumps, Windows Update downloads,
+  Delivery Optimization, the caches of Chrome, Edge, Brave, Opera, Firefox, Discord,
+  Spotify and Steam, shader caches and the Recycle Bin (on Linux: the temporary folder,
+  thumbnails, crash reports, browser and app caches, shader caches and the Trash).
+  `Space` picks a category, `a` picks the recommended ones, `d` chooses how recent
+  (1, 7 or 30 days) a temporary folder must be to be kept, `Enter` shows each folder
+  and why it is kept, and `c` cleans after a preview (then `r`), with live progress
+  (`x` stops between files). Temporary folders are decided folder by folder: anything
+  changed recently, used by a running program, chosen to always keep (`x` in the
+  details) or a link is kept whole. A browser or app that is open is skipped.
 - **Startup**: the programs that start when you sign in. `Space` turns one off or on,
   the same way Task Manager (Windows) or your desktop's startup settings (Linux) do.
 - **Services**: system services most people don't use (telemetry, fax, retail demo,
@@ -288,11 +299,11 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
 | `2` | 📈 **Live Monitor** | Overview | Processor, memory, disks, network, battery, temperatures and the busiest programs, live |
 | `3` | 🧩 **Driver Updater** | All drivers | Devices and their drivers, devices that need attention, and newer drivers from Windows Update |
-| `4` | 📋 **Program Remover** | Programs · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
+| `4` | 📋 **Program Remover** | Programs · Batch · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
-| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Services · Repair · Performance · Debloat | Caches, old versions and leftovers; analysis of duplicates, old versions and unused apps; startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
+| `8` | 🧹 **Super Optimizer** | Cleanup · Startup · Services · Repair · Performance · Debloat | Junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview | A benchmark with a score and history, and a stress test with live heat readings |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
@@ -347,11 +358,11 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 |---|---|
 | 📈 Live Monitor | `o` sort by memory or processor · `e` end a program (with a preview) |
 | 🧩 Driver Updater | `u` look for newer drivers · `i` install them in Windows Update · `d` Device Manager · `s` read again |
-| 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again |
+| 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again · Batch: `a` analyze, `c` look for package-manager leftovers, `Space` select, `Enter` review |
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
-| 🧹 Super Optimizer | Cleanup: `c` look for things to tidy, `a` analyze, `Space` select, `Enter` review · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
+| 🧹 Super Optimizer | Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run · `p` stress test · `x` stop |
 | 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |

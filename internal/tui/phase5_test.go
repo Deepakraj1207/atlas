@@ -203,14 +203,14 @@ func TestBlockedRemovalExplainsAndCannotBeForced(t *testing.T) {
 
 func TestCleanupScreenSuggestionsAndTidyUps(t *testing.T) {
 	e := bootCleanup(t)
-	m := press(t, e.m, "8")
+	m := open(t, e.m, nav.ProgramRemover, "Batch")
 	if !strings.Contains(m.View(), "Analyze your software (press a)") || !strings.Contains(m.View(), "Press Enter to look for caches and leftovers") {
 		t.Errorf("empty Cleanup should explain both sections:\n%s", m.View())
 	}
 
 	m = press(t, m, "a")
 	m = press(t, m, "enter") // confirm the (read-only) analysis preview
-	m = press(t, m, "8")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	v := m.View()
 	if !strings.Contains(v, "Git 2.44.0 · Test windows-registry · installed more than once") && !strings.Contains(v, "installed more than once") {
 		t.Errorf("duplicate suggestion expected:\n%s", v)
@@ -230,7 +230,7 @@ func TestCleanupScreenSuggestionsAndTidyUps(t *testing.T) {
 
 	m = press(t, m, "end")
 	m = press(t, m, " ")
-	if len(leafOf(m, nav.SuperOptimizer).(*screens.Cleanup).Selected()) != 1 {
+	if len(leafOf(m, nav.ProgramRemover).(*screens.Cleanup).Selected()) != 1 {
 		t.Fatal("space should select the tidy entry")
 	}
 	m = press(t, m, "enter")
@@ -254,7 +254,7 @@ func TestCleanupScreenSuggestionsAndTidyUps(t *testing.T) {
 
 func TestEnterStillConfirmsNonDestructivePreviews(t *testing.T) {
 	e := bootCleanup(t)
-	m := press(t, e.m, "8")
+	m := open(t, e.m, nav.ProgramRemover, "Batch")
 	m = press(t, m, "c")
 	m = press(t, m, "r") // r is not a confirm key for read-only previews
 	if !m.PreviewOpen() {

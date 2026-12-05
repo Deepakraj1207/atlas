@@ -67,11 +67,11 @@ func bootAnalysis(t *testing.T, items []core.SoftwareItem, sources ...analysis.S
 	return drain(t, next.(Model), m.Init())
 }
 
-// analyzeFromHome analyzes from Super Optimizer › Cleanup, where analysis
+// analyzeFromHome analyzes from Program Remover › Batch, where analysis
 // lives now, and comes back Home.
 func analyzeFromHome(t *testing.T, m Model) Model {
 	t.Helper()
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	m = press(t, m, "a")
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "Analyze your software") || !strings.Contains(m.View(), "Analysis only reads information") {
 		t.Fatalf("analysis must preview first:\n%s", m.View())
@@ -82,7 +82,7 @@ func analyzeFromHome(t *testing.T, m Model) Model {
 
 func TestAnalysisNeedsAScanFirst(t *testing.T) {
 	m := bootAnalysis(t, runtimeItems())
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	if !strings.Contains(m.View(), "Scan your system and analyze it to get suggestions") {
 		t.Errorf("Cleanup should ask for a scan first:\n%s", m.View())
 	}
@@ -98,14 +98,14 @@ func TestAnalysisNeedsAScanFirst(t *testing.T) {
 
 func TestAnalysisFlowAcrossScreens(t *testing.T) {
 	m := scanFromHome(t, bootAnalysis(t, runtimeItems()))
-	if !strings.Contains(dashboardText(m), "— runtimes") || !strings.Contains(strings.Join(screens.NextSteps(m.ctx()), "\n"), "Press a in Super Optimizer › Cleanup (8)") {
+	if !strings.Contains(dashboardText(m), "— runtimes") || !strings.Contains(strings.Join(screens.NextSteps(m.ctx()), "\n"), "Press a in Program Remover › Batch (4)") {
 		t.Error("Home should invite an analysis after a scan")
 	}
 	m = analyzeFromHome(t, m)
 	if m.Analyzing() {
 		t.Fatal("analysis should have finished")
 	}
-	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "Analysis complete: 1 needs attention, 2 worth knowing. Suggestions to remove are in Super Optimizer › Cleanup (8).") {
+	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "Analysis complete: 1 needs attention, 2 worth knowing. Suggestions to remove are in Program Remover › Batch (4).") {
 		t.Errorf("status = %+v", st)
 	}
 	steps := screens.NextSteps(m.ctx())
@@ -113,7 +113,7 @@ func TestAnalysisFlowAcrossScreens(t *testing.T) {
 		t.Errorf("Home should say what analysis suggests, first: %v", steps)
 	}
 
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	mustShow(t, m.View(), "Suggested by analysis", "Git 2.44.0", "installed more than once")
 
 	m = open(t, m, nav.ScheduledTasks, "Log")
@@ -129,7 +129,7 @@ func TestStaleAnalysisAndClearing(t *testing.T) {
 	if !m.Data().AnalysisStale() {
 		t.Error("AnalysisStale should be true")
 	}
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	if !strings.Contains(m.View(), "press a to refresh these") {
 		t.Errorf("a stale analysis should say so:\n%s", m.View())
 	}

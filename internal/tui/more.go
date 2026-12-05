@@ -24,8 +24,14 @@ type more struct {
 	sched core.ScheduleService
 	sec   core.SecurityService
 	opt   core.OptimizerService
+	junk  core.JunkService
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk bool }
+
+	// junkCh carries a measurement's or a cleanup's progress; cleanCancel
+	// stops a running cleanup.
+	junkCh      chan tea.Msg
+	cleanCancel context.CancelFunc
 
 	benchCancel  context.CancelFunc
 	stressCancel context.CancelFunc
@@ -35,6 +41,9 @@ type more struct {
 func (x *more) stopAll() {
 	if x.benchCancel != nil {
 		x.benchCancel()
+	}
+	if x.cleanCancel != nil {
+		x.cleanCancel()
 	}
 	if x.stressCancel != nil {
 		x.stressCancel()
@@ -212,6 +221,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		}
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
+	case *screens.Junk:
+		return m.ensureJunk()
 	case *screens.Security:
 		if x.sec == nil {
 			return m, nil

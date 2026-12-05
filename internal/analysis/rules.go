@@ -219,7 +219,7 @@ func supportFindings(runtimes []core.Runtime, now time.Time) (ended, ending, vc 
 				Title:      fmt.Sprintf("%s no longer gets security fixes", label),
 				Summary:    fmt.Sprintf("Support for %s ended %s.", label, EndPhrase(g.support.EndDate)),
 				Why:        "Software that no longer gets fixes can have known security problems that will never be patched.",
-				Suggestion: "Install a supported version (the newest is usually best). Super Optimizer › Cleanup (8) checks what still needs this one before removing it.",
+				Suggestion: "Install a supported version (the newest is usually best). Program Remover › Batch (4) checks what still needs this one before removing it.",
 				Items:      g.items, Details: details, Reference: g.support.Reference,
 			})
 		}
@@ -312,7 +312,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("%s is listed twice with different versions", name),
 				Summary:    fmt.Sprintf("Windows and %s each list it, with versions %s and %s. It may be installed twice, or %s's record may be out of date.", other, g[0].Version, g[1].Version, other),
 				Why:        "If it's installed twice, the copies are updated separately. If the record is out of date, updates through that tool may not work as expected.",
-				Suggestion: "Check Windows Settings › Apps to see whether it appears twice. If it does, you can remove the copy you don't use from Super Optimizer › Cleanup (8).",
+				Suggestion: "Check Windows Settings › Apps to see whether it appears twice. If it does, you can remove the copy you don't use from Program Remover › Batch (4).",
 				Items:      refs, Details: details,
 			})
 			continue
@@ -323,7 +323,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("%s is installed more than once", name),
 				Summary:    fmt.Sprintf("%d copies were installed by different tools.", len(g)),
 				Why:        "Separate copies are updated separately and can disagree about which one runs when you type its name or open it.",
-				Suggestion: "Keeping one copy is usually simpler. You can remove the one you don't use from Super Optimizer › Cleanup (8).",
+				Suggestion: "Keeping one copy is usually simpler. You can remove the one you don't use from Program Remover › Batch (4).",
 				Items:      refs, Details: details,
 			})
 		} else {
@@ -332,7 +332,7 @@ func duplicateFindings(items []core.SoftwareItem) (dups, versions []core.Finding
 				Title:      fmt.Sprintf("Several versions of %s are installed", name),
 				Summary:    fmt.Sprintf("%d versions are installed side by side.", len(g)),
 				Why:        "Sometimes this is deliberate, for example to test with an older version. Often the old one is left over from an upgrade.",
-				Suggestion: "If you don't need the older version, you can remove it from Super Optimizer › Cleanup (8).",
+				Suggestion: "If you don't need the older version, you can remove it from Program Remover › Batch (4).",
 				Items:      refs, Details: details,
 			})
 		}
@@ -371,7 +371,7 @@ func unusedFinding(in Inputs) (*core.Finding, int) {
 		Title:      fmt.Sprintf("%d apps haven't been opened in over a year", len(refs)),
 		Summary:    "Windows recorded when you last opened these, and it was more than a year ago.",
 		Why:        "Unused software still takes space and may still need updates.",
-		Suggestion: "If you don't need them any more, you can remove them from Super Optimizer › Cleanup (8).",
+		Suggestion: "If you don't need them any more, you can remove them from Program Remover › Batch (4).",
 		Items:      capItems(refs), Details: details,
 		Reference: "Windows UserAssist records (stay on this computer)",
 	}, matched
@@ -393,7 +393,7 @@ func unneededFindings(runtimes []core.Runtime, items []core.SoftwareItem) []core
 			Title:      fmt.Sprintf("%s (%s) may no longer be needed", label, r.Name),
 			Summary:    "Nothing else installed lists it as a requirement, and it was installed automatically rather than by you.",
 			Why:        "Runtimes left behind after the software that needed them was removed only take up space.",
-			Suggestion: "If you don't use it directly, you can remove it from Super Optimizer › Cleanup (8), which checks again first.",
+			Suggestion: "If you don't use it directly, you can remove it from Program Remover › Batch (4), which checks again first.",
 			Items:      []core.ItemRef{{Name: r.Name, Version: r.Version, Source: r.Source, PackageID: r.PackageID}},
 			Details:    []string{"Dependency data: " + r.DepsSource + ". Only hard requirements (Depends/Requires) are counted; packages that merely recommend it aren't."},
 		})

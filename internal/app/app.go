@@ -24,6 +24,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/discover"
 	"github.com/deepakraj1207/atlas/internal/drivers"
 	"github.com/deepakraj1207/atlas/internal/inventory"
+	"github.com/deepakraj1207/atlas/internal/junk"
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/optimizer"
 	"github.com/deepakraj1207/atlas/internal/platform"
@@ -173,6 +174,7 @@ func Run(opts Options) error {
 		Schedule:     sched,
 		Security:     security.New(dataDir, rec, logger),
 		Optimizer:    optimizer.New(dataDir, rec, logger),
+		Junk:         junk.New(dataDir, rec, logger),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,

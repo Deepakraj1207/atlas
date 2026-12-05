@@ -24,12 +24,12 @@ settings and debloating (D89). Then ATLAS took StellarHub's structure under the 
 (D90). Its sections are StellarHub's 12 modules, in StellarHub's order, plus AI Tools
 and Settings. Each module has StellarHub's tabs, showing only the ones ATLAS can fill
 so far. The Smart Analysis, Dependencies and Activity History screens are gone.
-Analysis now lives in Super Optimizer › Cleanup, and the record of everything ATLAS has
+Analysis now lives in Program Remover › Batch (D93), and the record of everything ATLAS has
 done is in Scheduled Tasks › Log. The missing tabs are being ported module by module:
 Privacy & Security is complete (D91) with StellarHub's Overview and score, its 20
 tracking settings and its Auto-starts audit. Super Optimizer has StellarHub's Services
-(with its profiles, backups and undo), Repair and Performance tabs (D92); its Overview,
-cleanup categories and Registry tab come next.
+(with its profiles, backups and undo), Repair and Performance tabs (D92) and StellarHub's junk cleaner as Cleanup (D93); its
+Overview and Registry tab come next.
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -106,12 +106,13 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Installing updates** | done | Preview lists every change, permission prompts, rollback per manager, exact commands (Advanced). Then ATLAS hands the terminal to each package manager |
 | **Elevation** | done | sudo on Linux (password asked by sudo), Windows installers may show UAC, Chocolatey and global Scoop blocked with an explanation unless ATLAS runs as administrator |
 | **Results** | done | Per-step outcome, exit codes and restart notices in Activity History; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |
-| **Analysis** (started with `a` in Super Optimizer › Cleanup; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
+| **Analysis** (started with `a` in Program Remover › Batch; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
 | **Dependency records** | done | Direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records, used by the removal safety gate; the Dependencies screen was removed in D90 |
 | **Analysis storage** | done | Schema v3; latest analysis kept as one document; cleared with the software list; marked stale after a newer scan |
-| **Removing software** | done | From Program Remover (`r`) or Super Optimizer › Cleanup suggestions. Every plan re-reads dependency records; blocked items say why |
+| **Removing software** | done | From Program Remover (`r`) or the suggestions in Program Remover › Batch. Every plan re-reads dependency records; blocked items say why |
 | **Safety gate** | done | Blocks: anything other installed software needs; anything whose dependency records couldn't be read completely (fails closed, D77); dpkg Essential/required; DNF protected list; tools ATLAS or the OS rely on; runtimes and components whose users can't be determined; software owned by more than one package manager; RPM removals where the distribution's tool isn't DNF or Zypper |
 | **Things to tidy** | done | Exact, read-only discovery: APT and DNF caches, packages APT or DNF marks unneeded, old snap revisions, old Scoop versions and downloads; sizes shown |
+| **Super Optimizer › Cleanup** (D93) | done | StellarHub's 16 junk categories (Linux equivalents), temporary folders decided per first-level folder (recent, in use, excluded, links kept), open programs and administrator-only categories skipped, live progress, stop between files, recorded |
 | **Destructive confirmation** | done | Removal and clean-up previews need `r`; Enter alone never confirms a deletion |
 | **Run and record** | done | Same terminal handover as updates; removed software leaves Program Remover only when no source lists it any more (D79); analysis marked stale; everything is recorded in the log |
 | **AI explanations** | done | Claude (Anthropic API, billed, worst case shown) or Ollama (local, free); identifying names removed before the preview; answer limit configurable; advice only (D81) |
@@ -122,7 +123,7 @@ fixed one at a time, each with regression tests that fail on the old code:
 ## Guarantees still held
 
 - ATLAS changes the system only by installing updates, installing tools the user picked in
-  Discover, removing software, or clearing caches, and only after a preview the user confirms.
+  Discover, removing software, clearing caches or junk files, and only after a preview the user confirms.
   Removals and clean-ups need `r`, not Enter.
 - Discover makes no network calls to build suggestions; they come from the saved list.
 - ATLAS never answers a package manager's prompt, accepts an agreement, or handles a password.

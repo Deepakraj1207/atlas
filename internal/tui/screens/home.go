@@ -334,7 +334,7 @@ func NextSteps(ctx Context) []string {
 	case d.Check != nil:
 		add("An update check is running. You can keep using ATLAS; results appear in Program Updater (5).")
 	case d.Analyze != nil:
-		add("Analysis is running. Suggestions appear in Super Optimizer › Cleanup (8).")
+		add("Analysis is running. Suggestions appear in Program Remover › Batch (4).")
 	}
 	// A run that never reported back: say so before anything else.
 	if len(d.Activity) > 0 && d.Activity[0].Outcome == core.OutcomeStarted {
@@ -367,7 +367,7 @@ func NextSteps(ctx Context) []string {
 			}
 		}
 		if n > 0 {
-			add(fmt.Sprintf("Analysis suggests removing %s. Review them in Super Optimizer › Cleanup (8); nothing is removed until you confirm.", components.Plural(n, "app")))
+			add(fmt.Sprintf("Analysis suggests removing %s. Review them in Program Remover › Batch (4); nothing is removed until you confirm.", components.Plural(n, "app")))
 		}
 	}
 
@@ -383,9 +383,9 @@ func NextSteps(ctx Context) []string {
 	if d.Loaded && d.AnalysisAvailable && d.Summary != nil && !d.Busy() {
 		switch {
 		case d.Analysis == nil:
-			add("Press a in Super Optimizer › Cleanup (8) to look for duplicates, old versions and apps you don't use.")
+			add("Press a in Program Remover › Batch (4) to look for duplicates, old versions and apps you don't use.")
 		case d.AnalysisStale():
-			add("Your software list changed since the last analysis. Press a in Super Optimizer › Cleanup (8) to bring its suggestions up to date.")
+			add("Your software list changed since the last analysis. Press a in Program Remover › Batch (4) to bring its suggestions up to date.")
 		}
 	}
 	if s := d.Summary; s != nil {

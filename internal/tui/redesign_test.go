@@ -229,7 +229,7 @@ func TestEnterDoesWhatAnEmptyScreenSuggests(t *testing.T) {
 	m = press(t, m, "esc")
 
 	m = scanFromHome(t, m)
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "Look for things to tidy") {
 		t.Errorf("Cleanup with nothing listed: Enter should offer to look:\n%s", m.View())
@@ -264,11 +264,11 @@ func TestNextStepsPutWhatMattersFirst(t *testing.T) {
 	}
 }
 
-// Analysis lives in Super Optimizer › Cleanup now: a analyzes (after its
+// Analysis lives in Program Remover › Batch now: a analyzes (after its
 // preview) and what it suggests removing is listed there.
 func TestCleanupAnalyzesAndSuggests(t *testing.T) {
 	m := scanFromHome(t, bootAnalysis(t, runtimeItems()))
-	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = open(t, m, nav.ProgramRemover, "Batch")
 	mustShow(t, m.View(), "Suggested by analysis", "press a")
 	m = press(t, m, "a")
 	if !m.PreviewOpen() {
@@ -278,7 +278,7 @@ func TestCleanupAnalyzesAndSuggests(t *testing.T) {
 	if m.Analyzing() || m.Data().Analysis == nil {
 		t.Fatal("the analysis should have run")
 	}
-	if !strings.Contains(m.Status().Text, "Super Optimizer › Cleanup (8)") && !strings.Contains(m.Status().Text, "Analysis complete") {
+	if !strings.Contains(m.Status().Text, "Program Remover › Batch (4)") && !strings.Contains(m.Status().Text, "Analysis complete") {
 		t.Errorf("status %q", m.Status().Text)
 	}
 }
