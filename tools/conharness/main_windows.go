@@ -199,6 +199,19 @@ func main() {
 				}
 				time.Sleep(250 * time.Millisecond)
 			}
+		case "hold":
+			// hold KEY MS: the key's auto-repeat, about 30 a second.
+			k, msText, _ := strings.Cut(rest, " ")
+			s, ok := keyMap[k]
+			if !ok {
+				s = k
+			}
+			ms, _ := strconv.Atoi(msText)
+			until := time.Now().Add(time.Duration(ms) * time.Millisecond)
+			for time.Now().Before(until) {
+				send(s)
+				time.Sleep(33 * time.Millisecond)
+			}
 		case "seek":
 			f := strings.SplitN(rest, " ", 3)
 			if len(f) < 3 {

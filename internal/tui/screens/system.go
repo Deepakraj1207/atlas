@@ -35,21 +35,10 @@ type System struct {
 	// Startup.
 	startIdx int
 
-	// Drivers, Devices and Schedule (system_more.go).
-	devIdx   int
-	test     string // the device test running: "keys", "mouse", "colour"
-	keys     map[string]bool
-	lastKey  string
-	mouse    mouseTest
-	colour   int
-	caption  bool
+	// Schedule (system_more.go).
 	schedIdx int
 	choosing bool
 	choice   int
-
-	// only and kinds limit the Devices tab to some tests and devices.
-	only  []string
-	kinds []string
 }
 
 const (
@@ -57,7 +46,7 @@ const (
 	SysStorage
 	SysStartup
 	SysDrivers // retired: the Driver Updater has its own screen
-	SysDevices
+	SysDevices // retired: the Device Tester has its own screen
 	SysSchedule
 )
 
@@ -68,14 +57,6 @@ var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Devices", "S
 // which a module shows as one of its tabs.
 func NewSystem(tab int) *System {
 	return &System{tab: tab}
-}
-
-// WithTests limits the Devices tab to these tests ("keys", "mouse",
-// "colour", "left", "right", "both", "camera") and the devices of these
-// kinds; no kinds hides the device list.
-func (s *System) WithTests(tests []string, kinds ...string) *System {
-	s.only, s.kinds = tests, kinds
-	return s
 }
 
 // SelfScrolling: each tab fits itself to the height.
@@ -97,9 +78,6 @@ func (s *System) HandlesBack(ctx Context) bool {
 
 // Update handles keys.
 func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
-	if s.test != "" {
-		return s, s.testInput(msg, ctx)
-	}
 	key, ok := msg.(tea.KeyMsg)
 	if !ok {
 		return s, nil
@@ -115,8 +93,6 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		return s, s.liveKey(key, ctx) // scrolls, like the component tabs
 	case SysStartup:
 		return s, s.startupKey(key.String(), ctx)
-	case SysDevices:
-		return s, s.devicesKey(key.String(), ctx)
 	default:
 		return s, s.scheduleKey(key.String(), ctx)
 	}
@@ -166,8 +142,6 @@ func (s *System) View(ctx Context) string {
 		body = s.monitorView(ctx, w, avail)
 	case SysStartup:
 		body = s.startupView(ctx, w, avail)
-	case SysDevices:
-		body = s.devicesView(ctx, w, avail)
 	case SysSchedule:
 		body = s.scheduleView(ctx, w, avail)
 	default:
@@ -725,5 +699,4 @@ var (
 	_ SelfScrolling = (*System)(nil)
 	_ BackHandler   = (*System)(nil)
 	_ InputCapturer = (*System)(nil)
-	_ FullScreener  = (*System)(nil)
 )

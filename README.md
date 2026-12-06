@@ -280,9 +280,17 @@ was installed.
   every thread for 1 to 30 minutes, checks every calculation, draws the temperature and
   clock, spots throttling and stops at 100 °C. **History** keeps every run. The graphics
   card can't be measured in a terminal.
-- **- Device Tester**: a keyboard test that lights each key you press, full-screen
-  colours for spotting dead pixels, a tone on the left, right or both speakers, the
-  camera, and a mouse test with clicks per second.
+- **- Device Tester**: StellarHub's seven tests. **Keyboard** draws your keyboard in six
+  formats and seven layouts (the system's is detected), lights each key you press, counts
+  keys held at once and warns about stuck or chattering keys; keys your keyboard lacks can
+  be marked. **Screen** fills the terminal with nine patterns for dead pixels and
+  uniformity and shows each screen's refresh rate. **Speakers** plays three notes on the
+  left, right or both and a 20 Hz to 20 kHz sweep. **Microphone** shows the level and the
+  waveform live and plays back five seconds. **Camera** lists the cameras and opens the
+  camera app. **Mouse** counts every button, the wheel, double clicks and chatter, with a
+  clicks-per-second test. **Controller** shows both sticks, the triggers, stick drift
+  against a dead zone, the polling rate and every button, and runs the vibration motors.
+  Nothing is recorded or sent anywhere.
 - **= Scheduled Tasks**: **Routines** lets ATLAS look for software, updates or things to
   tidy every day, week or month, using Task Scheduler or a systemd timer. Scheduled jobs
   only look and record; nothing is installed, updated or removed without you. **Log**
@@ -350,7 +358,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview · Processor · Graphics · Memory · Disks · Network · Stress test · History | A score for the PC and what it means; each part's test; the internet speed; a stress test with live heat, clock and throttling; every result over time |
-| `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Camera · Mouse | Test each key, dead pixels, left and right speakers, the camera and the mouse |
+| `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Microphone · Camera · Mouse · Controller | Every key on your layout, dead pixels and the refresh rate, left and right speakers and a sweep, the microphone's level, the camera, every mouse button and clicks per second, game controllers with drift and vibration |
 | `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
 | `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
 | `,` | ⚙️ **Settings** | | Mode, theme, previews, AI explanations, the registry cleaner (Windows), and where ATLAS keeps its files |
@@ -409,7 +417,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run the tab's test (full run, disk, network and stress test with a preview) · `x` cancel · Disks: `↑` `↓` drive, `s` file size · Stress test: `↑` `↓` duration · History: `v` chart, `d` delete (then `r`), `c` clear all (then `r`) |
-| 🎛️ Device Tester | `Enter` start a test · `Esc` finish it (a test takes every other key) |
+| 🎛️ Device Tester | Keyboard: `Enter` start (it takes every key; hold `Esc` for a second to end), `f` format, `g` language, `w` the system's layout, `k` mark missing keys, `c` reset · Screen: `Enter` full screen, `Space` next pattern, `Esc` exit · Speakers: `[` `]` left and right, `Enter` both, `s` sweep, `↑/↓` volume · Microphone: `Enter` allow, `r` record 5 s, `↑/↓` device, `Esc` turn off, `o` privacy settings · Camera: `Enter` open the camera app · Mouse: `Enter` start, `Esc` end · Controller: `[` `]` dead zone, `v` vibrate, `<` `>` motor strength, `n` next controller, `c` reset |
 | 🗓️ Scheduled Tasks | Routines: `Enter` choose how often |
 | 🧰 AI Tools | `←` `→` type · `Space` turn a plugin on or off · `r` remove (with a preview) · `s` read again |
 | 👀 A preview | `Enter` go ahead · `r` go ahead with a removal · `Esc` cancel · `m` show technical details |

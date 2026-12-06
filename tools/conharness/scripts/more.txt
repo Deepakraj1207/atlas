@@ -75,33 +75,66 @@ expect [History]
 expect single,
 snap benchmark history
 keys -
-until 30 Press every key
+until 30 Press Enter to start
 expect Device Tester
 expect [Keyboard]
+expect Controller
 snap devices keyboard
 keys enter
-until 5 Keyboard test
+until 5 Testing: press every key
 keys a
 keys 1
-until 5 [A]
+until 5 Last key 1
 expect Device Tester
-# The test takes every key, including the arrows that switch tabs.
+# The test takes every key, including the arrows that switch tabs and a
+# single Esc; holding Esc ends it.
 keys right
 wait 300
-expect Keyboard test
+expect Testing: press every key
 keys esc
-until 5 Press every key
+wait 300
+expect Testing: press every key
+hold esc 1600
+until 5 Test paused
+wait 1000
+expect [Keyboard]
+expect 4 of
+snap devices keyboard tested
 keys right
-until 30 Screen colours
-gone 30 Reading…
-absent Couldn't list the devices
+until 30 Dead pixels and uniformity
 expect [Screen]
+gone 30 Reading the screens
+absent Couldn't read the screens
 snap devices screen
+keys enter
+wait 500
+expect Look for bright dots
+snap devices screen full
+keys esc
+until 5 Seen 1 of 9
 keys right
-until 5 Sound: left speaker
+until 5 Frequency sweep
+expect [Speakers]
+snap devices speakers
 keys right
-until 5 Opens the camera app
+until 30 Enter allows the microphone
+expect [Microphone]
+gone 30 Reading…
+snap devices microphone
+keys right
+until 60 Enter opens the camera app
+gone 60 Reading…
+absent Couldn't list the cameras
 snap devices camera
+keys right
+until 5 CPS test
+expect [Mouse]
+snap devices mouse
+keys right
+until 10 Connect a controller || Controllers
+expect [Controller]
+absent Controllers can't be read
+snap devices controller
 keys =
 until 30 Scheduled jobs
 expect Scheduled Tasks

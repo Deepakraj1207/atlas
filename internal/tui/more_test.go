@@ -101,17 +101,6 @@ func (f *fakeSecurity) RemoveApp(_ context.Context, a core.BloatApp) (string, er
 	return "Removed " + a.Name + ".", nil
 }
 
-type fakeDevices struct{ tones []string }
-
-func (f *fakeDevices) Devices(context.Context) ([]core.Device, error) {
-	return []core.Device{{Kind: "screen", Name: "Built-in screen", Status: "Working", OK: true}, {Kind: "camera", Name: "Integrated Camera", Status: "Not working"}}, nil
-}
-func (f *fakeDevices) PlayTone(_ context.Context, ch string) error {
-	f.tones = append(f.tones, ch)
-	return nil
-}
-func (f *fakeDevices) OpenCamera() error { return nil }
-
 type fakeSchedule struct{ every map[core.ScheduleJob]string }
 
 func (f *fakeSchedule) List(context.Context) (core.ScheduleReport, error) {
@@ -135,15 +124,15 @@ type fakes struct {
 	sec   *fakeSecurity
 	drv   *fakeDrivers
 	bench *fakeBench
-	devs  *fakeDevices
+	tst   *fakeTester
 	sched *fakeSchedule
 }
 
 func bootMore(t *testing.T) (Model, fakes) {
 	t.Helper()
-	f := fakes{&fakeSecurity{tweaks: map[string]bool{}, off: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, &fakeDevices{}, &fakeSchedule{every: map[core.ScheduleJob]string{}}}
+	f := fakes{&fakeSecurity{tweaks: map[string]bool{}, off: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, newFakeTester(), &fakeSchedule{every: map[core.ScheduleJob]string{}}}
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Monitor: &fakeMonitor{},
-		Security: f.sec, Drivers: f.drv, Bench: f.bench, Devices: f.devs, Schedule: f.sched})
+		Security: f.sec, Drivers: f.drv, Bench: f.bench, Tester: f.tst, Schedule: f.sched})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	return drain(t, next.(Model), m.Init()), f
 }
@@ -284,79 +273,6 @@ func TestSecuritySection(t *testing.T) {
 	}
 }
 
-func TestSystemDevices(t *testing.T) {
-	m, f := bootMore(t)
-	m = open(t, m, nav.DeviceTester, "Keyboard")
-	mustShow(t, m.View(), "Device Tester", "[Keyboard]", "Screen", "Speakers", "Camera", "Mouse", "Press every key")
-
-	// Keyboard test: every key goes to the test, even module shortcuts and
-	// the arrows that switch tabs.
-	m = press(t, m, "enter")
-	for _, k := range []string{"a", "Q", "1", "!", "-"} {
-		m = press(t, m, k)
-	}
-	mustShow(t, m.View(), "Keyboard test", "[A]", "[Q]", "[Shift]", "[1]", "[-]", "Last key: -", "5 of 77 keys heard")
-	m = press(t, m, "right")
-	if m.Section() != nav.DeviceTester || sys(m).TestRunning() != "keys" || m.Screen(nav.DeviceTester).(*screens.Module).TabName() != "Keyboard" {
-		t.Fatal("keys leaked out of the keyboard test")
-	}
-	m = press(t, m, "esc")
-	if sys(m).TestRunning() != "" {
-		t.Fatal("esc didn't finish the test")
-	}
-
-	// Screen colours fill the whole terminal.
-	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Screen]", "Screen colours", "Built-in screen")
-	if strings.Contains(m.View(), "Integrated Camera") {
-		t.Error("the Screen tab lists only screens")
-	}
-	m = press(t, m, "enter")
-	lines := strings.Split(m.View(), "\n")
-	if len(lines) != 40 || !strings.Contains(lines[0], "White (1 of 6)") {
-		t.Fatalf("colour test: %d lines, first %q", len(lines), lines[0])
-	}
-	m = press(t, m, " ")
-	if !strings.Contains(m.View(), "Black (2 of 6)") {
-		t.Error("space didn't move to the next colour")
-	}
-	m = press(t, m, "c")
-	if strings.Contains(m.View(), "Black") {
-		t.Error("c didn't hide the caption")
-	}
-	m = press(t, m, "esc")
-	if !strings.Contains(m.View(), "[Screen]") {
-		t.Error("esc didn't leave the colour test")
-	}
-
-	// Sound.
-	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Speakers]", "Sound: left speaker", "Sound: both speakers")
-	m = press(t, m, "enter")
-	if len(f.devs.tones) != 1 || f.devs.tones[0] != "left" || !strings.Contains(m.Status().Text, "Played the tone") {
-		t.Errorf("tones %v status %q", f.devs.tones, m.Status().Text)
-	}
-
-	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Camera]", "Integrated Camera", "Not working")
-
-	// Mouse test.
-	m = press(t, m, "right")
-	mustShow(t, m.View(), "[Mouse]")
-	m = press(t, m, "enter")
-	for range 3 {
-		next, _ := m.Update(tea.MouseMsg{X: 5, Y: 7, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
-		m = next.(Model)
-	}
-	next, _ := m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown})
-	m = next.(Model)
-	mustShow(t, m.View(), "Mouse test", "[Left ×3]", "[Scroll down ×1]", "Clicks per second: 3 now, best 3")
-	m = press(t, m, "esc")
-	if sys(m).TestRunning() != "" {
-		t.Error("esc didn't finish the mouse test")
-	}
-}
-
 func TestSystemSchedule(t *testing.T) {
 	m, f := bootMore(t)
 	m = open(t, m, nav.ScheduledTasks, "Routines")
@@ -423,7 +339,7 @@ func TestMoreFitsEverySize(t *testing.T) {
 	m = open(t, m, nav.DeviceTester, "Keyboard")
 	m = press(t, m, "enter")
 	check("Keyboard test", m)
-	m = press(t, m, "esc")
+	m = holdEsc(t, m)
 	m = open(t, m, nav.ScheduledTasks, "Routines")
 	check("Routines", m)
 	for _, mode := range []string{"Simple", "Advanced"} {
@@ -448,7 +364,7 @@ func TestMoreWithoutServices(t *testing.T) {
 	m = open(t, m, nav.BenchmarkTesting, "Overview")
 	mustShow(t, m.View(), "Benchmarks are unavailable")
 	m = open(t, m, nav.DeviceTester, "Camera")
-	mustShow(t, m.View(), "Devices can't be listed here")
+	mustShow(t, m.View(), "The Device Tester is unavailable")
 	m = open(t, m, nav.ScheduledTasks, "Routines")
 	mustShow(t, m.View(), "Scheduling is unavailable")
 }

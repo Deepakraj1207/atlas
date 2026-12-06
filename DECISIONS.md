@@ -1129,3 +1129,49 @@ Short, dated records of choices that shape the code.
   - On Linux only fwupd firmware updates and the device list work: Linux has no disabled
     or remembered devices, driver backups, driver store or rollback in Windows' sense.
 
+## D100. Device Tester is StellarHub's device tester
+
+- **Context:** StellarHub's Device Tester has Keyboard, Screen, Speakers, Microphone,
+  Camera, Mouse and Controller (`ui/js/modules/tester.js`), all in the browser. ATLAS had
+  five small tests on System's old Devices tab (`internal/devices`), which this retires.
+- **Decision:** port the tabs (GPL-3.0) with a service for what a terminal can't do
+  (`internal/tester`). Every test only reads; nothing on the PC changes and nothing is
+  recorded or sent. The choices (format, layout, missing keys, best clicks per second,
+  dead zone) are kept in `tester.json`, as StellarHub keeps its settings.
+  - **Keyboard:** StellarHub's six formats and seven layouts, drawn in text, with the
+    system's layout detected (Windows' keyboard layout, Linux's XKB setting) and a layout
+    picked by hand remembered only while the system keeps the one it replaced. While the
+    test runs it takes every key; a terminal sends repeats but no key-ups, so holding Esc
+    for a second ends it, keys held at once count from the repeats, a key repeating for
+    over 5 s is "held", and two presses within 30 ms of a lone press, twice, are chatter.
+    On Windows the modifiers, lock keys, Print Screen, Pause and Menu are read with
+    `GetAsyncKeyState` (only those keys, never text keys) so they light too.
+  - **Screen:** the nine patterns full screen, which ones were seen, and each screen's
+    mode and refresh rate as the system has it set (`EnumDisplaySettings`, `xrandr`).
+  - **Speakers:** StellarHub's three notes (C5, E5, G5) on the left, right or both and
+    its 12-second exponential sweep with the live frequency, built as WAV and played with
+    `PlaySound` or PipeWire, PulseAudio or ALSA. Leaving the tab stops the sound.
+  - **Microphone:** the level, peak and decibels with a waveform (waveIn; `parec`,
+    `pw-record` or `arecord`), the device list, and five seconds recorded and played back.
+    Windows' privacy setting for desktop apps is recognised and its page opens with `o`.
+    Leaving the tab turns the microphone off.
+  - **Camera:** the cameras and their status, and the system's camera app.
+  - **Mouse:** every button the terminal reports (side buttons included), the wheel,
+    double clicks, StellarHub's 60 ms chatter warning and its 5-second clicks-per-second
+    test with the best score.
+  - **Controller:** XInput on Windows and the joystick devices on Linux (Xbox
+    controllers get the standard layout, others their raw buttons): the sticks and
+    triggers live, StellarHub's checklist of 16 buttons and 8 stick directions, drift
+    measured when a stick rests for 1.2 s against an adjustable dead zone, the polling
+    rate, the battery, and vibration with two motor strengths (Windows).
+- **Not reproduced:**
+  - The live camera image, its resolution, frame rate, mirroring and snapshots: a
+    terminal can't show video, so the camera app opens instead.
+  - Keys a terminal can't tell apart or doesn't send: the numeric keypad (it types the
+    same as the top row), Fn, and on Linux the modifiers and lock keys. They are dimmed
+    and left out of the count. Key rollover is counted from repeats, not key-ups.
+  - The mouse's polling rate and pointer trail, and the refresh-rate measurement and
+    motion clarity test: a terminal doesn't report pointer movement or frames finely
+    enough.
+  - PlayStation and Switch controllers on Windows (XInput only), and vibration on Linux.
+  - The animations and the suggestion to switch to a format with a numeric keypad.

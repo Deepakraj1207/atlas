@@ -103,15 +103,7 @@ type DeleteBenchRunMsg struct{ ID string }
 // ClearBenchMsg empties the history. Only sent after a preview.
 type ClearBenchMsg struct{}
 
-// System › Devices.
-
-// RefreshDevicesMsg asks the root to list devices again.
-type RefreshDevicesMsg struct{}
-
-// PlayToneMsg plays a test tone on "left", "right" or "both" speakers.
-type PlayToneMsg struct{ Channel string }
-
-// OpenCameraMsg opens the camera app.
+// OpenCameraMsg opens the camera app (Device Tester › Camera).
 type OpenCameraMsg struct{}
 
 // System › Schedule.

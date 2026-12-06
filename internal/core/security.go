@@ -128,21 +128,13 @@ type SecurityService interface {
 	SetAutostart(ctx context.Context, a Autostart, on bool) (string, error)
 }
 
-// Device is a camera, microphone, speaker or screen.
+// Device is a camera, microphone, speaker or screen (the Device Tester's
+// camera list).
 type Device struct {
 	Kind   string // "camera", "microphone", "speaker", "screen"
 	Name   string
 	Status string // "Working", "Disabled", "Connected"…
 	OK     bool
-}
-
-// DeviceService lists devices and plays test sounds.
-type DeviceService interface {
-	Devices(ctx context.Context) ([]Device, error)
-	// PlayTone plays a short tone on the left, right or both speakers.
-	PlayTone(ctx context.Context, channel string) error
-	// OpenCamera opens the system's camera app, when there is one.
-	OpenCamera() error
 }
 
 // ScheduleJob is a maintenance task ATLAS can run on its own.

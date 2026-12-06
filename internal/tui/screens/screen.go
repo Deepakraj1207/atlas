@@ -264,16 +264,12 @@ type DataView struct {
 	// BenchDrives are the drives the disk test can use (nil until read).
 	BenchDrives []core.BenchDrive
 
-	// DevicesAvailable is false when devices can't be listed.
-	DevicesAvailable bool
-	Devices          []core.Device
-	DevicesLoaded    bool
-	DevicesErr       string
-
 	// ScheduleAvailable is false when jobs can't be scheduled.
 	ScheduleAvailable bool
 	Schedule          *core.ScheduleReport
 	ScheduleErr       string
+
+	TesterView
 }
 
 // StorageRun is the live state of a storage scan.

@@ -20,7 +20,6 @@ import (
 	"github.com/deepakraj1207/atlas/internal/config"
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/database"
-	"github.com/deepakraj1207/atlas/internal/devices"
 	"github.com/deepakraj1207/atlas/internal/discover"
 	"github.com/deepakraj1207/atlas/internal/drivers"
 	"github.com/deepakraj1207/atlas/internal/hwinfo"
@@ -35,6 +34,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/startup"
 	"github.com/deepakraj1207/atlas/internal/storage"
 	"github.com/deepakraj1207/atlas/internal/sysmon"
+	"github.com/deepakraj1207/atlas/internal/tester"
 	"github.com/deepakraj1207/atlas/internal/tui"
 	"github.com/deepakraj1207/atlas/internal/updates"
 )
@@ -172,7 +172,7 @@ func Run(opts Options) error {
 		Startup:      startup.New(rec, logger),
 		Drivers:      drivers.New(dataDir, rec, logger),
 		Bench:        bnc,
-		Devices:      devices.New(),
+		Tester:       tester.New(dataDir),
 		Schedule:     sched,
 		Security:     security.New(dataDir, rec, logger),
 		Optimizer:    optimizer.New(dataDir, rec, logger),

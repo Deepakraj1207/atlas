@@ -49,11 +49,11 @@ type Options struct {
 	Monitor core.MonitorService
 	Storage core.StorageService
 	Startup core.StartupService
-	// Drivers, Bench, Devices and Schedule add System's other tabs;
-	// Security powers the Security section. Nil turns that part off.
+	// Drivers, Bench, Tester (the Device Tester) and Schedule power their
+	// modules; Security powers Privacy & Security. Nil turns that part off.
 	Drivers  core.DriverService
 	Bench    core.BenchService
-	Devices  core.DeviceService
+	Tester   core.TesterService
 	Schedule core.ScheduleService
 	Security core.SecurityService
 	// Optimizer powers Super Optimizer's Services, Repair and Performance.
@@ -168,7 +168,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, devs: opts.Devices, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -195,7 +195,7 @@ func New(opts Options) Model {
 		m.data.DriverCaps = m.more.drv.Capabilities()
 	}
 	m.data.BenchAvailable = m.more.bench != nil
-	m.data.DevicesAvailable = m.more.devs != nil
+	m.data.TesterAvailable = m.more.tester != nil
 	m.data.ScheduleAvailable = m.more.sched != nil
 	m.data.SecurityAvailable = m.more.sec != nil
 	m.data.OptimizerAvailable = m.more.opt != nil
@@ -227,9 +227,6 @@ func newScreens() map[nav.Section]screens.Screen {
 	tab := func(name string, s screens.Screen) screens.ModuleTab { return screens.ModuleTab{Name: name, Screen: s} }
 	sys := screens.NewSystem
 	sec := screens.NewSecurity
-	tests := func(t []string, kinds ...string) *screens.System {
-		return screens.NewSystem(screens.SysDevices).WithTests(t, kinds...)
-	}
 	return map[nav.Section]screens.Screen{
 		nav.Home: screens.NewHome(),
 		nav.LiveMonitor: screens.NewModule("Live Monitor",
@@ -279,12 +276,7 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Network", screens.NewBench(screens.BenchNetwork)),
 			tab("Stress test", screens.NewBench(screens.BenchStress)),
 			tab("History", screens.NewBench(screens.BenchHistory))),
-		nav.DeviceTester: screens.NewModule("Device Tester",
-			tab("Keyboard", tests([]string{"keys"})),
-			tab("Screen", tests([]string{"colour"}, "screen")),
-			tab("Speakers", tests([]string{"left", "right", "both"}, "speaker", "sound card")),
-			tab("Camera", tests([]string{"camera"}, "camera")),
-			tab("Mouse", tests([]string{"mouse"}))),
+		nav.DeviceTester: testerModule(),
 		nav.ScheduledTasks: screens.NewModule("Scheduled Tasks",
 			tab("Routines", sys(screens.SysSchedule)),
 			tab("Log", screens.NewHistory("Log", "Everything ATLAS and its scheduled jobs did, newest first",
@@ -500,10 +492,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	nm, live := nm.ensureLive()
 	nm, load := nm.ensureLoaded()
-	if live == nil && load == nil {
+	nm, tst := nm.syncTester()
+	if live == nil && load == nil && tst == nil {
 		return nm, cmd
 	}
-	return nm, tea.Batch(cmd, live, load)
+	return nm, tea.Batch(cmd, live, load, tst)
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -534,6 +527,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateJunk(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateTester(msg); ok {
 		return next, cmd
 	}
 	switch msg := msg.(type) {

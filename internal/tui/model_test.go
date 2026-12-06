@@ -112,6 +112,8 @@ func init() {
 	systemRefreshEvery = 0 // the drain helper would wait for every refresh
 	driverTickEvery = 0
 	liveEvery = 0
+	testerTickEvery = 0
+	streamIdle = 50 * time.Millisecond
 }
 
 // drain runs commands synchronously, feeding each message back in until

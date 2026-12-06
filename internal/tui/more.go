@@ -20,12 +20,14 @@ import (
 type more struct {
 	drv   core.DriverService
 	bench core.BenchService
-	devs  core.DeviceService
 	sched core.ScheduleService
-	sec   core.SecurityService
-	opt   core.OptimizerService
-	junk  core.JunkService
-	reg   core.RegistryCleaner
+	// tester is the Device Tester's service, tst what it has running.
+	tester core.TesterService
+	tst    testerState
+	sec    core.SecurityService
+	opt    core.OptimizerService
+	junk   core.JunkService
+	reg    core.RegistryCleaner
 	// details reads Live Monitor's hardware details and recent errors.
 	details core.DetailsService
 
@@ -73,6 +75,7 @@ func (x *more) stopAll() {
 	if x.drvSearchCancel != nil {
 		x.drvSearchCancel()
 	}
+	x.tst.stopAll()
 }
 
 type (
@@ -102,11 +105,6 @@ type (
 	openedMsg struct {
 		what string
 		err  error
-	}
-	toneMsg          struct{ err error }
-	devicesLoadedMsg struct {
-		ds  []core.Device
-		err error
 	}
 	scheduleLoadedMsg struct {
 		r   core.ScheduleReport
@@ -161,13 +159,6 @@ func loadDrivers(svc core.DriverService) tea.Cmd {
 	})
 }
 
-func loadDevices(svc core.DeviceService) tea.Cmd {
-	return run(time.Minute, func(ctx context.Context) tea.Msg {
-		ds, err := svc.Devices(ctx)
-		return devicesLoadedMsg{ds: ds, err: err}
-	})
-}
-
 func loadSchedule(svc core.ScheduleService) tea.Cmd {
 	return run(time.Minute, func(ctx context.Context) tea.Msg {
 		r, err := svc.List(ctx)
@@ -193,11 +184,6 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 			return m.ensureDetails(s)
 		}
 		switch s.Tab() {
-		case screens.SysDevices:
-			if x.devs != nil && !d.DevicesLoaded && d.DevicesErr == "" && !x.loading.dev {
-				x.loading.dev = true
-				return m, loadDevices(x.devs)
-			}
 		case screens.SysSchedule:
 			if x.sched != nil && d.Schedule == nil && d.ScheduleErr == "" && !x.loading.sched {
 				x.loading.sched = true
@@ -210,6 +196,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureStorage(s)
 	case *screens.Drivers:
 		return m.ensureDrivers(s)
+	case *screens.Tester:
+		return m.ensureTester(s)
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
@@ -398,49 +386,11 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 		r := msg.r
 		d.Drivers, d.DriversErr = &r, ""
 		return m, nil, true
-	case screens.OpenCameraMsg:
-		if x.devs == nil {
-			return m, nil, true
-		}
-		svc := x.devs
-		return m, func() tea.Msg { return openedMsg{what: "the camera app", err: svc.OpenCamera()} }, true
 	case openedMsg:
 		if msg.err != nil {
 			return m, m.setStatus(components.Status{Text: "Couldn't open " + msg.what + ": " + msg.err.Error(), Kind: components.StatusError}), true
 		}
 		return m, m.setStatus(components.Status{Text: "Opened " + msg.what + "."}), true
-
-	case screens.RefreshDevicesMsg:
-		if x.devs == nil || x.loading.dev {
-			return m, nil, true
-		}
-		x.loading.dev = true
-		return m, loadDevices(x.devs), true
-	case devicesLoadedMsg:
-		x.loading.dev = false
-		d.DevicesLoaded = true
-		d.DevicesErr = ""
-		if msg.err != nil {
-			m.log.Error("list devices", "error", msg.err)
-			d.DevicesErr = msg.err.Error()
-		}
-		d.Devices = msg.ds
-		return m, nil, true
-	case screens.PlayToneMsg:
-		if x.devs == nil {
-			return m, nil, true
-		}
-		svc, ch := x.devs, msg.Channel
-		where := map[string]string{"left": "the left speaker", "right": "the right speaker", "both": "both speakers"}[ch]
-		return m, tea.Batch(m.setStatus(components.Status{Text: "Playing a tone on " + where + "…"}), run(30*time.Second, func(ctx context.Context) tea.Msg {
-			return toneMsg{err: svc.PlayTone(ctx, ch)}
-		})), true
-
-	case toneMsg:
-		if msg.err != nil {
-			return m, m.setStatus(components.Status{Text: "Couldn't play the tone: " + msg.err.Error(), Kind: components.StatusError}), true
-		}
-		return m, m.setStatus(components.Status{Text: "Played the tone. Heard nothing? Check the volume and which output is chosen."}), true
 
 	// --- Schedule -------------------------------------------------------------
 	case screens.RefreshScheduleMsg:
