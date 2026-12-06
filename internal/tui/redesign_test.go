@@ -22,7 +22,7 @@ func bootWithSystem(t *testing.T, sys platform.SystemInfo) Model {
 	t.Helper()
 	inv, _ := newTestInventory(t)
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Version: "0.1.0", Inventory: inv, DBPath: "test.db",
-		SystemInfo: func() platform.SystemInfo { return sys }})
+		SystemInfo: func() platform.SystemInfo { return sys }, Remover: testRemover(t)})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	return drain(t, next.(Model), m.Init())
 }
@@ -89,7 +89,7 @@ func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	if m.Section() != nav.ProgramRemover {
 		t.Fatalf("/ should open My Software, got %v", m.Section())
 	}
-	sw := leafOf(m, nav.ProgramRemover).(*screens.MySoftware)
+	sw := leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms)
 	if !sw.CapturesInput() {
 		t.Fatal("/ should start typing a search")
 	}
@@ -106,7 +106,7 @@ func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	}
 	m = press(t, m, "enter")
 	m = press(t, m, "esc")
-	if m.NavFocused() || leafOf(m, nav.ProgramRemover).(*screens.MySoftware).DetailOpen() {
+	if m.NavFocused() || leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms).DetailOpen() {
 		t.Error("esc closes the details view before anything else")
 	}
 	m = press(t, m, "esc")
@@ -121,7 +121,7 @@ func TestSearchActionOpensMySoftwareSearch(t *testing.T) {
 		m = press(t, m, "down")
 	}
 	m = press(t, m, "enter")
-	if m.Section() != nav.ProgramRemover || !leafOf(m, nav.ProgramRemover).(*screens.MySoftware).CapturesInput() {
+	if m.Section() != nav.ProgramRemover || !leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms).CapturesInput() {
 		t.Errorf("Search software should open the search box: section %v", m.Section())
 	}
 }

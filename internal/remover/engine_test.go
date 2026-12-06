@@ -399,3 +399,31 @@ func TestQuarantineThroughEngine(t *testing.T) {
 		t.Errorf("%+v", h)
 	}
 }
+
+type recs struct{ got []core.Activity }
+
+func (r *recs) AddActivity(_ context.Context, a core.Activity) (int64, error) {
+	r.got = append(r.got, a)
+	return int64(len(r.got)), nil
+}
+
+func TestPackageModeAndActivity(t *testing.T) {
+	l := NewWith(t.TempDir(), newFakeWin(), newFakeOps(), nil)
+	rec := &recs{}
+	l.Rec = rec
+	var steps []string
+	r, err := l.Uninstall(context.Background(), Program{ID: "apt|x", Name: "X"}, core.UninstallOptions{Mode: "package"}, func(u core.UninstallProgress) {
+		if u.Step == "uninstall" {
+			steps = append(steps, u.Status+":"+u.Detail)
+		}
+	})
+	if err != nil || r.Scan == nil || len(steps) != 1 || steps[0] != "done:Removed by its package manager" {
+		t.Fatalf("%+v %v %v", r, err, steps)
+	}
+	if len(rec.got) != 1 || rec.got[0].Kind != "remover.uninstall" || rec.got[0].Title != "X uninstalled" || rec.got[0].Summary != "Package manager mode." {
+		t.Errorf("%+v", rec.got)
+	}
+	if h := l.History(); h[0].Detail["mode"] != "package" {
+		t.Errorf("%+v", h)
+	}
+}

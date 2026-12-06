@@ -33,8 +33,11 @@ type more struct {
 	// ap runs Scheduled Tasks.
 	ap  core.AutopilotService
 	aps apState
+	// remover is Program Remover's engine, rm its running work.
+	remover core.RemoverService
+	rm      rmState
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp, rmInit bool }
 
 	// drvLoad are the Driver Updater's reads in progress; drvSearchCancel
 	// stops a running driver search.
@@ -74,6 +77,9 @@ func (x *more) stopAll() {
 	}
 	if x.cleanCancel != nil {
 		x.cleanCancel()
+	}
+	if x.rm.cancel != nil {
+		x.rm.cancel()
 	}
 	if x.drvSearchCancel != nil {
 		x.drvSearchCancel()
@@ -207,6 +213,16 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
 		return m.ensureJunk()
+	case *screens.RemoverPrograms:
+		return m.ensureRemover("programs")
+	case *screens.RemoverBatchTab:
+		return m.ensureRemover("batch")
+	case *screens.RemoverWatch:
+		return m.ensureRemover("watch")
+	case *screens.RemoverQuarantine:
+		return m.ensureRemover("quarantine")
+	case *screens.RemoverHistoryTab:
+		return m.ensureRemover("history")
 	case *screens.Registry:
 		return m.ensureRegistry()
 	case *screens.Security:

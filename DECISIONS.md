@@ -1218,3 +1218,54 @@ Short, dated records of choices that shape the code.
 - **Also:** the Activity History screen is gone (your choice, D90), so messages no
   longer send you to "Scheduled Tasks › Log" for details: they name what failed, or send
   you to the module's own History tab. Everything is still recorded.
+
+## D102. Program Remover is StellarHub's uninstaller
+
+- **Context:** StellarHub's Program Remover (`ui/js/modules/uninstaller.js`,
+  `engine/removal/`) uninstalls a program in six steps and then searches for what it
+  left behind. It also has batch uninstalls, a watched install, a quarantine and a
+  history. ATLAS removed software through package managers only.
+- **Decision:** port it (GPL-3.0) as `internal/remover` (engine) and five tabs:
+  Programs, Batch, Watched install, Quarantine and History.
+  - **Programs:** every installed program. `/` searches. `f` shows all, recent, large,
+    Store apps or system components, and `o` sorts by name, size, date or version.
+    Enter shows details: the installer type, silent support, the uninstall command and
+    the program's open processes. `u` uninstalls. Essential Windows components can't
+    be uninstalled at all. Protected components (runtimes, drivers) are never forced and
+    get a shallower leftover search.
+  - **Uninstall flow:** StellarHub's six steps: Mode, Prepare, Uninstall, Leftovers,
+    Review and Done.
+    - Mode is **Normal** (the uninstaller's windows), **Silent** (the default where the
+      installer supports it) or **Forced** (skips a missing or broken uninstaller; needs
+      administrator rights and is never offered for protected components).
+    - Search depth is Safe, Moderate or Advanced. A restore point is made first, as set
+      in the settings.
+    - Starting shows a preview that only `r` confirms. Prepare closes the program.
+    - An uninstaller that shows no activity for two minutes asks what to do: `w` shows
+      its window, `t` retries it with its windows, `x` stops waiting and leaves it open.
+    - Review groups the leftovers by type. High-confidence items are selected. Your
+      data and protected entries are not, and protected entries can't be selected.
+      Leftovers go to the quarantine after a preview that Enter confirms, because it can
+      be undone. Done offers `u` to undo.
+  - **Batch:** a checklist of programs (protected ones are left out). Each is uninstalled
+    silently when possible, one after the other, with a queue view. All their leftovers
+    are then reviewed together.
+  - **Watched install:** takes a snapshot, lets you install something, then records the
+    files and keys it added. Those can be reviewed and removed like leftovers.
+  - **Quarantine:** sessions are kept 7, 14 or 30 days (`p`). Enter shows a session's
+    items. `u` restores everything or the selected items and never overwrites. `d`
+    deletes a session and `E` empties the quarantine; both need `r`.
+  - **History:** StellarHub's "At a glance" figures and its event list. `c` clears it,
+    with `r`. Every event is also recorded in ATLAS's activity log.
+  - **Linux:** programs come from the package managers.
+    - "Package manager" mode hands the removal to the package manager through the
+      existing safety gate and terminal handover. ATLAS then searches for leftovers.
+    - "Leftovers only" mode is Forced.
+    - Batch keeps ATLAS's package-manager suggestions and leftovers (D93), because the
+      Windows uninstallers it drives don't exist there.
+- **Not reproduced:**
+  - Program icons.
+  - Hunter mode, which needs you to drag a target onto a window.
+  - CSV export and file dialogs.
+  - "Search online" and "Open location".
+  - Animations.

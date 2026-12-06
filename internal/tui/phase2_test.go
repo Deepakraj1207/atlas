@@ -57,11 +57,8 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 	if !strings.Contains(v, "Alpha Editor") || !strings.Contains(v, "Beta Shell") {
 		t.Error("My Software should list scanned apps")
 	}
-	if strings.Contains(v, "libgamma") || !strings.Contains(v, "1 system components hidden") {
-		t.Error("components should be hidden by default and the count explained")
-	}
-	if !strings.Contains(v, "Test one") {
-		t.Error("Simple mode should show the plain-language source label")
+	if strings.Contains(v, "libgamma") || !strings.Contains(v, "2 programs") {
+		t.Errorf("system components are under System only, and the count says so:\n%s", v)
 	}
 
 	if v := recorded(m); !strings.Contains(v, "Scanned your system | Done") {
@@ -69,11 +66,11 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 	}
 }
 
-func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
+func TestProgramsSearchFilterAndDetails(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = scanFromHome(t, m)
 	m = press(t, m, "4")
-	sw := leafOf(m, nav.ProgramRemover).(*screens.MySoftware)
+	sw := leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms)
 
 	m = press(t, m, "/")
 	if !sw.CapturesInput() {
@@ -87,7 +84,7 @@ func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
 	if sw.Query() != "beta q2m" {
 		t.Errorf("query = %q", sw.Query())
 	}
-	if !strings.Contains(m.View(), "No apps match") {
+	if !strings.Contains(m.View(), "No program matches") {
 		t.Error("an unmatched search should explain itself")
 	}
 	for range "q2m" {
@@ -96,7 +93,7 @@ func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
 	m = press(t, m, "backspace")
 	m = press(t, m, "enter")
 	v := m.View()
-	if !strings.Contains(v, "Beta Shell") || strings.Contains(v, "Alpha Editor") || !strings.Contains(v, "1 match") {
+	if !strings.Contains(v, "Beta Shell") || strings.Contains(v, "Alpha Editor") || !strings.Contains(v, "1 program") {
 		t.Errorf("search should narrow to Beta Shell:\n%s", v)
 	}
 
@@ -104,25 +101,32 @@ func TestMySoftwareSearchFilterAndDetails(t *testing.T) {
 	if sw.Query() != "" {
 		t.Error("esc should clear the search")
 	}
+	// StellarHub's filters: All, Recent, Large, then System (no Store here).
+	for _, want := range []string{"recent", "big", "sys"} {
+		m = press(t, m, "f")
+		if sw.Filter() != want {
+			t.Fatalf("filter = %q, want %q", sw.Filter(), want)
+		}
+	}
+	if v := m.View(); !strings.Contains(v, "libgamma") || strings.Contains(v, "Alpha Editor") {
+		t.Errorf("System shows the system components:\n%s", v)
+	}
 	m = press(t, m, "f")
-	if !sw.ShowAll() || !strings.Contains(m.View(), "libgamma (system)") {
-		t.Error("f should include system components, labelled")
+	if sw.Filter() != "all" {
+		t.Fatal("f cycles back to All")
 	}
 
 	m = press(t, m, "enter")
-	if !sw.DetailOpen() || !strings.Contains(m.View(), "Alpha Co") || !strings.Contains(m.View(), "Found by") {
-		t.Error("enter should open details for the first item")
-	}
-	if strings.Contains(m.View(), "Alpha.Editor") {
-		t.Error("package ID is Advanced-only")
-	}
-	m = press(t, m, "m")
-	if !strings.Contains(m.View(), "Alpha.Editor") {
-		t.Error("Advanced mode should reveal the package ID")
+	if !sw.DetailOpen() || !strings.Contains(m.View(), "Alpha Co") || !strings.Contains(m.View(), "Package manager") {
+		t.Errorf("enter should open details for the first program:\n%s", m.View())
 	}
 	m = press(t, m, "esc")
 	if sw.DetailOpen() {
 		t.Error("esc should close details")
+	}
+	m = press(t, m, "o")
+	if v := m.View(); !strings.Contains(v, "Sort (o)  Size") {
+		t.Errorf("o changes the sort:\n%s", v)
 	}
 }
 
@@ -264,11 +268,11 @@ func TestStoreUnavailableIsExplained(t *testing.T) {
 	}
 }
 
-func TestEmptyMySoftwareInvitesScan(t *testing.T) {
+func TestEmptyProgramsInvitesScan(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = press(t, m, "4")
-	if !strings.Contains(m.View(), "You haven't scanned yet") {
-		t.Fatal("empty state expected")
+	if !strings.Contains(m.View(), "Scan this computer from Home first") {
+		t.Fatalf("empty state expected:\n%s", m.View())
 	}
 	m = press(t, m, "s")
 	if !m.PreviewOpen() {
@@ -289,7 +293,7 @@ func TestDataSurvivesRestart(t *testing.T) {
 	}
 }
 
-func TestMySoftwareScrollsLongLists(t *testing.T) {
+func TestProgramsScrollsLongLists(t *testing.T) {
 	var many []core.SoftwareItem
 	for i := 0; i < 80; i++ {
 		many = append(many, core.SoftwareItem{Name: "App " + string(rune('A'+i/26)) + string(rune('a'+i%26)), Source: "one", Kind: core.KindApp})

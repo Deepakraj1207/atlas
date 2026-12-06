@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"github.com/deepakraj1207/atlas/internal/remover"
 	"os"
 	"path/filepath"
 	"strings"
@@ -71,9 +72,16 @@ func newTestInventory(t *testing.T, scanners ...core.Scanner) (core.InventorySer
 // boot builds a model with a real temp database, sizes it and runs Init.
 func boot(t *testing.T, inv core.InventoryService, cfgPath string) Model {
 	t.Helper()
-	m := New(Options{ConfigResult: config.Load(cfgPath), Version: "test", Inventory: inv, DBPath: "test.db"})
+	m := New(Options{ConfigResult: config.Load(cfgPath), Version: "test", Inventory: inv, DBPath: "test.db", Remover: testRemover(t)})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	return drain(t, next.(Model), m.Init())
+}
+
+// testRemover is Program Remover's engine over a temporary home, as on
+// Linux: packages leave through their package manager.
+func testRemover(t *testing.T) *remover.Engine {
+	t.Helper()
+	return remover.NewWith(filepath.Join(t.TempDir(), "remover"), remover.NewPosix(t.TempDir(), nil), remover.PosixOps{}, nil)
 }
 
 func newTestModel(t *testing.T) (Model, string) {

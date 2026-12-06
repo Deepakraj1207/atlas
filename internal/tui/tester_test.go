@@ -137,7 +137,9 @@ type clock struct{ t time.Time }
 func (c *clock) add(d time.Duration) { c.t = c.t.Add(d) }
 
 func withClock(m Model) (Model, *clock) {
-	c := &clock{t: time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)}
+	// After any key pressed on the real clock before it: a fixed date
+	// fails on the day it names, once the real time passes it.
+	c := &clock{t: time.Now().Add(time.Hour)}
 	m.now = func() time.Time { return c.t }
 	return m, c
 }

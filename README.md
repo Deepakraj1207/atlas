@@ -160,15 +160,23 @@ information and takes a few seconds.
 
 ### 3️⃣ Browse, search and remove programs
 
-Press **4** for **Program Remover**: everything that was found, in one list. Press **/**
-to search (from any screen), **Enter** for details, **f** to also show libraries and
-system components, and **r** to remove something. Before any removal ATLAS checks again
-what depends on it, and refuses to remove anything other software or your system needs.
-Removals need the **r** key; Enter alone never deletes anything. The **Batch** tab
-removes several things at once: `a` analyzes your software and suggests what you could
-remove (apps installed twice, old versions, runtimes nothing needs and apps you haven't
-opened in a year on Windows), and `c` looks for package-manager caches, old versions
-and leftovers. The **History** tab lists what was removed.
+Press **4** for **Program Remover**: every installed program in one list. Press **/**
+to search (from any screen), **f** to show recent, large, Store or system programs,
+**o** to sort, **Enter** for details and **u** to uninstall. Uninstalling follows six
+steps:
+- **Mode:** Normal, Silent or Forced.
+- **Prepare:** the program is closed, and a restore point is made if you chose one.
+- **Uninstall.**
+- **Leftovers:** ATLAS searches for what the program left behind.
+- **Review:** you choose which leftovers to remove.
+- **Done.**
+
+Starting needs the **r** key; Enter alone never uninstalls anything. Leftovers go to a
+**Quarantine**, where they are kept for 7 to 30 days and can be restored. **Batch**
+uninstalls several programs, one after the other. **Watched install** records what an
+installer adds, so you can remove it cleanly later. **History** lists everything. On
+Linux the package manager removes the program, after ATLAS checks what depends on it,
+and Batch suggests what you could remove.
 
 ### 4️⃣ Check for updates
 
@@ -364,7 +372,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
 | `2` | 📈 **Live Monitor** | Overview, Processor, Graphics, Memory, Disks, Network, Battery, Processes, Health | Each part of the computer live, every process, and the devices and errors that need a look |
 | `3` | 🧩 **Driver Updater** | Updates · All drivers · Problems · Backup · History | New signed drivers from Windows Update installed after a restore point; every driver with its age and older versions; devices that aren't working; driver backups and old copies; what was installed |
-| `4` | 📋 **Program Remover** | Programs · Batch · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
+| `4` | 📋 **Program Remover** | Programs · Batch · Watched install · Quarantine · History | Uninstalls programs (normal, silent or forced), finds their leftovers and keeps them in a quarantine you can restore from; Linux removes through the package manager after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Map · Folders · File types · Largest · Duplicates · Compare | What takes up space: a map of the drive, the folder tree, file types, the largest files, duplicates, and what changed since the previous scan |
@@ -427,7 +435,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 |---|---|
 | 📈 Live Monitor | `↑/↓` scroll a tab · Processes: `/` search, `o` sort by processor, memory or name, `e` end a process (with a preview) · `s` read the hardware details or Health again |
 | 🧩 Driver Updater | Updates: `s` search, `x` cancel, `Space` tick, `a` all or none, `Enter` install (with a preview), `b` restart in 1 minute or cancel it · All drivers: `Enter` open or close a class, `v` filter, `f` search, `e` disable or enable, `b` go back to an older version, `o` Device Manager · Problems: `Enter` find a driver, enable or remove, `a` remove all disconnected, `s` check again · Backup: `c` create, `f` folder, `Enter` reinstall, `o` open, `d` delete or remove ticked copies (`r` confirms) · History: `s` sort |
-| 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again · Batch: `a` analyze, `c` look for package-manager leftovers, `Space` select, `Enter` review |
+| 📋 Program Remover | `/` search · `Enter` details · `f` filter · `o` sort · `u` uninstall (preview, `r`) · Review: `Space` select, `a` whole group, `r` remove · Done: `u` undo · Batch: `Space`, `a` all, `m` mode, `u` uninstall · Watched install: `n` start, `f` finish · Quarantine: `p` days, `u` restore, `d` delete, `E` empty |
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `↑` `↓` choose · `Enter` scan · `x` stop · Map: `Enter` zoom in, `Backspace` up, `c` highlight a type, `f` free space, `v` view in Folders, `s` scan again, `n` another drive · Folders: `Enter` open or close, `c` collapse all · File types: `Enter` highlight on the map · Largest: `d` send to the Recycle Bin, `f` filter · Duplicates: `s` minimum size, `Enter` find or keep this copy, `d` delete the other copies, `a` delete all copies · everywhere: `o` show in file manager, `s` sort, `u` undo |

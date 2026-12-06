@@ -104,7 +104,7 @@ func bootCleanup(t *testing.T) cleanEnv {
 	inv := inventory.NewService([]core.Scanner{testScanner{id: "one", items: phase5Items()}}, db, nil, nil)
 	ana := analysis.NewService([]analysis.Source{deps}, db, nil, false)
 	out := &bytes.Buffer{}
-	m := New(Options{ConfigResult: config.Load(filepath.Join(dir, "c.yaml")), Inventory: inv, Analysis: ana, Cleanup: cln, DBPath: "test.db"})
+	m := New(Options{ConfigResult: config.Load(filepath.Join(dir, "c.yaml")), Inventory: inv, Analysis: ana, Cleanup: cln, DBPath: "test.db", Remover: testRemover(t)})
 	m.exec = func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd {
 		return func() tea.Msg {
 			j.SetStdin(strings.NewReader("\n"))
@@ -116,6 +116,20 @@ func bootCleanup(t *testing.T) cleanEnv {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = drain(t, next.(Model), m.Init())
 	return cleanEnv{m: scanFromHome(t, m), calls: calls, out: out}
+}
+
+// startRemoval opens the uninstall flow on the chosen program and starts
+// it: here a package manager removes it, so its preview comes next.
+func startRemoval(t *testing.T, m Model) Model {
+	t.Helper()
+	m = press(t, m, "u")
+	if f := m.Data().Remover.Flow; f == nil || f.Step != screens.FlowMode {
+		t.Fatalf("u should open the uninstall flow:\n%s", m.View())
+	}
+	if v := m.View(); !strings.Contains(v, "Package manager") || !strings.Contains(v, "Leftovers only") {
+		t.Errorf("the flow should offer the package manager or leftovers only:\n%s", v)
+	}
+	return press(t, m, "enter")
 }
 
 // selectSoftware opens My Software, searches for name and selects it.
@@ -130,7 +144,7 @@ func selectSoftware(t *testing.T, m Model, name string) Model {
 func TestRemoveFromMySoftwareNeedsDeliberateConfirmation(t *testing.T) {
 	e := bootCleanup(t)
 	m := selectSoftware(t, e.m, "lonely")
-	m = press(t, m, "r")
+	m = startRemoval(t, m)
 	if !m.PreviewOpen() {
 		t.Fatalf("r should open a removal preview:\n%s", m.View())
 	}
@@ -148,8 +162,11 @@ func TestRemoveFromMySoftwareNeedsDeliberateConfirmation(t *testing.T) {
 	if m.PreviewOpen() || len(*e.calls) != 0 {
 		t.Fatal("Esc must cancel without running anything")
 	}
+	if f := m.Data().Remover.Flow; f == nil || f.Handover || f.Step != screens.FlowMode {
+		t.Fatalf("closing the preview goes back to the flow's first step: %+v", f)
+	}
 
-	m = press(t, m, "r")
+	m = press(t, m, "enter")
 	m = press(t, m, "r")
 	if got := strings.Join(*e.calls, ";"); got != "sudo apt-get remove lonely-tool" {
 		t.Errorf("commands run = %q", got)
@@ -165,6 +182,20 @@ func TestRemoveFromMySoftwareNeedsDeliberateConfirmation(t *testing.T) {
 			t.Error("removed software must leave My Software")
 		}
 	}
+	if f := m.Data().Remover.Flow; f == nil || f.Step != screens.FlowReview || f.Mode != "package" || len(f.Scans) != 1 {
+		t.Fatalf("after the package manager, ATLAS looks for leftovers: %+v", f)
+	}
+	if v := m.View(); !strings.Contains(v, "Nothing left") {
+		t.Errorf("nothing was left behind:\n%s", v)
+	}
+	m = press(t, m, "enter")
+	m = press(t, m, "enter")
+	if m.Data().Remover.Flow != nil {
+		t.Error("enter finishes and closes the flow")
+	}
+	if h := m.Data().Remover.History; len(h) == 0 || h[0].Action != "uninstall" || h[0].Detail["mode"] != "package" {
+		t.Errorf("the uninstall is in Program Remover's history: %+v", h)
+	}
 	if acts := m.Data().Activity; acts[0].Kind != "cleanup.run" || acts[0].Outcome != core.OutcomeSuccess {
 		t.Errorf("removal must be recorded: %+v", acts[0])
 	}
@@ -173,7 +204,7 @@ func TestRemoveFromMySoftwareNeedsDeliberateConfirmation(t *testing.T) {
 func TestBlockedRemovalExplainsAndCannotBeForced(t *testing.T) {
 	e := bootCleanup(t)
 	m := selectSoftware(t, e.m, "python3")
-	m = press(t, m, "r")
+	m = startRemoval(t, m)
 	v := m.View()
 	if !strings.Contains(v, "Not available") || !strings.Contains(v, "Not removed: python3. Needed by meld") {
 		t.Fatalf("blocked preview should explain:\n%s", v)
@@ -230,7 +261,7 @@ func TestCleanupScreenSuggestionsAndTidyUps(t *testing.T) {
 
 	m = press(t, m, "end")
 	m = press(t, m, " ")
-	if len(leafOf(m, nav.ProgramRemover).(*screens.Cleanup).Selected()) != 1 {
+	if len(leafOf(m, nav.ProgramRemover).(*screens.RemoverBatchTab).PackageManagers().Selected()) != 1 {
 		t.Fatal("space should select the tidy entry")
 	}
 	m = press(t, m, "enter")

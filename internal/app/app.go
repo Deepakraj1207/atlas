@@ -31,6 +31,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/optimizer"
 	"github.com/deepakraj1207/atlas/internal/platform"
 	"github.com/deepakraj1207/atlas/internal/regclean"
+	"github.com/deepakraj1207/atlas/internal/remover"
 	"github.com/deepakraj1207/atlas/internal/schedule"
 	"github.com/deepakraj1207/atlas/internal/security"
 	"github.com/deepakraj1207/atlas/internal/startup"
@@ -152,6 +153,12 @@ func Run(opts Options) error {
 	}
 
 	junkSvc := junk.New(dataDir, rec, logger)
+	var rmSvc core.RemoverService
+	if dataDir != "" {
+		rm := remover.New(filepath.Join(dataDir, "remover"))
+		rm.Rec = rec
+		rmSvc = rm
+	}
 	drvSvc := drivers.New(dataDir, rec, logger)
 	stoSvc := storage.New(home, dataDir, rec, logger)
 	optSvc := optimizer.New(dataDir, rec, logger)
@@ -184,6 +191,7 @@ func Run(opts Options) error {
 		Security:     security.New(dataDir, rec, logger),
 		Optimizer:    optSvc,
 		Junk:         junkSvc,
+		Remover:      rmSvc,
 		Autopilot:    ap,
 		Registry:     regclean.New(dataDir, rec, logger),
 		Details:      hwinfo.New(),

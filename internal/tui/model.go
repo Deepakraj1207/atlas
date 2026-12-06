@@ -60,6 +60,11 @@ type Options struct {
 	Optimizer core.OptimizerService
 	// Junk is Super Optimizer's Cleanup.
 	Junk core.JunkService
+	// Remover is Program Remover's engine; nil turns it off.
+	Remover core.RemoverService
+	// RemoverNative says ATLAS uninstalls programs itself (Windows; tests
+	// can set it elsewhere).
+	RemoverNative bool
 	// Autopilot runs Scheduled Tasks; nil turns them off.
 	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
@@ -170,7 +175,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -203,6 +208,8 @@ func New(opts Options) Model {
 	m.data.SecurityAvailable = m.more.sec != nil
 	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.JunkAvailable = m.more.junk != nil
+	m.data.Remover.Available = m.more.remover != nil
+	m.data.Remover.Native = opts.RemoverNative || runtime.GOOS == "windows"
 	m.data.RestorePoints = runtime.GOOS == "windows"
 	m.data.RegistryAvailable = m.more.reg != nil
 	if m.more.reg != nil {
@@ -242,12 +249,8 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Battery", sys(screens.SysBattery)),
 			tab("Processes", sys(screens.SysProcesses)),
 			tab("Health", sys(screens.SysHealth))),
-		nav.DriverUpdater: driverModule(),
-		nav.ProgramRemover: screens.NewModule("Program Remover",
-			tab("Programs", screens.NewMySoftware()),
-			tab("Batch", screens.NewCleanup()),
-			tab("History", screens.NewHistory("History", "What ATLAS removed, newest first",
-				"Programs you remove with ATLAS are recorded here, with what happened.", "cleanup.run", "inventory.clear"))),
+		nav.DriverUpdater:  driverModule(),
+		nav.ProgramRemover: removerModule(),
 		nav.ProgramUpdater: screens.NewModule("Program Updater", tab("Programs", screens.NewUpdates())),
 		nav.AppHangar: screens.NewModule("App Hangar",
 			tab("Catalog", screens.NewDiscover()),
@@ -284,6 +287,19 @@ func newScreens() map[nav.Section]screens.Screen {
 		nav.AITools:        screens.NewAITools(),
 		nav.Settings:       screens.NewSettings(),
 	}
+}
+
+// removerModule is Program Remover: StellarHub's five tabs, sharing one
+// uninstall flow.
+func removerModule() *screens.Module {
+	fl := screens.NewRemoverFlowUI()
+	tab := func(name string, s screens.Screen) screens.ModuleTab { return screens.ModuleTab{Name: name, Screen: s} }
+	return screens.NewModule("Program Remover",
+		tab("Programs", screens.NewRemoverPrograms(fl)),
+		tab("Batch", screens.NewRemoverBatch(fl)),
+		tab("Watched install", screens.NewRemoverWatch(fl)),
+		tab("Quarantine", screens.NewRemoverQuarantine()),
+		tab("History", screens.NewRemoverHistory()))
 }
 
 // startupStatus picks the first message the user sees.
@@ -529,6 +545,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next, cmd, ok := m.updateJunk(msg); ok {
 		return next, cmd
 	}
+	if next, cmd, ok := m.updateRemover(msg); ok {
+		return next, cmd
+	}
 	if next, cmd, ok := m.updateAutopilot(msg); ok {
 		return next, cmd
 	}
@@ -753,7 +772,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.log.Error("record cleanup", "error", msg.err)
 		}
 		m.pruneTidy(msg.results)
-		return m, tea.Batch(m.setStatus(cleanupResultStatus(msg.results, msg.outcome, msg.err)), loadData(m.inv), loadAnalysis(m.ana))
+		next, after := m.afterHandover(msg.results)
+		return next, tea.Batch(next.setStatus(cleanupResultStatus(msg.results, msg.outcome, msg.err)), loadData(m.inv), loadAnalysis(m.ana), after)
 
 	case analysisEventMsg:
 		applyEvent(m.analysis, msg.ev)
@@ -843,7 +863,11 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.summary != nil && m.status.Text == welcomeText {
 			m.status = components.Status{}
 		}
-		return m, loadDiscovery(m.dsc)
+		cmds := []tea.Cmd{loadDiscovery(m.dsc)}
+		if m.more.remover != nil && !m.data.Remover.Native && m.data.Remover.Read && m.more.rm.listGen != m.listGen() {
+			cmds = append(cmds, m.readPrograms())
+		}
+		return m, tea.Batch(cmds...)
 
 	case spinner.TickMsg:
 		if !m.busy() {
@@ -960,9 +984,11 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.log.Info("action confirmed", "action", plan.Title, "destructive", plan.Destructive)
 				return m.Update(confirm)
 			}
+			m.handoverDeclined()
 			return m, m.setStatus(components.Status{Text: "Preview closed. Nothing was changed."})
 		case "esc", "q", " ":
 			m.preview, m.confirm = nil, nil
+			m.handoverDeclined()
 			return m, m.setStatus(components.Status{Text: "Cancelled. Nothing was changed."})
 		case "m":
 			return m.setMode(m.cfg.UI.Mode.Toggle())

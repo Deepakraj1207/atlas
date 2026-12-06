@@ -23,6 +23,8 @@ type Engine struct {
 	Sys     System
 	Ops     Ops
 	Machine Machine // nil off Windows: programs leave through their package manager
+	// Rec, when set, also receives each history event as an activity.
+	Rec core.ActivityRecorder
 
 	q   *Quarantine
 	mon *Monitor
@@ -152,6 +154,75 @@ func (s *Engine) log(action, title string, detail map[string]any) {
 	}
 	defer f.Close()
 	_, _ = f.Write(append(b, '\n'))
+	if s.Rec != nil {
+		_, _ = s.Rec.AddActivity(context.Background(), activityOf(action, title, detail))
+	}
+}
+
+// ModeName is StellarHub's name for an uninstall mode.
+func ModeName(mode string) string {
+	switch mode {
+	case "normal":
+		return "Normal"
+	case "quiet", "silent":
+		return "Silent"
+	case "forced":
+		return "Forced"
+	case "batch":
+		return "Batch"
+	case "package":
+		return "Package manager"
+	}
+	return mode
+}
+
+// activityOf is a history event in ATLAS's activity log.
+func activityOf(action, title string, d map[string]any) core.Activity {
+	num := func(k string) int {
+		switch v := d[k].(type) {
+		case int:
+			return v
+		case int64:
+			return int(v)
+		case float64:
+			return int(v)
+		}
+		return 0
+	}
+	a := core.Activity{Kind: "remover." + action, Title: title, Outcome: core.OutcomeSuccess}
+	switch action {
+	case "uninstall":
+		a.Title = title + " uninstalled"
+		a.Summary = ModeName(fmt.Sprint(d["mode"])) + " mode."
+		if ok, _ := d["ok"].(bool); !ok {
+			a.Outcome, a.Summary = core.OutcomePartial, a.Summary+" The uninstaller finished with warnings."
+		}
+	case "remove":
+		a.Title = "Leftovers of " + title + " removed"
+		a.Summary = plural(num("ok"), "item", "items") + " removed"
+		if d["mode"] == "delete" {
+			a.Summary += " permanently."
+		} else {
+			a.Summary += " to the quarantine."
+		}
+		if n := num("failed"); n > 0 {
+			a.Outcome, a.Summary = core.OutcomePartial, a.Summary+" "+plural(n, "item", "items")+" could not be removed."
+		}
+	case "restore":
+		a.Title = title + ": restored from the quarantine"
+		a.Summary = plural(num("ok"), "item", "items") + " put back in place."
+		if n := num("failed"); n > 0 {
+			a.Outcome, a.Summary = core.OutcomePartial, a.Summary+" "+plural(n, "item", "items")+" could not be restored."
+		}
+	case "delete_session":
+		a.Title, a.Summary = "Deleted an uninstall from the quarantine", title+": deleted permanently."
+	case "empty":
+		a.Summary = plural(num("items"), "item", "items") + " deleted permanently."
+	case "watch":
+		a.Title = "Watched install: " + title
+		a.Summary = plural(num("items"), "item", "items") + " recorded."
+	}
+	return a
 }
 
 // History is the last 300 events, newest first.
@@ -446,7 +517,9 @@ func (s *Engine) Uninstall(ctx context.Context, p Program, opts core.UninstallOp
 	if opts.Mode == "forced" && p.Protected != nil && p.Protected.NoForce {
 		return out, errors.New("For safety, this program can only be removed with its official uninstaller")
 	}
-	if s.un == nil && opts.Mode != "forced" {
+	// "package": the package manager has removed it already (Linux); only
+	// the leftovers are left to find.
+	if s.un == nil && opts.Mode != "forced" && opts.Mode != "package" {
 		return out, ErrNeedsPackageManager
 	}
 	level := opts.Level
@@ -481,7 +554,7 @@ func (s *Engine) Uninstall(ctx context.Context, p Program, opts core.UninstallOp
 		step("close", "skipped", "")
 	}
 	// Forced skips a broken uninstaller; a Store app has none to skip.
-	runIt := opts.Mode != "forced" || p.Source == SourceStore
+	runIt := (opts.Mode != "forced" && opts.Mode != "package") || p.Source == SourceStore
 	still := false
 	if runIt && s.un != nil {
 		step("uninstall", "running", "")
@@ -507,6 +580,9 @@ func (s *Engine) Uninstall(ctx context.Context, p Program, opts core.UninstallOp
 		}
 		s.log("uninstall", p.Name, map[string]any{"ok": r.OK, "seconds": r.Seconds, "mode": opts.Mode})
 		still = r.StillRegistered
+	} else if opts.Mode == "package" {
+		step("uninstall", "done", "Removed by its package manager")
+		s.log("uninstall", p.Name, map[string]any{"ok": true, "mode": "package"})
 	} else {
 		step("uninstall", "skipped", "")
 		s.log("uninstall", p.Name, map[string]any{"ok": true, "mode": "forced"})
@@ -603,9 +679,17 @@ func (s *Engine) Quarantine() []core.QuarantineSession { return s.q.Sessions() }
 func (s *Engine) Restore(ctx context.Context, sid string, only []int, progress func(float64, string)) (core.RestoreResult, error) {
 	r, err := s.q.Restore(sid, only, progress)
 	if err == nil {
-		s.log("restore", sid, map[string]any{"ok": r.OK, "failed": r.Failed, "partial": only != nil})
+		s.log("restore", s.sessionName(sid), map[string]any{"ok": r.OK, "failed": r.Failed, "partial": only != nil})
 	}
 	return r, err
+}
+
+// sessionName is the program a quarantine session is of.
+func (s *Engine) sessionName(sid string) string {
+	if m, err := s.q.load(sid); err == nil && m.Program != "" {
+		return m.Program
+	}
+	return sid
 }
 
 // ErrWaitingRestart: files still move into this session at the next restart.
@@ -619,10 +703,11 @@ func (s *Engine) DeleteSession(sid string) error {
 			return ErrWaitingRestart
 		}
 	}
+	name := s.sessionName(sid)
 	if err := s.q.DeleteSession(sid); err != nil {
 		return err
 	}
-	s.log("delete_session", sid, nil)
+	s.log("delete_session", name, nil)
 	return nil
 }
 

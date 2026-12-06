@@ -273,6 +273,9 @@ type DataView struct {
 
 	// Autopilot is Scheduled Tasks.
 	Autopilot AutopilotView
+
+	// Remover is Program Remover.
+	Remover RemoverView
 }
 
 // StorageRun is the live state of a storage scan.

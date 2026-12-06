@@ -62,7 +62,7 @@ func bootAnalysis(t *testing.T, items []core.SoftwareItem, sources ...analysis.S
 	inv := inventory.NewService([]core.Scanner{testScanner{id: "one", items: items}}, db, nil, nil)
 	ana := analysis.NewService(sources, db, nil, false)
 	cln := cleanup.NewService(cleanup.Config{}, db, nil) // analysis is offered from Cleanup
-	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Inventory: inv, Analysis: ana, Cleanup: cln, DBPath: "test.db"})
+	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Inventory: inv, Analysis: ana, Cleanup: cln, DBPath: "test.db", Remover: testRemover(t)})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	return drain(t, next.(Model), m.Init())
 }

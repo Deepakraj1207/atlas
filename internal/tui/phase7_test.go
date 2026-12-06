@@ -56,7 +56,7 @@ func bootAI(t *testing.T, svc core.ExplainService, cfgYAML string) Model {
 		os.WriteFile(path, []byte(cfgYAML), 0o644)
 	}
 	inv, _ := newTestInventory(t)
-	m := New(Options{ConfigResult: config.Load(path), Version: "test", Inventory: inv, Explain: svc, DBPath: "test.db"})
+	m := New(Options{ConfigResult: config.Load(path), Version: "test", Inventory: inv, Explain: svc, DBPath: "test.db", Remover: testRemover(t)})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = drain(t, next.(Model), m.Init())
 	m = scanDirect(t, m)

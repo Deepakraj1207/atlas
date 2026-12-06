@@ -38,7 +38,9 @@ tests: Keyboard, Screen, Speakers, Microphone, Camera, Mouse and Controller (D10
 Scheduled Tasks is StellarHub's Autopilot: routines with its 23 triggers, 15 conditions
 and 26 actions, its templates, Calendar, Notifications and Log, run while ATLAS is open
 or by `atlas -autopilot` from sign-in. Unattended runs only read; what would change the
-PC waits for you to confirm (D101).
+PC waits for you to confirm (D101). Program Remover has StellarHub's five tabs and its
+six-step uninstall: normal, silent or forced, a leftover search, a quarantine you can
+restore from, batch uninstalls and watched installs (D102).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -106,7 +108,7 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Scan service** | done | Parallel, per-source timeouts, panic-safe, cancellable; complete/partial/failed/nothing/cancelled |
 | **SQLite store** | done | Pure-Go driver, versioned migrations, latest list + scan summaries + activity |
 | **Scan My System** | done | Preview → confirm → live per-source progress → status line → saved; `x` stops |
-| **Program Remover › Programs** (was My Software) | done | Searchable list, apps/everything filter, details, data-sized columns, empty and error states |
+| **Program Remover** (D102) | done | StellarHub's five tabs: Programs (filters, sorts, details), the six-step uninstall flow (normal, silent, forced; stall handling; leftover review), Batch, Watched install, Quarantine (restore, 7/14/30 days) and History. Linux removes through the package manager, then searches for leftovers |
 | **History tabs** (were Activity History, D90) | done | Everything recorded with its outcome: Program Remover › History removals, App Hangar › History installs, Driver Updater › History drivers; details in Advanced mode. Messages name what failed instead of pointing to a log (D101) |
 | **Scheduled Tasks** (D101) | done | Routines, Calendar, Notifications, Log; engine in ATLAS or `atlas -autopilot` (logon task / systemd user service), one at a time; unattended runs prepare changing steps for review |
 | **Home** | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
@@ -119,7 +121,7 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Analysis** (started with `a` in Program Remover › Batch; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
 | **Dependency records** | done | Direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records, used by the removal safety gate; the Dependencies screen was removed in D90 |
 | **Analysis storage** | done | Schema v3; latest analysis kept as one document; cleared with the software list; marked stale after a newer scan |
-| **Removing software** | done | From Program Remover (`r`) or the suggestions in Program Remover › Batch. Every plan re-reads dependency records; blocked items say why |
+| **Removing software** | done | From Program Remover (`u`) or, on Linux, the suggestions in Program Remover › Batch. Every plan re-reads dependency records; blocked items say why |
 | **Safety gate** | done | Blocks: anything other installed software needs; anything whose dependency records couldn't be read completely (fails closed, D77); dpkg Essential/required; DNF protected list; tools ATLAS or the OS rely on; runtimes and components whose users can't be determined; software owned by more than one package manager; RPM removals where the distribution's tool isn't DNF or Zypper |
 | **Things to tidy** | done | Exact, read-only discovery: APT and DNF caches, packages APT or DNF marks unneeded, old snap revisions, old Scoop versions and downloads; sizes shown |
 | **Super Optimizer › Cleanup** (D93) | done | StellarHub's 16 junk categories (Linux equivalents), temporary folders decided per first-level folder (recent, in use, excluded, links kept), open programs and administrator-only categories skipped, live progress, stop between files, recorded |
