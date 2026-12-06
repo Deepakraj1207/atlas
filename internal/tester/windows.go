@@ -54,13 +54,18 @@ var (
 	pWaveInReset         = winmm.NewProc("waveInReset")
 )
 
-// KeyboardLayout is the layout of the window in front (the terminal).
+// KeyboardLayout is the layout of the window in front (the terminal), or
+// ATLAS's own when no window is in front (a server with nobody signed in
+// at the screen).
 func (winPlatform) KeyboardLayout() string {
-	var tid uintptr
 	if hwnd, _, _ := pGetForegroundWindow.Call(); hwnd != 0 {
-		tid, _, _ = pGetWindowThreadProcessId.Call(hwnd, 0)
+		if tid, _, _ := pGetWindowThreadProcessId.Call(hwnd, 0); tid != 0 {
+			if hkl, _, _ := pGetKeyboardLayout.Call(tid); hkl != 0 {
+				return langFromLCID(uint16(hkl & 0xffff))
+			}
+		}
 	}
-	hkl, _, _ := pGetKeyboardLayout.Call(tid)
+	hkl, _, _ := pGetKeyboardLayout.Call(0)
 	return langFromLCID(uint16(hkl & 0xffff))
 }
 
