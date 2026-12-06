@@ -2,7 +2,6 @@ package screens
 
 import (
 	"fmt"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -15,11 +14,11 @@ import (
 	"github.com/deepakraj1207/atlas/internal/tui/theme"
 )
 
-// System has seven tabs: a live monitor, a storage explorer, the programs
+// System has the live monitor, the programs
 // that start when you sign in, drivers, benchmarks, device tests and
 // scheduled jobs. Looking changes nothing; every change is previewed first.
 type System struct {
-	tab int // SysMonitor, SysStorage, SysStartup
+	tab int // SysMonitor, SysStartup, …
 
 	// Monitor: the highlighted process is followed by its ID, so it
 	// doesn't jump as the order changes every second.
@@ -32,14 +31,6 @@ type System struct {
 	liveOff   int
 	searching bool
 	query     string
-
-	// Storage.
-	place     int
-	scan      *core.StorageScan // the scan cur belongs to
-	cur       *core.StorageNode
-	folderIdx map[*core.StorageNode]int
-	files     bool
-	fileIdx   int
 
 	// Startup.
 	startIdx int
@@ -77,7 +68,7 @@ var sysTabs = []string{"Monitor", "Storage", "Startup", "Drivers", "Devices", "S
 // NewSystem creates one of the system tabs (SysMonitor … SysSchedule),
 // which a module shows as one of its tabs.
 func NewSystem(tab int) *System {
-	return &System{tab: tab, folderIdx: map[*core.StorageNode]int{}}
+	return &System{tab: tab}
 }
 
 // WithTests limits the Devices tab to these tests ("keys", "mouse",
@@ -100,9 +91,9 @@ func (s *System) MonitorOpen() bool {
 	return s.tab == SysMonitor || s.liveTab()
 }
 
-// HandlesBack: Esc goes up a folder, or back to the list of places.
+// HandlesBack: Esc closes the Processes tab's search.
 func (s *System) HandlesBack(ctx Context) bool {
-	return (s.tab == SysStorage && ctx.Data.StorageScan != nil && ctx.Data.StorageRun == nil) || s.handlesBackLive()
+	return s.handlesBackLive()
 }
 
 // Update handles keys.
@@ -123,8 +114,6 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	switch s.tab {
 	case SysMonitor:
 		return s, s.liveKey(key, ctx) // scrolls, like the component tabs
-	case SysStorage:
-		return s, s.storageKey(key.String(), ctx)
 	case SysStartup:
 		return s, s.startupKey(key.String(), ctx)
 	case SysDrivers:
@@ -146,21 +135,6 @@ func (s *System) Hints(ctx Context) []components.KeyHint {
 	}
 	var h []components.KeyHint
 	switch s.tab {
-	case SysStorage:
-		d := ctx.Data
-		switch {
-		case d.StorageRun != nil:
-			h = append(h, components.KeyHint{Key: "x", Desc: "stop"})
-		case d.StorageScan != nil:
-			if s.files {
-				h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "f", Desc: "folders"})
-			} else {
-				h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "open"}, components.KeyHint{Key: "backspace", Desc: "up"}, components.KeyHint{Key: "f", Desc: "largest files"})
-			}
-			h = append(h, components.KeyHint{Key: "o", Desc: "show in file manager"}, components.KeyHint{Key: "n", Desc: "new scan"})
-		default:
-			h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "scan"})
-		}
 	default:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"})
 		if it, ok := s.selectedStartup(ctx); ok && it.CanToggle {
@@ -178,8 +152,6 @@ func (s *System) View(ctx Context) string {
 	switch s.tab {
 	case SysMonitor:
 		sub = monitorSubtitle(ctx)
-	case SysStorage:
-		sub = "What takes up space. Looking changes nothing"
 	case SysStartup:
 		sub = startupSubtitle(ctx)
 	default:
@@ -195,8 +167,6 @@ func (s *System) View(ctx Context) string {
 	switch s.tab {
 	case SysMonitor:
 		body = s.monitorView(ctx, w, avail)
-	case SysStorage:
-		body = s.storageView(ctx, w, avail)
 	case SysStartup:
 		body = s.startupView(ctx, w, avail)
 	case SysDrivers:
@@ -544,139 +514,6 @@ func EndProcessPlan(ctx Context, p core.ProcessStats) core.ActionPlan {
 	return plan
 }
 
-// --- Storage ------------------------------------------------------------------
-
-func (s *System) syncScan(ctx Context) {
-	sc := ctx.Data.StorageScan
-	if sc != s.scan {
-		s.scan, s.files, s.fileIdx = sc, false, 0
-		s.folderIdx = map[*core.StorageNode]int{}
-		s.cur = nil
-		if sc != nil {
-			s.cur = sc.Root
-		}
-	}
-}
-
-// entries are the rows of the current folder: its subfolders, then the
-// files directly in it as one row (nil node).
-func (s *System) entries() []*core.StorageNode {
-	if s.cur == nil {
-		return nil
-	}
-	out := append([]*core.StorageNode(nil), s.cur.Children...)
-	if s.cur.Own > 0 {
-		out = append(out, nil)
-	}
-	return out
-}
-
-func (s *System) storageKey(k string, ctx Context) tea.Cmd {
-	d := ctx.Data
-	s.syncScan(ctx)
-	if d.StorageRun != nil {
-		if k == "x" || k == "esc" {
-			return send(CancelStorageScanMsg{})
-		}
-		return nil
-	}
-	if s.scan == nil {
-		places := d.StoragePlaces
-		switch k {
-		case "up", "k":
-			s.place = max(s.place-1, 0)
-		case "down", "j":
-			s.place = min(s.place+1, max(len(places)-1, 0))
-		case "enter", " ":
-			if s.place < len(places) {
-				return send(StartStorageScanMsg{Path: places[s.place].Path})
-			}
-		}
-		return nil
-	}
-	if s.files {
-		n := len(s.scan.Largest)
-		switch k {
-		case "up", "k":
-			s.fileIdx = max(s.fileIdx-1, 0)
-		case "down", "j":
-			s.fileIdx = min(s.fileIdx+1, max(n-1, 0))
-		case "f", "esc", "backspace":
-			s.files = false
-		case "o":
-			if s.fileIdx < n {
-				return send(RevealPathMsg{Path: s.scan.Largest[s.fileIdx].Path})
-			}
-		case "n":
-			return send(ClearStorageScanMsg{})
-		}
-		return nil
-	}
-	ents := s.entries()
-	i := min(s.folderIdx[s.cur], max(len(ents)-1, 0))
-	switch k {
-	case "up", "k":
-		s.folderIdx[s.cur] = max(i-1, 0)
-	case "down", "j":
-		s.folderIdx[s.cur] = min(i+1, max(len(ents)-1, 0))
-	case "home", "g":
-		s.folderIdx[s.cur] = 0
-	case "end", "G":
-		s.folderIdx[s.cur] = max(len(ents)-1, 0)
-	case "enter":
-		if i < len(ents) && ents[i] != nil && len(ents[i].Children)+int(min(ents[i].Own, 1)) > 0 {
-			s.cur = ents[i]
-		}
-	case "backspace", "esc":
-		if s.cur.Parent != nil {
-			s.cur = s.cur.Parent
-		} else if k == "esc" {
-			return send(ClearStorageScanMsg{})
-		}
-	case "f":
-		s.files = true
-	case "o":
-		path := s.cur.Path
-		if i < len(ents) && ents[i] != nil {
-			path = ents[i].Path
-		}
-		return send(RevealPathMsg{Path: path})
-	case "n":
-		return send(ClearStorageScanMsg{})
-	case "s", "f5":
-		return send(StartStorageScanMsg{Path: s.scan.Root.Path})
-	}
-	return nil
-}
-
-func (s *System) storageView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	d := ctx.Data
-	s.syncScan(ctx)
-	switch {
-	case !d.StorageAvailable:
-		return components.ErrorState{Title: "The storage explorer is unavailable", Summary: "ATLAS couldn't set it up."}.Render(t, w)
-	case d.StorageRun != nil:
-		r := d.StorageRun
-		p := r.Progress
-		lines := []string{
-			t.Strong.Render(grouped(p.Files)) + t.Muted.Render(" files · ") + t.Strong.Render(sizeText(uint64(p.Bytes))) + t.Muted.Render(" so far · "+spanSeconds(ctx.Now.Sub(r.Started))),
-			t.Subtle.Render(components.Truncate(p.Current, w-4)),
-			"",
-			t.Muted.Render("x stops and shows what was found so far"),
-		}
-		if r.Cancelling {
-			lines[3] = t.Warning.Render("Stopping…")
-		}
-		return components.Box(t, "Looking through "+r.Root, strings.Join(lines, "\n"), w, 0)
-	case s.scan == nil:
-		return s.placesView(ctx, w, avail)
-	case s.files:
-		return s.filesView(ctx, w, avail)
-	}
-	return s.folderView(ctx, w, avail)
-}
-
 // breadcrumb is "C:\ › Users › me", shortened from the left to fit, so the
 // folder you are in always shows.
 func breadcrumb(t theme.Theme, crumbs []string, width int) string {
@@ -718,145 +555,6 @@ func spanSeconds(d time.Duration) string {
 	}
 	return spanText(d)
 }
-
-func (s *System) placesView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	d := ctx.Data
-	places := d.StoragePlaces
-	var lines []string
-	if d.StorageErr != "" {
-		lines = append(lines, t.Danger.Render(components.Truncate("Couldn't scan: "+d.StorageErr, w-4)), "")
-	}
-	if len(places) == 0 {
-		lines = append(lines, t.Muted.Render("No drives found."))
-	}
-	s.place = min(s.place, max(len(places)-1, 0))
-	labelW := 0
-	for _, p := range places {
-		labelW = max(labelW, lipgloss.Width(p.Label))
-	}
-	labelW = min(labelW, max((w-4)/2, 10))
-	for i, p := range places {
-		space := ""
-		if p.Total > 0 {
-			space = sizeText(p.Free) + " free of " + sizeText(p.Total)
-		}
-		label := components.PadRight(components.Truncate(p.Label, labelW), labelW)
-		if i == s.place {
-			lines = append(lines, components.Truncate(t.Accent.Render("› ")+t.Accent.Bold(true).Render(label)+"  "+t.Muted.Render(space), w-4))
-			if p.Label != p.Path && !strings.HasPrefix(p.Label, strings.TrimRight(p.Path, `\/`)) {
-				lines = append(lines, "  "+t.Subtle.Render(components.Truncate(p.Path, w-6)))
-			}
-		} else {
-			lines = append(lines, components.Truncate("  "+t.Body.Render(label)+"  "+t.Subtle.Render(space), w-4))
-		}
-	}
-	lines = append(lines, "", t.Muted.Render(components.Truncate("Enter looks through it and adds up every folder.", w-4)))
-	return components.Box(t, "Where to look", strings.Join(lines, "\n"), w, min(len(lines)+2, avail))
-}
-
-func (s *System) folderView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	sc := s.scan
-	cur := s.cur
-	// Breadcrumb: the path from the scanned folder down.
-	var crumbs []string
-	for n := cur; n != nil; n = n.Parent {
-		name := n.Name
-		if n.Parent == nil {
-			name = n.Path
-		}
-		crumbs = append([]string{name}, crumbs...)
-	}
-	figs := t.Strong.Render(sizeText(uint64(cur.Size))) + t.Muted.Render(" · "+fileCount(cur.Files))
-	head := breadcrumb(t, crumbs, max(w-lipgloss.Width(figs)-2, 12)) + "  " + figs
-
-	var notes []string
-	if sc.Cancelled {
-		notes = append(notes, t.Warning.Render("Stopped early, so sizes are too small"))
-	}
-	info := "Looked through in " + spanSeconds(sc.Took)
-	if sc.Skipped > 0 {
-		info += " · " + components.Plural(sc.Skipped, "folder") + " couldn't be read"
-	}
-	if sc.DiskTotal > 0 {
-		info += " · drive: " + sizeText(sc.DiskFree) + " free of " + sizeText(sc.DiskTotal)
-	}
-	notes = append(notes, t.Subtle.Render(info))
-	foot := components.Truncate(strings.Join(notes, t.Subtle.Render(" · ")), w)
-
-	ents := s.entries()
-	sel := min(s.folderIdx[cur], max(len(ents)-1, 0))
-	nameW := min(max(w/3, 12), 36)
-	barW := min(max(w-4-nameW-2-10-6, 4), 30)
-	var lines []string
-	for i, n := range ents {
-		name, size, faint := "", int64(0), false
-		switch {
-		case n == nil:
-			name, size, faint = "(files here)", cur.Own, true
-		default:
-			name, size = n.Name+string(filepath.Separator), n.Size
-		}
-		pct := 0.0
-		if cur.Size > 0 {
-			pct = float64(size) / float64(cur.Size) * 100
-		}
-		label := components.PadRight(components.Truncate(name, nameW), nameW)
-		bar := meterBar(t, pct, barW, theme.ToneOK)
-		figs := fmt.Sprintf("%9s %4.0f%%", sizeText(uint64(size)), pct)
-		var row string
-		switch {
-		case i == sel:
-			row = t.Accent.Render("› ") + t.Accent.Bold(true).Render(label) + "  " + bar + "  " + t.Strong.Render(figs)
-		case faint:
-			row = "  " + t.Muted.Render(label) + "  " + bar + "  " + t.Muted.Render(figs)
-		default:
-			row = "  " + t.Body.Render(label) + "  " + bar + "  " + t.Muted.Render(figs)
-		}
-		if n != nil && n.Denied {
-			row += t.Warning.Render("  couldn't be read")
-		}
-		lines = append(lines, components.Truncate(row, w-4))
-	}
-	if len(ents) == 0 {
-		lines = append(lines, t.Muted.Render("This folder is empty."))
-	}
-	bh := min(len(lines)+2, max(avail-3, 3))
-	body := strings.Join(windowLines(lines, sel, sel+1, bh-2), "\n")
-	return head + "\n" + components.Box(t, "Biggest first", body, w, bh) + "\n" + foot
-}
-
-func (s *System) filesView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	files := s.scan.Largest
-	s.fileIdx = min(s.fileIdx, max(len(files)-1, 0))
-	var lines []string
-	for i, f := range files {
-		name := filepath.Base(f.Path)
-		dir := filepath.Dir(f.Path)
-		if rel, err := filepath.Rel(s.scan.Root.Path, dir); err == nil {
-			dir = rel
-		}
-		size := fmt.Sprintf("%9s", sizeText(uint64(f.Size)))
-		var row string
-		if i == s.fileIdx {
-			row = t.Accent.Render("› ") + t.Strong.Render(size) + "  " + t.Accent.Bold(true).Render(name) + t.Subtle.Render("  in "+dir)
-		} else {
-			row = "  " + t.Muted.Render(size) + "  " + t.Body.Render(name) + t.Subtle.Render("  in "+dir)
-		}
-		lines = append(lines, components.Truncate(row, w-4))
-	}
-	if len(files) == 0 {
-		lines = append(lines, t.Muted.Render("No files found."))
-	}
-	bh := min(len(lines)+2, max(avail-1, 3))
-	box := components.Box(t, fmt.Sprintf("Largest files (%d)", len(files)), strings.Join(windowLines(lines, s.fileIdx, s.fileIdx+1, bh-2), "\n"), w, bh)
-	tip := t.Subtle.Render(components.Truncate("o shows the selected file in the file manager. To remove files, use your file manager.", w))
-	return box + "\n" + tip
-}
-
-// --- Startup ------------------------------------------------------------------
 
 func startupSubtitle(ctx Context) string {
 	r := ctx.Data.Startup

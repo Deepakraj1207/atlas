@@ -147,6 +147,22 @@ type DataView struct {
 	StorageRun *StorageRun
 	// StorageErr explains a scan that couldn't start.
 	StorageErr string
+	// StorageLasts are the last scans of the places, by path, read when
+	// the places are.
+	StorageLasts map[string]*core.StorageLast
+	// StorageCompare is the Compare tab's reading, for StorageCompareOf.
+	StorageCompare    *core.StorageCompare
+	StorageCompareOf  *core.StorageScan
+	StorageCompareErr string
+	// StorageDups is the last duplicate search (for the scan it was run
+	// on), StorageDupRun the running one.
+	StorageDups   *core.StorageDups
+	StorageDupRun *StorageDupRun
+	StorageDupErr string
+	// StorageGone are the files sent to the bin since the scan, by path.
+	StorageGone map[string]bool
+	// StorageUndo is what u puts back from the bin.
+	StorageUndo []core.StorageFile
 
 	// StartupAvailable is false when startup programs can't be read.
 	StartupAvailable bool
@@ -251,6 +267,13 @@ type StorageRun struct {
 	Root       string
 	Started    time.Time
 	Progress   core.StorageProgress
+	Cancelling bool
+}
+
+// StorageDupRun is the live state of a duplicate search.
+type StorageDupRun struct {
+	MinMB      int
+	Progress   core.StorageDupProgress
 	Cancelling bool
 }
 

@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -89,9 +88,33 @@ func bootSystem(t *testing.T) (Model, *fakeMonitor, *fakeStartup, string) {
 		{ID: "2", Name: "Antivirus", Where: "Registry, for everyone", Enabled: true, AllUsers: true, Note: "It starts for everyone on this computer. Run ATLAS as administrator to change it."},
 		{ID: "1", Name: "Chat", Command: `C:\Chat\chat.exe --tray`, Where: "Registry, for you", Enabled: true, CanToggle: true},
 	}}
-	m := New(Options{ConfigResult: config.Load(filepath.Join(root, "c.yaml")), Monitor: mon, Storage: storage.New(home), Startup: st})
+	writeTestFile(t, filepath.Join(home, "Downloads", "big.iso"), strings.Repeat("i", 2<<20))
+	writeTestFile(t, filepath.Join(home, "Music", "song.wav"), strings.Repeat("s", 1<<20+300))
+	writeTestFile(t, filepath.Join(home, "Downloads", "song (1).wav"), strings.Repeat("s", 1<<20+300))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "share"))
+	stor := homeOnly{storage.New(home, filepath.Join(root, "data"), nil, nil), home}
+	m := New(Options{ConfigResult: config.Load(filepath.Join(root, "c.yaml")), Monitor: mon, Storage: stor, Startup: st})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
 	return drain(t, next.(Model), m.Init()), mon, st, home
+}
+
+// homeOnly offers only the home folder, so tests never scan a whole drive.
+type homeOnly struct {
+	*storage.Service
+	home string
+}
+
+func (h homeOnly) Places(ctx context.Context) []core.StoragePlace {
+	var out []core.StoragePlace
+	for _, p := range h.Service.Places(ctx) {
+		if !p.Drive {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 { // Windows lists no home folder: offer it as the one place
+		out = append(out, core.StoragePlace{Label: "Your home folder", Path: h.home})
+	}
+	return out
 }
 
 // sys is the open tab, which is one of the system tabs.
@@ -178,61 +201,6 @@ func TestSystemMonitor(t *testing.T) {
 	}
 }
 
-func TestSystemStorage(t *testing.T) {
-	m, _, _, home := bootSystem(t)
-	m = open(t, m, nav.StorageChecker, "Folders")
-	if sys(m).Tab() != screens.SysStorage {
-		t.Fatalf("tab = %d", sys(m).Tab())
-	}
-	v := m.View()
-	if !strings.Contains(v, "Storage Checker") || !strings.Contains(v, "[Folders]") || !strings.Contains(v, "Where to look") || !strings.Contains(v, "› Your home folder") {
-		t.Fatalf("places:\n%s", v)
-	}
-	m = press(t, m, "enter")
-	d := m.Data()
-	if d.StorageRun != nil || d.StorageScan == nil {
-		t.Fatalf("scan should have finished: %+v", d.StorageRun)
-	}
-	v = m.View()
-	sep := string(filepath.Separator)
-	for _, want := range []string{home, "Biggest first", "› Videos" + sep, "Documents" + sep, "3 files", "Looked through in"} {
-		if !strings.Contains(v, want) {
-			t.Errorf("result missing %q:\n%s", want, v)
-		}
-	}
-	if strings.Index(v, "Videos") > strings.Index(v, "Documents") {
-		t.Error("biggest first")
-	}
-	m = press(t, m, "enter")
-	if v := m.View(); !strings.Contains(v, "Videos") || !strings.Contains(v, "› Clips"+sep) || !strings.Contains(v, "(files here)") {
-		t.Errorf("inside Videos:\n%s", v)
-	}
-	m = press(t, m, "backspace")
-	if v := m.View(); !strings.Contains(v, "› Videos"+sep) {
-		t.Errorf("back up:\n%s", v)
-	}
-	m = press(t, m, "f")
-	if v := m.View(); !strings.Contains(v, "Largest files (3)") || !strings.Contains(v, "› ") || !strings.Contains(v, "film.mp4") {
-		t.Errorf("files:\n%s", v)
-	}
-	m = press(t, m, "f")
-	m = press(t, m, "esc")
-	if m.Data().StorageScan != nil || !strings.Contains(m.View(), "Where to look") {
-		t.Errorf("esc at the top goes back to the places:\n%s", m.View())
-	}
-	if m.Section() != nav.StorageChecker || m.NavFocused() {
-		t.Error("esc must not leave the module while it has somewhere to go back to")
-	}
-	// A folder that's gone reports why.
-	if err := os.RemoveAll(home); err != nil {
-		t.Fatal(err)
-	}
-	m = press(t, m, "enter")
-	if v := m.View(); !strings.Contains(v, "Couldn't scan") {
-		t.Errorf("missing folder:\n%s", v)
-	}
-}
-
 func TestSystemStartup(t *testing.T) {
 	m, _, st, _ := bootSystem(t)
 	m = open(t, m, nav.SuperOptimizer, "Startup")
@@ -283,8 +251,8 @@ func TestSystemFitsEverySize(t *testing.T) {
 	for tab := range 3 {
 		switch tab {
 		case 1:
-			m = open(t, m, nav.StorageChecker, "Folders")
-			m = press(t, m, "enter") // scan, so the folder view is measured
+			m = open(t, m, nav.StorageChecker, "Map")
+			m = press(t, m, "enter") // scan, so the map is measured
 		case 2:
 			m = open(t, m, nav.SuperOptimizer, "Startup")
 		}

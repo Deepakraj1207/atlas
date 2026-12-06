@@ -168,7 +168,7 @@ func Run(opts Options) error {
 		Explain:      explain,
 		Extensions:   ext,
 		Monitor:      sysmon.New(rec),
-		Storage:      storage.New(home),
+		Storage:      storage.New(home, dataDir, rec, logger),
 		Startup:      startup.New(rec, logger),
 		Drivers:      drivers.New(),
 		Bench:        bnc,

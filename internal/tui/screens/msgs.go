@@ -142,8 +142,26 @@ type StartStorageScanMsg struct{ Path string }
 // CancelStorageScanMsg stops a running storage scan.
 type CancelStorageScanMsg struct{}
 
-// ClearStorageScanMsg forgets the storage scan, to choose another place.
-type ClearStorageScanMsg struct{}
+// FindDuplicatesMsg starts a duplicate search on the scan's files.
+type FindDuplicatesMsg struct{ MinMB int }
+
+// CancelDuplicatesMsg stops it; ClearDuplicatesMsg forgets the result, to
+// search again.
+type (
+	CancelDuplicatesMsg struct{}
+	ClearDuplicatesMsg  struct{}
+)
+
+// TrashFilesMsg sends files to the Recycle Bin, or deletes them for good.
+// Only sent after a preview.
+type TrashFilesMsg struct{ Req core.StorageTrashRequest }
+
+// RestoreFilesMsg puts files back from the Recycle Bin. Only sent after a
+// preview.
+type RestoreFilesMsg struct{ Files []core.StorageFile }
+
+// OpenTabMsg opens another tab of the module on show.
+type OpenTabMsg struct{ Name string }
 
 // RevealPathMsg asks the root to open a folder in the file manager.
 type RevealPathMsg struct{ Path string }

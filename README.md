@@ -256,9 +256,12 @@ was installed.
   what to do about them, and `u` to ask Windows Update (or fwupd on Linux) for newer
   drivers. ATLAS never installs a driver itself: `i` opens Windows' own optional updates,
   which can roll a driver back.
-- **7 Storage Checker**: pick your home folder or a drive and see what fills it, biggest
-  first. `Enter` opens a folder, `Backspace` goes back up, `f` lists the largest files
-  and `o` shows one in your file manager. Looking changes nothing.
+- **7 Storage Checker**: StellarHub's storage checker. Scan a drive or a folder, then
+  see it as a map of blocks (the bigger the block, the more space it takes, coloured by
+  file type), as a folder tree, split up by file type, as its largest files, as
+  duplicate files compared by content, and compared with the previous scan. Scanning
+  changes nothing; a file sent to the Recycle Bin (Trash on Linux) is previewed and `u`
+  puts it back.
 - **0 Benchmark Testing**: StellarHub's benchmark. The full run measures the processor,
   memory and disk in about a minute, gives the PC a score (1,000 is a mid-range PC) and
   explains it: its tier, the part holding it back, and the change since last time. Each
@@ -335,7 +338,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `4` | 📋 **Program Remover** | Programs · Batch · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
-| `7` | 💾 **Storage Checker** | Folders | What takes up space: folder sizes and the largest files |
+| `7` | 💾 **Storage Checker** | Map · Folders · File types · Largest · Duplicates · Compare | What takes up space: a map of the drive, the folder tree, file types, the largest files, duplicates, and what changed since the previous scan |
 | `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview · Processor · Graphics · Memory · Disks · Network · Stress test · History | A score for the PC and what it means; each part's test; the internet speed; a stress test with live heat, clock and throttling; every result over time |
@@ -394,7 +397,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again · Batch: `a` analyze, `c` look for package-manager leftovers, `Space` select, `Enter` review |
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
-| 💾 Storage Checker | `Enter` scan or open a folder · `Backspace` up · `f` largest files · `o` show in file manager · `n` new scan · `x` stop |
+| 💾 Storage Checker | `↑` `↓` choose · `Enter` scan · `x` stop · Map: `Enter` zoom in, `Backspace` up, `c` highlight a type, `f` free space, `v` view in Folders, `s` scan again, `n` another drive · Folders: `Enter` open or close, `c` collapse all · File types: `Enter` highlight on the map · Largest: `d` send to the Recycle Bin, `f` filter · Duplicates: `s` minimum size, `Enter` find or keep this copy, `d` delete the other copies, `a` delete all copies · everywhere: `o` show in file manager, `s` sort, `u` undo |
 | 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run the tab's test (full run, disk, network and stress test with a preview) · `x` cancel · Disks: `↑` `↓` drive, `s` file size · Stress test: `↑` `↓` duration · History: `v` chart, `d` delete (then `r`), `c` clear all (then `r`) |

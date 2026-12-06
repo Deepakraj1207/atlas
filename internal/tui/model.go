@@ -251,7 +251,7 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Catalog", screens.NewDiscover()),
 			tab("History", screens.NewHistory("History", "What ATLAS installed, newest first",
 				"Apps you install from the catalog are recorded here, with what happened.", "discover.install"))),
-		nav.StorageChecker: screens.NewModule("Storage Checker", tab("Folders", sys(screens.SysStorage))),
+		nav.StorageChecker: storageModule(),
 		nav.SuperOptimizer: screens.NewModule("Super Optimizer",
 			tab("Overview", screens.NewOverview()),
 			tab("Cleanup", screens.NewJunk()),
@@ -522,6 +522,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next, cmd, ok := m.updateBench(msg); ok {
 		return next, cmd
 	}
+	if next, cmd, ok := m.updateStorage(msg); ok {
+		return next, cmd
+	}
 	if next, cmd, ok := m.updateLive(msg); ok {
 		return next, cmd
 	}
@@ -772,8 +775,6 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 
 	case liveSampledMsg, liveTickMsg, screens.EndProcessMsg, processEndedMsg,
-		storagePlacesMsg, screens.StartStorageScanMsg, storageEventMsg, screens.CancelStorageScanMsg,
-		screens.ClearStorageScanMsg, screens.RevealPathMsg, revealedMsg,
 		screens.RefreshStartupMsg, startupLoadedMsg, screens.ChangeStartupMsg, startupChangedMsg:
 		next, cmd, _ := m.updateSystem(msg)
 		return next, cmd

@@ -1048,3 +1048,41 @@ Short, dated records of choices that shape the code.
     outside the app, and Undo after deleting a result (ATLAS previews it instead).
   - The processor's temperature on Windows comes only from what the live monitor reads
     (D96); without it the stress test says it can't watch the limit.
+
+## D98. Storage Checker is StellarHub's storage checker
+
+- **Context:** StellarHub's Storage has Map, Folders, File types, Largest, Duplicates and
+  Compare over one scan (`engine/storage.py`, `ui/js/modules/storage.js`). ATLAS had a
+  folder list and the largest files. It supersedes the storage part of D89.
+- **Decision:** port the engine (`internal/storage`) and the tabs (GPL-3.0).
+  - **Scan:** a parallel walk that only reads. Files under 1 MiB are summed per folder as
+    "smaller items"; the 400 largest files are kept (200 shown); every folder and file
+    is counted under StellarHub's file types and extensions. Cloud-only files
+    (OneDrive placeholders) aren't read. A cancelled scan keeps the scan the views had.
+  - **Snapshot:** after each scan, `storage/<name>-<hash>.json` (format v2): the folders
+    from 50 MB (or 0.05% of the total) down to 7 levels, the files from 300 MB, and the
+    sizes of the last 24 scans. **Compare** shows the change since the previous scan,
+    folders that changed by 64 MB or more without repeating a parent that explains
+    them (StellarHub's 80% rule), up to 14 changes and 12 new large files.
+  - **Map:** squarified blocks drawn with coloured cells, one level nested, StellarHub's
+    colours per type, free space for a whole drive, zoom in and out, a highlighted type,
+    and the side panel with the drive and the selected item.
+  - **Duplicates:** by size, then a BLAKE2b hash of the first and last 64 KiB, then of
+    the whole file, from 1, 10 or 100 MB. System, program and game folders are left out,
+    up to 300 groups (200 kept), with 1 worker on a spinning disk, 6 on an SSD. The
+    oldest copy is kept unless you choose another.
+  - **Deleting:** files only, never folders, never in a folder ATLAS never touches
+    (StellarHub's Windows rules; on Linux the system's folders, `/opt`, other users and
+    your home's own folders). Previewed, sent to the Recycle Bin (`SHFileOperation` with
+    undo; StellarHub's checks for a drive without one, a bin turned off or too small),
+    checked afterwards and recorded. `u` puts files back (Windows reads the bin's `$I`
+    files). A file the bin can't take gets a second, permanent-delete preview that needs
+    `r`.
+- **Not reproduced:**
+  - The NTFS master file table read StellarHub uses as administrator (and its "Read them
+    as administrator" button): ATLAS never elevates, so it always walks the folders,
+    which is slower on a full drive and can't read folders only administrators can.
+  - Real file icons, the map's animations, the hover tooltip and mouse zoom.
+  - StellarHub's Undo toast after a delete is a preview behind `u`.
+  - On Linux the freedesktop Trash is used only for files on the home folder's drive;
+    elsewhere the permanent-delete preview is shown.

@@ -137,68 +137,6 @@ type MonitorService interface {
 	EndProcess(ctx context.Context, p ProcessStats) (string, error)
 }
 
-// StorageNode is one folder in a storage scan. Files aren't kept, only
-// totals, except the largest ones (see StorageScan.Largest).
-type StorageNode struct {
-	Name     string
-	Path     string
-	Size     int64 // bytes, this folder and everything in it
-	Files    int64 // files, this folder and everything in it
-	Children []*StorageNode
-	Parent   *StorageNode `json:"-"`
-	// Own is the size of the files directly in this folder.
-	Own int64
-	// Denied is true when this folder couldn't be read.
-	Denied bool
-}
-
-// StorageFile is one large file found by a scan.
-type StorageFile struct {
-	Path string
-	Size int64
-	Mod  time.Time
-}
-
-// StorageScan is the result of looking through a folder.
-type StorageScan struct {
-	Root    *StorageNode
-	Largest []StorageFile // biggest first
-	Started time.Time
-	Took    time.Duration
-	// Skipped counts folders that couldn't be read.
-	Skipped int
-	// Cancelled is true when the scan was stopped early; the sizes are
-	// then too small.
-	Cancelled bool
-	// DiskTotal and DiskFree describe the drive the root is on.
-	DiskTotal, DiskFree uint64
-}
-
-// StoragePlace is somewhere worth scanning: a drive or the home folder.
-type StoragePlace struct {
-	Label       string
-	Path        string
-	Total, Free uint64
-}
-
-// StorageProgress is how far a running scan has got.
-type StorageProgress struct {
-	Files, Folders int64
-	Bytes          int64
-	Current        string
-}
-
-// StorageService looks at what takes up disk space. It only reads.
-type StorageService interface {
-	Places(ctx context.Context) []StoragePlace
-	// Scan walks root. progress, if set, is called from time to time from
-	// another goroutine. Cancelling ctx stops the scan and returns what was
-	// found so far with Cancelled set.
-	Scan(ctx context.Context, root string, progress func(StorageProgress)) (*StorageScan, error)
-	// Reveal opens a folder in the file manager. It changes nothing.
-	Reveal(path string) error
-}
-
 // StartupItem is one program set to start when you sign in.
 type StartupItem struct {
 	ID      string

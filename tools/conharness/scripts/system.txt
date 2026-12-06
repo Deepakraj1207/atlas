@@ -61,17 +61,36 @@ snap health
 keys 7
 until 10 Where to look
 expect Storage Checker
-expect [Folders]
-expect Your home folder
+expect [Map]
+expect Other folder
 snap storage places
+# Scan the checkout's internal folder, not a whole drive: it is quick.
+keys down down down down down down down down
 keys enter
-until 300 Biggest first
-expect Looked through in
-snap storage scanned
-keys f
-until 5 Largest files
-snap largest files
-keys f
+type internal
+keys enter
+until 120 as blocks
+expect internal
+snap storage map
+keys right
+until 10 [Folders]
+expect Share
+snap storage folders
+keys right
+until 10 is split up
+expect Code
+snap storage types
+keys right
+until 10 sorted by size
+snap storage largest
+keys right
+until 10 Enter finds them
+keys enter
+until 60 No duplicate files || you can free up
+snap storage duplicates
+keys right
+until 10 This is the first scan of internal
+snap storage compare
 keys 8
 until 10 [Overview]
 keys right

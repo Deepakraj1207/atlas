@@ -29,7 +29,7 @@ type more struct {
 	// details reads Live Monitor's hardware details and recent errors.
 	details core.DetailsService
 
-	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives bool }
+	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp bool }
 
 	// regCh carries the registry cleaner's progress.
 	regCh chan tea.Msg
@@ -49,7 +49,9 @@ type more struct {
 	// benchCancel stops the running benchmark; sensors passes the live
 	// monitor's processor temperature and clock to a stress test.
 	benchCancel context.CancelFunc
-	sensors     *sensorBox
+	// dupCancel stops the running duplicate search.
+	dupCancel context.CancelFunc
+	sensors   *sensorBox
 }
 
 // stopAll stops a running benchmark or stress test (when quitting).
@@ -202,6 +204,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		}
 	case *screens.Bench:
 		return m.ensureBench(s)
+	case *screens.Storage:
+		return m.ensureStorage(s)
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
