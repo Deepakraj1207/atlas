@@ -287,3 +287,5 @@ func ParseTaskDump(text string, expand func(string) string) []Task {
 	}
 	return out
 }
+
+func utf16Encode(s string) []uint16 { return utf16.Encode([]rune(s)) }
