@@ -2,6 +2,7 @@ package autopilot
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -43,8 +44,34 @@ func (f *fakeProbe) startup() (bool, error)                            { return 
 func (f *fakeProbe) setStartup(context.Context, bool, string) error    { return nil }
 func (f *fakeProbe) unavailable() map[string]string                    { return map[string]string{"t:shutdown": "no"} }
 func (f *fakeProbe) powerOff(context.Context, bool, int, string) error { return nil }
+
+// shell runs this test binary as a stand-in command (Windows has no
+// /bin/sh): it appends the command's text to the file named after ">>",
+// and exits with the code after "exit".
 func (f *fakeProbe) shell(ctx context.Context, c string) *exec.Cmd {
-	return exec.CommandContext(ctx, "/bin/sh", "-c", c)
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestHelperCommand$")
+	cmd.Env = append(os.Environ(), "ATLAS_HELPER_CMD="+c)
+	return cmd
+}
+
+func TestHelperCommand(t *testing.T) {
+	c := os.Getenv("ATLAS_HELPER_CMD")
+	if c == "" {
+		return
+	}
+	if _, after, ok := strings.Cut(c, ">> "); ok {
+		file, _, _ := strings.Cut(after, ";")
+		fh, err := os.OpenFile(strings.TrimSpace(file), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err == nil {
+			fh.WriteString("x\n")
+			fh.Close()
+		}
+	}
+	code := 0
+	if _, after, ok := strings.Cut(c, "exit "); ok {
+		fmt.Sscanf(after, "%d", &code)
+	}
+	os.Exit(code)
 }
 func (f *fakeProbe) notify(_ context.Context, title, body string, _ bool) error {
 	f.notified = append(f.notified, title+" | "+body)
