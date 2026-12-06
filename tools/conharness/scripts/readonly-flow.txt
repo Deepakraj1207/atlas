@@ -105,11 +105,9 @@ expect [Catalog]
 snap catalog
 keys =
 until 10 [Routines]
-keys right
+keys right right right
 until 10 [Log]
-expect Scanned your system || Scan finished with gaps
-expect Checked for updates || Update check finished with gaps
-expect Analyzed your software
-expect Looked for things to tidy
+expect This week:
+expect Nothing here yet || runs
 snap log
 keys q
