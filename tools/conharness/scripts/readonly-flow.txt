@@ -23,10 +23,12 @@ expect Git
 snap search git
 keys esc
 wait 300
-keys m
-until 10 Package ID
-snap advanced
-keys m
+keys enter
+until 10 Size on disk
+expect Location
+snap details
+keys esc
+wait 300
 keys 1
 keys right
 wait 300
@@ -42,16 +44,8 @@ keys 4
 until 10 Program Remover
 keys right
 until 10 [Batch]
-keys a
-until 10 Analyze your software
-keys enter
-until 180 Analysis complete
-snap cleanup analyzed
-keys c
-until 10 Look for things to tidy
-keys enter
-wait 8000
-absent 1 things
+until 10 Uninstall queue
+expect Mode (m)
 snap batch
 keys 8
 until 10 [Overview]
