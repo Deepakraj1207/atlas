@@ -209,7 +209,7 @@ func New(opts Options) Model {
 	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.JunkAvailable = m.more.junk != nil
 	m.data.Remover.Available = m.more.remover != nil
-	m.data.Remover.Native = opts.RemoverNative || runtime.GOOS == "windows"
+	m.data.Remover.Native = opts.RemoverNative
 	m.data.RestorePoints = runtime.GOOS == "windows"
 	m.data.RegistryAvailable = m.more.reg != nil
 	if m.more.reg != nil {
