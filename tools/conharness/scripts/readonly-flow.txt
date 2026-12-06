@@ -13,7 +13,7 @@ expect See Program Remover (4) || couldn't read
 keys 4
 until 10 Program Remover
 expect [Programs]
-expect apps ·
+until 60 apps ·
 snap programs
 keys /
 type git
