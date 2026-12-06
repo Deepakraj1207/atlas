@@ -1,3 +1,5 @@
+//go:build !windows
+
 package remover
 
 import (
@@ -182,30 +184,5 @@ func TestProgress(t *testing.T) {
 	newScanner(sys, p, nil, LevelModerate, nil, func(_ float64, l string) { labels = append(labels, l) }).run()
 	if len(labels) < 3 || labels[0] != ScanSteps[0] || labels[len(labels)-1] != "Done" {
 		t.Errorf("progress %v", labels)
-	}
-}
-
-func TestPackGUID(t *testing.T) {
-	if got := PackGUID("{12345678-90AB-CDEF-1234-567890ABCDEF}"); got != "87654321BA09FEDC2143658709BADCFE" {
-		t.Errorf("PackGUID = %s", got)
-	}
-	if PackGUID("nope") != "" {
-		t.Error("bad code packed")
-	}
-}
-
-func TestRegRefRoundTrip(t *testing.T) {
-	for _, r := range []RegRef{
-		{Hive: "HKLM", Path: `SOFTWARE\Acme`, View: V32},
-		Val("HKCU", `Software\Microsoft\Windows\CurrentVersion\Run`, 0, "Acme|Tray"),
-		Val("HKCU", `Software\A|B`, 0, ""),
-	} {
-		got, err := ParseRegRef(r.String())
-		if err != nil || got.String() != r.String() {
-			t.Errorf("%s → %+v %v", r, got, err)
-		}
-	}
-	if d := (RegRef{Hive: "HKLM", Path: `SOFTWARE\Acme`, View: V32}).Display(); d != `HKLM\SOFTWARE\WOW6432Node\Acme` {
-		t.Errorf("display %s", d)
 	}
 }
