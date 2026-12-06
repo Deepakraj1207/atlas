@@ -33,6 +33,10 @@ func (m Model) ensureJunk() (Model, tea.Cmd) {
 	if m.more.junk == nil || m.data.Junk != nil || m.data.JunkErr != "" || m.more.loading.junk {
 		return m, nil
 	}
+	if !m.cfg.UI.AutoAnalyze {
+		m.data.JunkWaiting = true // Settings › General › Analyze automatically is off
+		return m, nil
+	}
 	return m.measureJunk()
 }
 
@@ -67,6 +71,7 @@ func (m Model) updateJunk(msg tea.Msg) (Model, tea.Cmd, bool) {
 	x, d := &m.more, &m.data
 	switch msg := msg.(type) {
 	case screens.RefreshJunkMsg:
+		m.data.JunkWaiting = false
 		next, cmd := m.measureJunk()
 		return next, cmd, true
 	case junkProgressMsg:

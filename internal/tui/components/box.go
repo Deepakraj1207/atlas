@@ -34,11 +34,11 @@ func frame(t theme.Theme, title string, titleStyle lipgloss.Style, body string, 
 		fill -= lipgloss.Width(title) + 2
 	}
 	fill = max(fill, 0)
-	b.WriteString(edge.Render("╭─"))
+	b.WriteString(edge.Render(t.Corners[0] + "─"))
 	if title != "" {
 		b.WriteString(" " + titleStyle.Render(title) + " ")
 	}
-	b.WriteString(edge.Render(strings.Repeat("─", fill) + "╮"))
+	b.WriteString(edge.Render(strings.Repeat("─", fill) + t.Corners[1]))
 
 	lines := strings.Split(body, "\n")
 	for len(lines) < height-2 {
@@ -50,7 +50,7 @@ func frame(t theme.Theme, title string, titleStyle lipgloss.Style, body string, 
 		}
 		b.WriteString("\n" + edge.Render("│") + " " + PadRight(l, inner) + " " + edge.Render("│"))
 	}
-	b.WriteString("\n" + edge.Render("╰"+strings.Repeat("─", width-2)+"╯"))
+	b.WriteString("\n" + edge.Render(t.Corners[2]+strings.Repeat("─", width-2)+t.Corners[3]))
 	return b.String()
 }
 

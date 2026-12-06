@@ -223,10 +223,14 @@ type DataView struct {
 	RegistryFolder    string
 	Junk              *core.JunkScan
 	JunkErr           string
-	JunkScanning      string
-	JunkOptions       core.JunkOptions
-	Cleaning          *core.CleanProgress
-	Cleaned           *core.CleanResult
+	// JunkWaiting and SecurityWaiting: Settings › General › Analyze
+	// automatically is off, so Cleanup and Privacy & Security wait for s.
+	JunkWaiting     bool
+	SecurityWaiting bool
+	JunkScanning    string
+	JunkOptions     core.JunkOptions
+	Cleaning        *core.CleanProgress
+	Cleaned         *core.CleanResult
 
 	DriversAvailable bool
 	Drivers          *core.DriverReport
@@ -279,6 +283,8 @@ type DataView struct {
 	Updater UpdaterView
 	Hangar  HangarView
 	Home    HomeView
+	// Settings is what the Settings tabs show besides the settings.
+	Settings SettingsView
 }
 
 // StorageRun is the live state of a storage scan.

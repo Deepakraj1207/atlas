@@ -78,8 +78,13 @@ func TestCleanupMeasuresAndCleansAfterAPreview(t *testing.T) {
 		t.Fatal("measured before the tab was opened")
 	}
 	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	if f.scans != 0 {
+		t.Fatal("with Analyze automatically off (the default), Cleanup waits")
+	}
+	mustShow(t, m.View(), "Not checked yet", "Press s to measure")
+	m = press(t, m, "s")
 	if f.scans != 1 {
-		t.Fatalf("opening Cleanup measures once: %d", f.scans)
+		t.Fatalf("s measures once: %d", f.scans)
 	}
 	mustShow(t, m.View(), "[Cleanup]", "Selected", "6.1 GB", "3 categories · of 8.4 GB that can be cleaned",
 		"Keep temp files from the last (d)", "● 7 days", "Windows", "Browsers", "› [x] User temporary files", "2.1 GB",
@@ -144,6 +149,7 @@ func TestCleanupMeasuresAndCleansAfterAPreview(t *testing.T) {
 func TestCleanupShowsProgress(t *testing.T) {
 	m := bootJunk(t, &fakeJunk{})
 	m = open(t, m, nav.SuperOptimizer, "Cleanup")
+	m = press(t, m, "s")
 	m.data.Cleaning = &core.CleanProgress{}
 	next, _ := m.Update(cleanProgressMsg{p: core.CleanProgress{Deleted: 1234, Total: 5000, Freed: 1.2e9, TotalBytes: 3.2e9, Rate: 812, Skipped: 3, Left: 5e9, Current: "~/AppData/Local/Temp/x"}})
 	m = next.(Model)

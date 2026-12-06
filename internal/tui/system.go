@@ -104,6 +104,9 @@ func (m Model) updateSystem(msg tea.Msg) (Model, tea.Cmd, bool) {
 			return m, nil, true // tests: one reading, then wait for liveTickMsg
 		}
 		every := liveEvery
+		if r := m.cfg.UI.LiveRate; r > 0 {
+			every = time.Duration(r) * time.Millisecond // Settings › General › Live data refresh rate
+		}
 		if msg.err == nil && !msg.snap.Warm {
 			every = 300 * time.Millisecond // the first figures need a second reading
 		}

@@ -165,6 +165,8 @@ keys right
 until 10 [Log]
 snap routine log
 keys 9
+until 10 Not checked yet
+keys s
 until 300 Protection level, out of 100
 expect Privacy & Security
 expect [Overview]

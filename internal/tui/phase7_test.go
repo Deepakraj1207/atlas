@@ -176,10 +176,7 @@ func TestAIExplanationErrorIsExplained(t *testing.T) {
 func TestSettingsTurnsAIOnAndOff(t *testing.T) {
 	svc := &fakeExplain{ready: true}
 	m := bootAI(t, svc, "")
-	m = press(t, m, ",")
-	for i := 0; i < 5; i++ {
-		m = press(t, m, "down")
-	}
+	m = toSetting(t, m, "General", "ai")
 	if !strings.Contains(m.View(), "› AI explanations") {
 		t.Fatalf("cursor should be on AI explanations:\n%s", m.View())
 	}

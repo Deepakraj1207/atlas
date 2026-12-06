@@ -28,40 +28,12 @@ type Palette struct {
 	OnAccent   lipgloss.Color // text drawn on top of Accent
 }
 
-// Dark is the default palette, tuned for dark terminal backgrounds such as
-// Windows Terminal's and PowerShell's defaults.
-var Dark = Palette{
-	Name:       config.ThemeDark,
-	Accent:     lipgloss.Color("#9AA8FF"),
-	AccentSoft: lipgloss.Color("#6672C9"),
-	Text:       lipgloss.Color("#E6E8EF"),
-	Muted:      lipgloss.Color("#9097A8"),
-	Subtle:     lipgloss.Color("#5E6576"),
-	Surface:    lipgloss.Color("#262A3B"),
-	Border:     lipgloss.Color("#363B4E"),
-	Success:    lipgloss.Color("#6FD49A"),
-	Warning:    lipgloss.Color("#F2C46D"),
-	Danger:     lipgloss.Color("#F2797B"),
-	Info:       lipgloss.Color("#7CC7E8"),
-	OnAccent:   lipgloss.Color("#141726"),
-}
-
-// Light is the light palette.
-var Light = Palette{
-	Name:       config.ThemeLight,
-	Accent:     lipgloss.Color("#4A55C2"),
-	AccentSoft: lipgloss.Color("#7C86D9"),
-	Text:       lipgloss.Color("#1E2230"),
-	Muted:      lipgloss.Color("#5A6072"),
-	Subtle:     lipgloss.Color("#9AA0AF"),
-	Surface:    lipgloss.Color("#E8EAF8"),
-	Border:     lipgloss.Color("#D3D6E2"),
-	Success:    lipgloss.Color("#1E7F4B"),
-	Warning:    lipgloss.Color("#A3640B"),
-	Danger:     lipgloss.Color("#B4282B"),
-	Info:       lipgloss.Color("#1F6E95"),
-	OnAccent:   lipgloss.Color("#FFFFFF"),
-}
+// Dark and Light are StellarHub's default look (Deep space and Star chart,
+// coral and ice) in each mode.
+var (
+	Dark  = Build(Look{Dark: true, Palette: config.PaletteDeep}).Palette
+	Light = Build(Look{Palette: config.PaletteDeep}).Palette
+)
 
 // Theme is a palette plus the derived styles screens use.
 type Theme struct {
@@ -92,11 +64,14 @@ type Theme struct {
 	Panel    lipgloss.Style // bordered container, used sparingly
 	Divider  lipgloss.Style
 	Status   lipgloss.Style // status bar text
+
+	// Corners are drawn by frames (Settings › Appearance › Corners).
+	Corners Corners
 }
 
 // New builds a Theme from a palette.
 func New(p Palette) Theme {
-	t := Theme{Palette: p}
+	t := Theme{Palette: p, Corners: RoundCorners}
 	t.Title = lipgloss.NewStyle().Bold(true).Foreground(p.Text)
 	t.Heading = lipgloss.NewStyle().Bold(true).Foreground(p.Text)
 	t.Label = lipgloss.NewStyle().Bold(true).Foreground(p.Subtle)
@@ -169,10 +144,7 @@ func (t Theme) ToneStyle(tone Tone) lipgloss.Style {
 	}
 }
 
-// ByName returns the theme for a config value, defaulting to Dark.
+// ByName returns the default look in a mode, defaulting to dark.
 func ByName(name config.Theme) Theme {
-	if name == config.ThemeLight {
-		return New(Light)
-	}
-	return New(Dark)
+	return Build(Look{Dark: name != config.ThemeLight, Palette: config.PaletteDeep})
 }

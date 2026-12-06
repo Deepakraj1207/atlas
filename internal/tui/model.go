@@ -76,6 +76,9 @@ type Options struct {
 	Hangar core.HangarService
 	// PCInfo reads what the PC is for Home.
 	PCInfo core.PCInfoService
+	// TermDark is whether the terminal's background is dark, for
+	// Settings › Appearance › Match the terminal (nil: dark).
+	TermDark *bool
 	// Autopilot runs Scheduled Tasks; nil turns them off.
 	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
@@ -172,7 +175,6 @@ func New(opts Options) Model {
 		logErr:   opts.LogError,
 		log:      log,
 		version:  opts.Version,
-		theme:    theme.ByName(opts.ConfigResult.Config.UI.Theme),
 		nav:      nav.NewState(),
 		layout:   layout.Compute(80, 24),
 		screens:  map[nav.Section]screens.Screen{},
@@ -235,7 +237,8 @@ func New(opts Options) Model {
 	if m.inv == nil && m.storeErr == "" {
 		m.data.StoreErr = "no database was configured"
 	}
-	m.spinner.Style = m.theme.Accent
+	m.more.termDark = opts.TermDark == nil || *opts.TermDark
+	m.applyLook()
 	m.screens = newScreens()
 	m.data.Updater.Available = m.more.updater != nil
 	if m.more.updater != nil {
@@ -246,6 +249,7 @@ func New(opts Options) Model {
 		m.screens[nav.AppHangar] = hangarModule()
 	}
 	m.showRegistryTab()
+	m.openAt()
 	m.status = m.startupStatus()
 	return m
 }
@@ -304,7 +308,7 @@ func newScreens() map[nav.Section]screens.Screen {
 		nav.DeviceTester:   testerModule(),
 		nav.ScheduledTasks: autopilotModule(),
 		nav.AITools:        screens.NewAITools(),
-		nav.Settings:       screens.NewSettings(),
+		nav.Settings:       settingsModule(),
 	}
 }
 
@@ -409,7 +413,11 @@ type configSavedMsg struct {
 
 // Init starts the status-clear timer and loads saved data.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem())
+	var check tea.Cmd
+	if atlasCheckAtStart {
+		check = func() tea.Msg { return atlasCheckTick{} }
+	}
+	return tea.Batch(m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem(), check)
 }
 
 // Accessors used by tests.
@@ -563,10 +571,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	nm, load := nm.ensureLoaded()
 	nm, tst := nm.syncTester()
 	nm, track := nm.trackHome()
-	if home == nil && live == nil && load == nil && tst == nil && track == nil {
+	nm, last := nm.trackLast()
+	if home == nil && live == nil && load == nil && tst == nil && track == nil && last == nil {
 		return nm, cmd
 	}
-	return nm, tea.Batch(cmd, home, live, load, tst, track)
+	return nm, tea.Batch(cmd, home, live, load, tst, track, last)
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -609,6 +618,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateHome(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateSettings(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateAutopilot(msg); ok {
@@ -660,6 +672,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.cfgRes.Err = nil
 		m.cfgRes.Warnings = nil
 		m.cfgRes.Found = true
+		if msg.what == "" {
+			return m, nil // a quiet save (where ATLAS was left)
+		}
 		if msg.note != "" {
 			return m, m.setStatus(components.Status{Text: msg.what + " (saved). " + msg.note, Kind: msg.kind})
 		}
@@ -1237,14 +1252,19 @@ func (m Model) setMode(mode config.Mode) (tea.Model, tea.Cmd) {
 	return m, m.save(what)
 }
 
+// setTheme sets light or dark (t, and the palette's actions): Settings ›
+// Appearance › Mode stops following the terminal.
 func (m Model) setTheme(th config.Theme) (tea.Model, tea.Cmd) {
-	if m.cfg.UI.Theme == th {
+	mode := config.ColorDark
+	if th == config.ThemeLight {
+		mode = config.ColorLight
+	}
+	if m.cfg.UI.ColorMode == mode {
 		return m, nil
 	}
-	m.cfg.UI.Theme = th
-	m.theme = theme.ByName(th)
-	m.spinner.Style = m.theme.Accent
-	m.log.Info("theme changed", "theme", string(th))
+	m.cfg.UI.ColorMode = mode
+	m.applyLook()
+	m.log.Info("theme changed", "mode", string(mode))
 	return m, m.save(th.Label() + " theme")
 }
 

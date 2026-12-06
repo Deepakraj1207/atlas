@@ -81,15 +81,18 @@ func (s *Security) overviewView(ctx Context, w, avail int) string {
 	t := ctx.Theme
 	d := ctx.Data
 	fs, passed := s.findings(ctx)
-	checking := d.Security == nil && d.SecurityErr == ""
+	checking := d.Security == nil && d.SecurityErr == "" && !d.SecurityWaiting
 	var head []string
 	switch {
 	case d.Security == nil && d.Autostarts == nil:
-		title := "Checking your PC…"
-		if d.SecurityErr != "" {
+		title, sub := "Checking your PC…", "Read-only: nothing changes while ATLAS looks."
+		if d.SecurityErr != "" || d.SecurityWaiting {
 			title = "Not checked yet"
 		}
-		head = append(head, t.Title.Render(title), t.Muted.Render("Read-only: nothing changes while ATLAS looks."))
+		if d.SecurityWaiting {
+			sub = "Press s to check. Read-only: nothing changes while ATLAS looks."
+		}
+		head = append(head, t.Title.Render(title), t.Muted.Render(sub))
 	default:
 		score := core.PrivacyScore(fs)
 		label := "Protection level, out of 100"

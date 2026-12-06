@@ -183,10 +183,7 @@ func TestPartialScanIsExplained(t *testing.T) {
 func TestClearSavedListRequiresConfirmation(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = scanFromHome(t, m)
-	m = press(t, m, ",")
-	for i := 0; i < 4; i++ {
-		m = press(t, m, "down")
-	}
+	m = toSetting(t, m, "General", "saved")
 	if !strings.Contains(m.View(), "Clear…") {
 		t.Fatal("Settings should offer to clear the saved list")
 	}
@@ -213,10 +210,7 @@ func TestClearSavedListRequiresConfirmation(t *testing.T) {
 
 func TestPreviewOffSkipsOnlyReadOnlyActions(t *testing.T) {
 	m, _ := newTestModel(t)
-	m = press(t, m, ",")
-	m = press(t, m, "down")
-	m = press(t, m, "down")
-	m = press(t, m, "down") // Preview read-only actions
+	m = toSetting(t, m, "General", "preview")
 	m = press(t, m, "enter")
 	if m.Config().UI.ConfirmActions {
 		t.Fatal("previews should now be off")
@@ -225,8 +219,7 @@ func TestPreviewOffSkipsOnlyReadOnlyActions(t *testing.T) {
 	if m.PreviewOpen() || m.Data().Summary == nil {
 		t.Fatal("a read-only scan should run straight away with previews off")
 	}
-	m = press(t, m, ",")
-	m = press(t, m, "down") // Saved software list (cursor kept at row 3)
+	m = toSetting(t, m, "General", "saved")
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() {
 		t.Error("clearing changes data, so it must always preview")

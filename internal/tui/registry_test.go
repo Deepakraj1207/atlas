@@ -75,9 +75,8 @@ func TestRegistryCleanerIsOffUntilTurnedOnInSettings(t *testing.T) {
 	if slices.Contains(superTabs(m), "Registry") {
 		t.Fatal("the Registry tab shows before it is turned on")
 	}
-	m = press(t, m, ",")
+	m = toSetting(t, m, "General", "registry")
 	mustShow(t, m.View(), "Registry cleaner", "Off")
-	m = press(t, m, "up") // the last row
 	mustShow(t, m.View(), "Microsoft doesn't usually recommend registry cleaners")
 	m = press(t, m, "enter")
 	if !m.Config().Optimizer.RegistryCleaner || !config.Load(path).Config.Optimizer.RegistryCleaner {
@@ -103,7 +102,7 @@ func TestRegistryCleanerIsOffUntilTurnedOnInSettings(t *testing.T) {
 
 func TestNoRegistrySettingWhereThereIsNoRegistry(t *testing.T) {
 	m, _ := bootRegistry(t, nil)
-	m = press(t, m, ",")
+	m = open(t, m, nav.Settings, "General")
 	if strings.Contains(m.View(), "Registry cleaner") {
 		t.Fatal("the setting shows without a registry")
 	}

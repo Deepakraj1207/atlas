@@ -45,3 +45,26 @@ func TestDotsDifferByTone(t *testing.T) {
 		t.Error("an unknown state must look different from a good one even without colour")
 	}
 }
+
+func TestToneMatchesStellarHub(t *testing.T) {
+	// Dark mode keeps the colour; light mode deepens one too light to read
+	// on white and leaves a dark one as it is.
+	if got := ToneColor("#FF7A66", "dark"); got != "#FF7A66" {
+		t.Error(got)
+	}
+	got := ToneColor("#9ED6FF", "light")
+	c, _ := hexRGB(got)
+	if got == "#9ED6FF" || !reads(c) {
+		t.Errorf("ice in light mode: %s", got)
+	}
+	if got := ToneColor("#1F2B4A", "light"); got != "#1F2B4A" {
+		t.Error(got)
+	}
+	if ThemeName(config.PaletteDusk, false) != "Dawn" || ThemeName(config.PaletteEclipse, true) != "Eclipse" {
+		t.Error("theme names")
+	}
+	sq := Build(Look{Dark: true, Palette: config.PaletteEclipse, Square: true})
+	if sq.Corners != SquareCorners || New(Dark).Corners != RoundCorners {
+		t.Error("corners")
+	}
+}

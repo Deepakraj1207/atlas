@@ -43,7 +43,9 @@ type more struct {
 	hangar core.HangarService
 	pcinfo core.PCInfoService
 	home   homeState
-	hg     hgState
+	// termDark is whether the terminal's background is dark.
+	termDark bool
+	hg       hgState
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp, rmInit bool }
 
@@ -266,6 +268,10 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 				cmds = append(cmds, loadDebloat(x.sec))
 			}
 		} else if tab != screens.SecAutostarts && d.Security == nil && d.SecurityErr == "" && !x.loading.sec {
+			if !m.cfg.UI.AutoAnalyze {
+				d.SecurityWaiting = true // Settings › General › Analyze automatically is off
+				return m, nil
+			}
 			x.loading.sec = true
 			cmds = append(cmds, loadSecurity(x.sec))
 		}
@@ -295,7 +301,12 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 			return m, nil, true
 		}
 		x.loading.sec = true
-		return m, tea.Batch(loadSecurity(x.sec), m.setStatus(components.Status{Text: "Checking again…"})), true
+		text := "Checking again…"
+		if d.SecurityWaiting {
+			text = "Checking…"
+		}
+		d.SecurityWaiting = false
+		return m, tea.Batch(loadSecurity(x.sec), m.setStatus(components.Status{Text: text})), true
 	case securityLoadedMsg:
 		x.loading.sec = false
 		if msg.err != nil && !errors.Is(msg.err, context.Canceled) {

@@ -336,6 +336,8 @@ func (s *Security) checksView(ctx Context, w, avail int) string {
 	switch {
 	case d.SecurityErr != "" && r == nil:
 		return components.ErrorState{Title: "Couldn't run the checks", Details: d.SecurityErr, ShowDetails: ctx.Advanced(), Hint: "Press s to try again."}.Render(t, w)
+	case r == nil && d.SecurityWaiting:
+		return t.Title.Render("Not checked yet") + "\n" + t.Muted.Render("Press s to check. Checking changes nothing.")
 	case r == nil:
 		return t.Muted.Render("Checking… this takes a few seconds.")
 	}

@@ -245,10 +245,7 @@ func TestUpdatesShowHowVersionsDiffer(t *testing.T) {
 // As someone turning AI on without a key: say at once what is missing.
 func TestTurningAIOnSaysWhatIsMissing(t *testing.T) {
 	m := bootAI(t, &fakeExplain{ready: false}, "")
-	m = press(t, m, ",")
-	for i := 0; i < 5; i++ {
-		m = press(t, m, "down")
-	}
+	m = toSetting(t, m, "General", "ai")
 	m = press(t, m, "enter")
 	st := m.Status()
 	if !m.cfg.AI.Enabled || st.Kind != components.StatusWarning ||

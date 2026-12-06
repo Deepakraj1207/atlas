@@ -162,8 +162,13 @@ func TestSecuritySection(t *testing.T) {
 		t.Fatal("checks ran before the section was opened")
 	}
 	m = press(t, m, "9")
-	if m.Section() != nav.PrivacySecurity || f.sec.checks != 1 || f.sec.audits != 1 {
-		t.Fatalf("9 should open Privacy & Security's overview and check once: %v %d %d", m.Section(), f.sec.checks, f.sec.audits)
+	if m.Section() != nav.PrivacySecurity || f.sec.checks != 0 || f.sec.audits != 0 {
+		t.Fatalf("9 opens Privacy & Security, which waits to be asked: %v %d %d", m.Section(), f.sec.checks, f.sec.audits)
+	}
+	mustShow(t, m.View(), "Not checked yet", "Press s to check")
+	m = press(t, m, "s")
+	if f.sec.checks != 1 || f.sec.audits != 1 {
+		t.Fatalf("s checks once: %d %d", f.sec.checks, f.sec.audits)
 	}
 	// Overview: the score (100 - 15 firewall - 8 suspicious - 6 encryption
 	// - 2 advertising ID - 1 extension), most serious first.

@@ -125,10 +125,7 @@ func TestStaleAnalysisAndClearing(t *testing.T) {
 	if !strings.Contains(m.View(), "press a to refresh these") {
 		t.Errorf("a stale analysis should say so:\n%s", m.View())
 	}
-	m = press(t, m, ",")
-	for i := 0; i < 4; i++ {
-		m = press(t, m, "down")
-	}
+	m = toSetting(t, m, "General", "saved")
 	m = press(t, m, "enter")
 	if !strings.Contains(m.View(), "Analysis results based on the list are removed too") {
 		t.Errorf("clear preview should mention the analysis:\n%s", m.View())

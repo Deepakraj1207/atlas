@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -72,6 +73,41 @@ func (t Theme) Label() string {
 	}
 	return "Dark"
 }
+
+// ColorMode is Settings › Appearance › Mode: follow the terminal, or always
+// light or dark (StellarHub's colorMode).
+type ColorMode string
+
+const (
+	ColorSystem ColorMode = "system"
+	ColorLight  ColorMode = "light"
+	ColorDark   ColorMode = "dark"
+)
+
+// StellarHub's three themes, its corners and its first accent pair.
+const (
+	PaletteDeep    = "deep"
+	PaletteDusk    = "dusk"
+	PaletteEclipse = "eclipse"
+
+	CornersSoft  = "soft"
+	CornersMid   = "mid"
+	CornersSharp = "sharp"
+
+	DefaultAccent  = "#FF7A66"
+	DefaultAccent2 = "#9ED6FF"
+)
+
+// Where ATLAS opens (Settings › Home › When the app opens).
+const (
+	StartHome    = "home"
+	StartMonitor = "monitor"
+	StartLast    = "last"
+)
+
+// LiveRates are Settings › General › Live data refresh rate, in
+// milliseconds: Fast, Normal and Saver.
+var LiveRates = []int{500, 1000, 2000}
 
 // LogLevel names a slog level.
 type LogLevel string
@@ -171,6 +207,28 @@ type UIConfig struct {
 	// action. Phase 1 never performs actions, but the preference exists so
 	// later phases cannot forget it.
 	ConfirmActions bool `yaml:"confirm_actions"`
+
+	// StellarHub's Settings (D106). ColorMode decides light or dark; Theme
+	// is kept for older files and follows it.
+	ColorMode ColorMode `yaml:"color_mode"`
+	Palette   string    `yaml:"palette"`
+	Accent    string    `yaml:"accent"`
+	Accent2   string    `yaml:"accent2"`
+	Corners   string    `yaml:"corners"`
+	// StartView is where ATLAS opens; LastView is the module open when it
+	// was last closed (StellarHub's lastView).
+	StartView string `yaml:"start_view"`
+	LastView  string `yaml:"last_view,omitempty"`
+	// LiveRate is how often live figures are read, in milliseconds.
+	LiveRate int `yaml:"live_rate"`
+	// AutoAnalyze: Storage Checker, Super Optimizer, Privacy & Security and
+	// Program Updater check as soon as they open. Off: they wait.
+	AutoAnalyze bool `yaml:"auto_analyze"`
+	// CheckUpdates looks for a newer ATLAS on GitHub when ATLAS opens and
+	// every few hours (StellarHub's autoUpdate); SkipVersion is one the
+	// user chose to skip.
+	CheckUpdates bool   `yaml:"check_updates"`
+	SkipVersion  string `yaml:"skip_version,omitempty"`
 }
 
 // LogConfig holds logging preferences.
@@ -188,6 +246,14 @@ func Default() Config {
 			Mode:           ModeSimple,
 			ShowHints:      true,
 			ConfirmActions: true,
+			ColorMode:      ColorSystem,
+			Palette:        PaletteDeep,
+			Accent:         DefaultAccent,
+			Accent2:        DefaultAccent2,
+			Corners:        CornersMid,
+			StartView:      StartHome,
+			LiveRate:       1000,
+			CheckUpdates:   true,
 		},
 		Logging: LogConfig{Level: LogInfo},
 	}
@@ -277,6 +343,56 @@ func merge(base, raw Config, data []byte) (Config, []string) {
 		warnings = append(warnings, fmt.Sprintf("Unknown theme %q ignored; using %s", raw.UI.Theme, base.UI.Theme))
 	}
 
+	keys := presentKeys(data)
+	switch raw.UI.ColorMode {
+	case "":
+		if keys["ui.theme"] && (raw.UI.Theme == ThemeDark || raw.UI.Theme == ThemeLight) {
+			out.UI.ColorMode = ColorMode(raw.UI.Theme) // a file from before color_mode
+		}
+	case ColorSystem, ColorLight, ColorDark:
+		out.UI.ColorMode = raw.UI.ColorMode
+	default:
+		warnings = append(warnings, fmt.Sprintf("Unknown color mode %q ignored; using %s", raw.UI.ColorMode, base.UI.ColorMode))
+	}
+	pick := func(name, v string, ok []string, into *string) {
+		if v == "" {
+			return
+		}
+		for _, o := range ok {
+			if v == o {
+				*into = v
+				return
+			}
+		}
+		warnings = append(warnings, fmt.Sprintf("Unknown %s %q ignored; using %s", name, v, *into))
+	}
+	pick("theme colours", raw.UI.Palette, []string{PaletteDeep, PaletteDusk, PaletteEclipse}, &out.UI.Palette)
+	pick("corners", raw.UI.Corners, []string{CornersSoft, CornersMid, CornersSharp}, &out.UI.Corners)
+	pick("start view", raw.UI.StartView, []string{StartHome, StartMonitor, StartLast}, &out.UI.StartView)
+	out.UI.LastView = raw.UI.LastView
+	for _, c := range []struct {
+		name, v string
+		into    *string
+	}{{"colour", raw.UI.Accent, &out.UI.Accent}, {"second colour", raw.UI.Accent2, &out.UI.Accent2}} {
+		if c.v == "" {
+			continue
+		}
+		if reHex.MatchString(c.v) {
+			*c.into = strings.ToUpper(c.v)
+		} else {
+			warnings = append(warnings, fmt.Sprintf("The %s %q isn't a colour like #FF7A66; using %s", c.name, c.v, *c.into))
+		}
+	}
+	if r := raw.UI.LiveRate; r != 0 {
+		if slices.Contains(LiveRates, r) {
+			out.UI.LiveRate = r
+		} else {
+			warnings = append(warnings, fmt.Sprintf("Live data refresh rate %d isn't 500, 1000 or 2000; using %d", r, out.UI.LiveRate))
+		}
+	}
+	out.UI.AutoAnalyze = raw.UI.AutoAnalyze
+	out.UI.SkipVersion = raw.UI.SkipVersion
+
 	switch raw.UI.Mode {
 	case "":
 	case ModeSimple, ModeAdvanced:
@@ -298,16 +414,21 @@ func merge(base, raw Config, data []byte) (Config, []string) {
 
 	// Booleans cannot distinguish "false" from "absent" after Unmarshal, so
 	// look at the raw document for the keys that default to true.
-	keys := presentKeys(data)
 	if keys["ui.show_hints"] {
 		out.UI.ShowHints = raw.UI.ShowHints
 	}
 	if keys["ui.confirm_actions"] {
 		out.UI.ConfirmActions = raw.UI.ConfirmActions
 	}
+	if keys["ui.check_updates"] {
+		out.UI.CheckUpdates = raw.UI.CheckUpdates
+	}
 
 	return out, warnings
 }
+
+// reHex accepts a colour such as #FF7A66.
+var reHex = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 // reModel accepts Claude model IDs such as claude-opus-5-5.
 var reModel = regexp.MustCompile(`^claude-[a-z0-9.-]+$`)

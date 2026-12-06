@@ -75,6 +75,8 @@ keys esc
 wait 300
 keys right
 until 10 [Cleanup]
+# Analyze automatically is off by default (as in StellarHub): s measures.
+keys s
 until 180 that can be cleaned
 absent Couldn't measure
 expect Keep temp files from the last
@@ -88,8 +90,11 @@ keys esc
 wait 300
 # The registry cleaner: turned on in the scratch settings, then only read.
 keys ,
+until 10 [Appearance]
+keys right right
+until 10 [General]
 until 10 Registry cleaner
-keys up
+keys down
 keys enter
 until 10 The Registry tab is now in Super Optimizer
 keys 8
@@ -102,7 +107,9 @@ until 300 No broken entries || Broken entries ·
 absent Couldn't read the registry
 snap registry
 # Off again, so the other scripts find Super Optimizer's usual tabs.
+# Settings opens where it was left: General, on the Registry cleaner.
 keys ,
+until 10 [General]
 until 10 Registry cleaner
 keys enter
 until 10 Registry cleaner off

@@ -268,6 +268,8 @@ func (j *Junk) View(ctx Context) string {
 		return head + components.ErrorState{Title: "Cleanup is unavailable", Summary: "ATLAS couldn't set it up."}.Render(t, w)
 	case s == nil && d.JunkErr != "":
 		return head + components.ErrorState{Title: "Couldn't measure", Summary: d.JunkErr, Hint: "Press s to try again."}.Render(t, w)
+	case s == nil && d.JunkWaiting:
+		return head + t.Title.Render("Not checked yet") + "\n" + t.Muted.Render("Press s to measure what can be cleaned. Read-only; nothing changes.")
 	case s == nil:
 		text := d.JunkScanning
 		if text == "" {

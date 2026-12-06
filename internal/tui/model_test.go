@@ -127,6 +127,7 @@ func init() {
 	systemRefreshEvery = 0 // the drain helper would wait for every refresh
 	driverTickEvery = 0
 	liveEvery = 0
+	atlasCheckAtStart = false
 	testerTickEvery = 0
 	streamIdle = 50 * time.Millisecond
 }
@@ -315,28 +316,6 @@ func TestHelpOverlayOpensAndCloses(t *testing.T) {
 	}
 }
 
-func TestSettingsScreenTogglesAndPersists(t *testing.T) {
-	m, path := newTestModel(t)
-	m = press(t, m, ",")
-	if m.Section() != nav.Settings {
-		t.Fatal("9 should open Settings")
-	}
-	m = press(t, m, "down") // Theme row
-	m = press(t, m, "enter")
-	if m.Config().UI.Theme != config.ThemeLight {
-		t.Error("enter on Theme should toggle it")
-	}
-	m = press(t, m, "down") // Keyboard hints row
-	m = press(t, m, "enter")
-	if m.Config().UI.ShowHints {
-		t.Error("enter on Keyboard hints should turn them off")
-	}
-	res := config.Load(path)
-	if res.Config.UI.Theme != config.ThemeLight || res.Config.UI.ShowHints {
-		t.Errorf("settings not persisted: %+v", res.Config)
-	}
-}
-
 func TestResizeChangesLayoutAndTooSmallMessage(t *testing.T) {
 	m, _ := newTestModel(t)
 	if !m.Layout().ShowSidebar {
@@ -368,20 +347,13 @@ func TestContentScrollsOnShortTerminals(t *testing.T) {
 	m, _ := newTestModel(t)
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 14})
 	m = next.(Model)
-	m = press(t, m, ",") // Settings is root-scrolled and long
+	m = open(t, m, nav.Settings, "General") // long: it keeps the focused row on screen
 	if !strings.Contains(m.View(), "more below") {
-		t.Fatal("clipped Home content should show a 'more below' indicator")
+		t.Fatalf("clipped content should show a 'more below' indicator:\n%s", m.View())
 	}
-	m = press(t, m, "pgdown")
-	if m.Scroll() == 0 {
-		t.Error("pgdown should scroll")
-	}
-	if !strings.Contains(m.View(), "more above") {
-		t.Error("scrolled view should show 'more above'")
-	}
-	m = press(t, m, "1")
-	if m.Scroll() != 0 {
-		t.Error("changing section should reset scroll")
+	m = press(t, m, "G")
+	if v := m.View(); !strings.Contains(v, "more above") || !strings.Contains(v, "› ") {
+		t.Errorf("the last row is shown, with 'more above':\n%s", v)
 	}
 }
 

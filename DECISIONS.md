@@ -1406,3 +1406,61 @@ Short, dated records of choices that shape the code.
   - The "health over time" chart: Enter on Health opens Live Monitor › Health.
   - On Linux the health card says it is only checked on Windows.
 
+
+## D106. Settings are StellarHub's settings
+
+- **Context:** StellarHub's Settings (`ui/js/shell.js`, `ui/js/core.js`) are one page
+  with sections: Appearance, Home, General, Windows tools, Data, Shortcuts,
+  Administrator, Updates and About. ATLAS's Settings were one list of switches.
+- **Decision:** port the sections as tabs (GPL-3.0). `↑` `↓` choose, `Enter` or
+  `Space` change a row (cycle its choices, turn it on or off, or start typing), and
+  `←` `→` change tabs.
+  - **Appearance:**
+    - Mode: Match the terminal, Light or Dark.
+    - Theme: StellarHub's three, each with a light and a dark version: Deep space
+      and Star chart, Dusk and Dawn, Eclipse and Zenith. Their background, raised and
+      line tokens are StellarHub's.
+    - Colors: the six accent pairs and your own pair (two hex fields). The accent is
+      adjusted for the background with StellarHub's `tone` (OKLCH lightness and
+      chroma), so a chosen colour stays readable in both modes.
+    - Corners: Very round, Round or Square (panel borders).
+  - **Home:** where ATLAS opens: Home, Live Monitor or where you left off.
+  - **General:**
+    - Analyze automatically when opening a module: off by default, as in
+      StellarHub. Cleanup and Privacy & Security then wait for `s`.
+    - Registry cleaner (Windows).
+    - Confirm anything that cannot be undone: always, and can't be turned off.
+    - Live data refresh rate: Fast 0.5 s, Normal 1 s, Saver 2 s.
+    - Detail, keyboard hints, preview read-only actions and AI explanations.
+    - The saved software list (Linux).
+  - **Windows tools:** StellarHub's 21 shortcuts (Device Manager, Disk Management,
+    Event Viewer and so on), opened with `start`. Hidden on Linux.
+  - **Data:**
+    - Export to Downloads (`atlas-settings-<date>.yaml`, never over an existing
+      file).
+    - Import from a path; errors are shown and nothing changes.
+    - Open the data folder.
+    - Reset to defaults after a preview. Scheduled tasks, history and kits are kept,
+      and Undo brings the old settings back until ATLAS closes.
+  - **Shortcuts:** the keys.
+  - **Administrator:** whether ATLAS is running as administrator. ATLAS never asks to
+    be elevated, so this says how to start it elevated yourself.
+  - **Updates:**
+    - Check now and Check for updates automatically (every 6 hours). These read the
+      latest ATLAS release on GitHub; a development build is never behind.
+    - Skip this version. Installing stays with winget or the installer.
+  - **About:** version, author, the StellarHub credit, the licence, what ATLAS is
+    built with and this PC.
+  - Old settings files keep working: `theme: light|dark` becomes the mode.
+- **Not reproduced:**
+  - Language: ATLAS is English only.
+  - Background images, animation, sound, the desktop widget, density, interface size
+    and solid panels: a terminal draws text, not a window.
+  - Home's quick actions (removed with D105).
+  - Start with Windows and the tray: ATLAS is a terminal app.
+  - Controller navigation and the latency ping.
+  - The CPU temperature driver offer.
+  - "Always run as administrator" and its hints: ATLAS never elevates itself.
+  - Installing features automatically.
+  - Turning "Confirm anything that cannot be undone" off: ATLAS always asks for `r`.
+  - Downloading and installing updates from inside the app.
