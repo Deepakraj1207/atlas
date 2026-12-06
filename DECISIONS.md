@@ -1364,3 +1364,45 @@ Short, dated records of choices that shape the code.
   - The button that opens winget's log, and the clipboard copy button (the share code is
     shown to select and copy).
   - File dialogs: kits are exported to Downloads and imported from a typed path.
+
+## D105. Home is StellarHub's Home
+
+- **Context:** StellarHub's Home (`ui/js/modules/home.js`, `engine/pcinfo.py`) shows
+  what this PC is and how it is doing: the model and its parts, live figures, what
+  is waiting to be done, its health and what is coming up. ATLAS's Home was a "What
+  would you like to do?" list with counts from the package-manager scan.
+- **Decision:** port it (GPL-3.0). `internal/pcinfo` is StellarHub's `pcinfo.py`: one
+  read-only PowerShell run on Windows (CIM classes, the registry's video memory,
+  monitor sizes from EDID), and `/sys`, `/proc` and `lspci` on Linux. Its rules are kept:
+  placeholder names fall back to the board, the chassis map and handheld rules decide
+  the type, integrated and virtual graphics are told apart, and parts come in
+  StellarHub's order (graphics, processor, memory, storage, displays, battery,
+  network, audio, system). The result is saved and shown at once on the next start,
+  then measured again 20 seconds later if it is older than 30 minutes (Home checks
+  every 10 minutes while open).
+  - **Header:** the model, "{type}, model {code}. {Windows edition}." and how many
+    drivers, programs and GB free on the system drive.
+  - **Right now · live:** processor, graphics, GPU temperature, video memory, memory,
+    system drive, network and battery, with bars, from Live Monitor's readings.
+  - **Components:** a tile per part with its short name and a live line; Enter opens
+    its card (the details StellarHub shows) and the card's actions open the module
+    that does the job (for example Graphics: "Check for a new driver", "View in Live
+    Monitor").
+  - **To review:** activities running in any module (with progress) and the ones that
+    finished while you were elsewhere, then driver updates, program updates and space
+    that can be freed, each with when it was checked. The figures are saved whenever
+    Driver Updater, Program Updater or the cleanup scan finish, as StellarHub's
+    `setPending` does; Enter opens the module.
+  - **Health:** good, needs a look, or no antivirus, from Windows Security Center and
+    devices with problems; temperatures, uptime, antivirus and the last restore point.
+  - **Coming up / Recently** (`v`): the next Scheduled Tasks routines, or the activity
+    log.
+  - Home only reads; every change happens in a module with its own preview.
+  - On Linux, the package-manager scan moves to Program Remover (`s`).
+- **Not reproduced:**
+  - The 3D model of the PC, the Mosaic illustrations, tile tilt, animations and
+    count-up figures.
+  - The desktop widget button.
+  - The "health over time" chart: Enter on Health opens Live Monitor › Health.
+  - On Linux the health card says it is only checked on Windows.
+

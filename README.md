@@ -13,7 +13,7 @@ in plain language, from your terminal.**
 ![Platforms](https://img.shields.io/badge/platform-Windows%2011%20%7C%20Linux-informational)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-<img src="docs/images/dashboard.png" alt="ATLAS Home (0.2.0): a 'What would you like to do?' list, the computer at a glance, and the number of apps, updates and runtimes" width="900">
+<img src="docs/images/dashboard.png" alt="ATLAS Home (0.2.0, before the StellarHub port): a 'What would you like to do?' list and the computer at a glance" width="900">
 
 [🚀 Install](#-install) · [🧭 First steps](#-first-steps) · [🧩 Features](#-features) · [⌨️ Keys](#️-keyboard) · [❓ Help](#-troubleshooting)
 
@@ -145,14 +145,16 @@ first, or delete the `ATLAS` folder in Task Scheduler (Windows) or
 
 ### 1️⃣ Start ATLAS
 
-Type `atlas`. You land on **Home**: a list of the common jobs, your computer at a
-glance, and what to do next. Use **↑ ↓** to choose and **Enter** to select. The modules
+Type `atlas`. You land on **Home**: what your PC is (model, parts, drivers, programs,
+free space), live figures, what is running or waiting for you, its health and what is
+coming up. Use **← → ↑ ↓** to move and **Enter** to open a part's card or the module
+that does the job. The modules
 are listed on the left; press a module's key to open it, and **← →** to move between its
 tabs.
 
 ### 2️⃣ Scan your system
 
-Choose **Scan my system**. Like every action, it first shows a **preview** of exactly
+On Linux, press **4** for Program Remover and **s** to scan. Like every action, it first shows a **preview** of exactly
 what will happen. Press **Enter** to go ahead or **Esc** to cancel. A scan only reads
 information and takes a few seconds.
 
@@ -378,7 +380,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 
 | Key | Module | Tabs today | What it does |
 |---|---|---|---|
-| `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
+| `1` | 🏠 **Home** | | This PC (model, parts, facts), live figures, components with their cards, what to review, health, coming up and recently |
 | `2` | 📈 **Live Monitor** | Overview, Processor, Graphics, Memory, Disks, Network, Battery, Processes, Health | Each part of the computer live, every process, and the devices and errors that need a look |
 | `3` | 🧩 **Driver Updater** | Updates · All drivers · Problems · Backup · History | New signed drivers from Windows Update installed after a restore point; every driver with its age and older versions; devices that aren't working; driver backups and old copies; what was installed |
 | `4` | 📋 **Program Remover** | Programs · Batch · Watched install · Quarantine · History | Uninstalls programs (normal, silent or forced), finds their leftovers and keeps them in a quarantine you can restore from; Linux removes through the package manager after re-checking what depends on it |

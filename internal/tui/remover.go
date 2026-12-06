@@ -274,7 +274,7 @@ func (m Model) updateRemover(msg tea.Msg) (Model, tea.Cmd, bool) {
 	case screens.RemoverRefreshMsg:
 		if !d.Native {
 			if len(m.data.Items) == 0 {
-				return m, m.setStatus(components.Status{Text: "Scan this computer from Home first; the programs it finds appear here."}), true
+				return m, m.setStatus(components.Status{Text: "Press s to scan this computer; the programs it finds appear here."}), true
 			}
 		}
 		if d.Loading {

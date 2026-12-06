@@ -98,19 +98,12 @@ func TestAnalysisNeedsAScanFirst(t *testing.T) {
 
 func TestAnalysisFlowAcrossScreens(t *testing.T) {
 	m := scanFromHome(t, bootAnalysis(t, runtimeItems()))
-	if !strings.Contains(dashboardText(m), "— runtimes") || !strings.Contains(strings.Join(screens.NextSteps(m.ctx()), "\n"), "Press a in Program Remover › Batch (4)") {
-		t.Error("Home should invite an analysis after a scan")
-	}
 	m = analyzeFromHome(t, m)
 	if m.Analyzing() {
 		t.Fatal("analysis should have finished")
 	}
 	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "Analysis complete: 1 needs attention, 2 worth knowing. Suggestions to remove are in Program Remover › Batch (4).") {
 		t.Errorf("status = %+v", st)
-	}
-	steps := screens.NextSteps(m.ctx())
-	if !strings.HasPrefix(steps[0], "Analysis suggests removing 2 apps") {
-		t.Errorf("Home should say what analysis suggests, first: %v", steps)
 	}
 
 	m = open(t, m, nav.ProgramRemover, "Batch")
@@ -152,8 +145,8 @@ func TestAnalysisCanBeStopped(t *testing.T) {
 	m := scanFromHome(t, bootAnalysis(t, runtimeItems(), analysisSource{id: "slow", block: block}))
 	next, _ := m.Update(screens.StartAnalysisMsg{})
 	m = next.(Model)
-	if !m.Analyzing() || !strings.Contains(m.View(), "Analyzing your software") {
-		t.Fatal("analysis should be running and visible")
+	if !m.Analyzing() {
+		t.Fatal("analysis should be running")
 	}
 	next, _ = m.Update(screens.StartScanMsg{})
 	m = next.(Model)

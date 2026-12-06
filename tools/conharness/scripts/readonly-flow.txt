@@ -3,13 +3,18 @@
 # Where a package manager can't be read (winget waiting for its agreements on
 # a fresh Windows), scans and checks finish "with gaps"; both are accepted.
 until 20 Press ? for help
+# Home: the PC is measured once (one PowerShell read), then shown.
+until 10 Right now
+expect To review
+until 180 components
+until 60 System health
+snap home
+keys right
 keys enter
-until 10 What will happen
-expect Is it safe?
-snap scan preview
-keys enter
-until 180 Scan complete || Scan finished with gaps
-expect See Program Remover (4) || couldn't read
+until 10 View in Live Monitor
+snap home component
+keys esc
+wait 300
 keys 4
 until 10 Program Remover
 expect [Programs]
@@ -29,14 +34,6 @@ expect Location
 snap details
 keys esc
 wait 300
-keys 1
-keys right
-wait 300
-keys enter
-until 10 Check for Updates
-keys enter
-wait 1500
-gone 240 An update check is running
 keys 5
 until 10 Program Updater
 # Program Updater: checking only reads (winget, Windows Update's search).

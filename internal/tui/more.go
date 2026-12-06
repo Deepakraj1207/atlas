@@ -41,6 +41,8 @@ type more struct {
 	us      updState
 	// hangar is App Hangar's engine, hg its running work.
 	hangar core.HangarService
+	pcinfo core.PCInfoService
+	home   homeState
 	hg     hgState
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp, rmInit bool }

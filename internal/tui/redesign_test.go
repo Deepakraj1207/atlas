@@ -115,17 +115,6 @@ func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	}
 }
 
-func TestSearchActionOpensMySoftwareSearch(t *testing.T) {
-	m := scanFromHome(t, bootWithSystem(t, testSystem))
-	for i := 0; i < 5; i++ {
-		m = press(t, m, "down")
-	}
-	m = press(t, m, "enter")
-	if m.Section() != nav.ProgramRemover || !leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms).CapturesInput() {
-		t.Errorf("Search software should open the search box: section %v", m.Section())
-	}
-}
-
 func TestHeaderAndStatusBarShowRealFacts(t *testing.T) {
 	m := bootWithSystem(t, testSystem)
 	v := m.View()
@@ -159,22 +148,6 @@ func TestUnknownSystemFactsAreLeftOut(t *testing.T) {
 	}
 }
 
-func TestDashboardFiguresAreRealOrMarkedUnknown(t *testing.T) {
-	m := bootWithSystem(t, testSystem)
-	text := dashboardText(m)
-	for _, want := range []string{"Welcome to ATLAS", "What would you like to do?", "› Scan my system", "Search software",
-		"— apps", "— updates", "— runtimes", "8.0 GB in use", "200 GB free of 500 GB on C:"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("dashboard missing %q:\n%s", want, text)
-		}
-	}
-	m = scanFromHome(t, m)
-	text = dashboardText(m)
-	if !strings.Contains(text, "Welcome back") || !strings.Contains(text, "2 apps") || strings.Contains(text, "— apps") {
-		t.Errorf("after a scan the figure is the real count:\n%s", text)
-	}
-}
-
 func TestViewNeverExceedsTerminalWidth(t *testing.T) {
 	m := scanFromHome(t, bootWithSystem(t, testSystem))
 	for _, size := range [][2]int{{40, 10}, {60, 14}, {72, 24}, {80, 24}, {100, 16}, {110, 30}, {120, 30}, {200, 50}} {
@@ -191,27 +164,6 @@ func TestViewNeverExceedsTerminalWidth(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-func TestBigLogoWhereThereIsRoom(t *testing.T) {
-	m := bootWithSystem(t, testSystem)
-	hero := "███████║   ██║   ██║     ███████║███████╗"
-	small := "▄▀▀▄ ▀█▀ █    ▄▀▀▄ ▄▀▀▀"
-	if v := m.View(); !strings.Contains(v, hero) || !strings.Contains(v, "Welcome to ATLAS") {
-		t.Errorf("at 120×30 the large logo sits above the welcome:\n%s", v)
-	}
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
-	if text := dashboardText(next.(Model)); strings.Contains(text, hero) || strings.Contains(text, small) || !strings.Contains(text, "Welcome to ATLAS") {
-		t.Errorf("a small terminal gets the plain welcome only:\n%s", text)
-	}
-	next, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if text := dashboardText(next.(Model)); !strings.Contains(text, small) || strings.Contains(text, hero) {
-		t.Errorf("a medium terminal gets the three-row logo:\n%s", text)
-	}
-	next, _ = m.Update(tea.WindowSizeMsg{Width: 60, Height: 40})
-	if text := dashboardText(next.(Model)); !strings.Contains(text, hero) {
-		t.Errorf("a narrow but tall terminal has room for the large logo:\n%s", text)
 	}
 }
 
@@ -233,34 +185,6 @@ func TestEnterDoesWhatAnEmptyScreenSuggests(t *testing.T) {
 	m = press(t, m, "enter")
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "Look for things to tidy") {
 		t.Errorf("Cleanup with nothing listed: Enter should offer to look:\n%s", m.View())
-	}
-}
-
-// Seen as a first-time user at 120×30: "33 updates are waiting" was the
-// third next step, below the fold, under "Browse and search…". What needs
-// attention comes first; general tips come last.
-func TestNextStepsPutWhatMattersFirst(t *testing.T) {
-	var out bytes.Buffer
-	e := newEnv(t, testManager{id: "a", ups: threeUpdates()})
-	m := checkFromHome(t, scanFromHome(t, bootEnv(t, e, &out)))
-	steps := screens.NextSteps(m.ctx())
-	if !strings.HasPrefix(steps[0], "2 updates are waiting") {
-		t.Errorf("waiting updates should be the first next step: %q", steps)
-	}
-	last := steps[len(steps)-1]
-	browse := -1
-	for i, s := range steps {
-		if strings.HasPrefix(s, "Browse and search") {
-			browse = i
-		}
-	}
-	if browse <= 0 || !strings.Contains(last, "Advanced mode") {
-		t.Errorf("browsing and tips come after what needs doing: %q", steps)
-	}
-
-	fresh, _ := newTestModel(t)
-	if steps := screens.NextSteps(fresh.ctx()); !strings.HasPrefix(steps[0], "Scan your system") {
-		t.Errorf("before a scan, scanning is the first step: %q", steps)
 	}
 }
 
@@ -376,21 +300,6 @@ func TestNoScanOfferWhenSavedDataIsUnavailable(t *testing.T) {
 	}
 }
 
-// On a very short terminal the actions matter more than the tagline.
-func TestShortTerminalShowsActionsNotTheTagline(t *testing.T) {
-	m, _ := newTestModel(t)
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 12})
-	v := next.(Model).View()
-	if strings.Contains(v, "Keep your software tidy") || !strings.Contains(v, "Welcome to ATLAS") {
-		t.Errorf("12 rows: greeting without the tagline:\n%s", v)
-	}
-	for _, want := range []string{"› Scan my system", "Check for updates", "Clean unnecessary files"} {
-		if !strings.Contains(v, want) {
-			t.Errorf("12 rows should show the action %q:\n%s", want, v)
-		}
-	}
-}
-
 // At 80 columns every section is named in the tab bar.
 func TestTabsNameEverySectionAt80Columns(t *testing.T) {
 	m, _ := newTestModel(t)
@@ -403,15 +312,11 @@ func TestTabsNameEverySectionAt80Columns(t *testing.T) {
 	}
 }
 
-// A run that never reported back is shown as unfinished, and comes first in
-// the next steps.
+// A run that never reported back is shown as unfinished.
 func TestUnfinishedRunIsShownAndComesFirst(t *testing.T) {
 	m := scanFromHome(t, bootWithSystem(t, testSystem))
 	m.data.Activity = append([]core.Activity{{Kind: "updates.apply", Title: "Started updating ca-certificates", Outcome: core.OutcomeStarted,
 		Summary: "ATLAS handed the terminal to your package manager, and was closed before the result came back."}}, m.data.Activity...)
-	if steps := screens.NextSteps(m.ctx()); !strings.HasPrefix(steps[0], "ATLAS was closed while a package manager was working") {
-		t.Errorf("the unfinished run should be the first next step: %q", steps)
-	}
 	if v := recorded(m); !strings.Contains(v, "Started updating ca-certificates | Unfinished") {
 		t.Errorf("the record should mark it unfinished:\n%s", v)
 	}

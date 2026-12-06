@@ -304,8 +304,10 @@ func (s *RemoverPrograms) View(ctx Context) string {
 		return head + components.ErrorState{Title: "Could not read the program list", Summary: d.Err, Hint: "Press s to try again."}.Render(t, w)
 	case d.Native && !d.Read:
 		return head + t.Muted.Render("Reading installed programs…")
+	case !d.Native && len(d.Programs) == 0 && ctx.Data.Scan != nil:
+		return head + t.Muted.Render("Scanning your system… Press x to stop.")
 	case !d.Native && len(d.Programs) == 0:
-		msg := "Scan this computer from Home first: the programs your package managers installed appear here."
+		msg := "Press s to scan this computer: the programs your package managers installed appear here."
 		if ctx.Data.Summary != nil {
 			msg = "The saved list has no programs."
 		}

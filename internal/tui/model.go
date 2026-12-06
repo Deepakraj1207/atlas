@@ -74,6 +74,8 @@ type Options struct {
 	// Hangar is App Hangar's engine (winget); nil keeps ATLAS's catalogue
 	// of package-manager apps.
 	Hangar core.HangarService
+	// PCInfo reads what the PC is for Home.
+	PCInfo core.PCInfoService
 	// Autopilot runs Scheduled Tasks; nil turns them off.
 	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
@@ -184,7 +186,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -556,13 +558,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if !ok {
 		return next, cmd
 	}
+	nm, home := nm.ensureHome()
 	nm, live := nm.ensureLive()
 	nm, load := nm.ensureLoaded()
 	nm, tst := nm.syncTester()
-	if live == nil && load == nil && tst == nil {
+	nm, track := nm.trackHome()
+	if home == nil && live == nil && load == nil && tst == nil && track == nil {
 		return nm, cmd
 	}
-	return nm, tea.Batch(cmd, live, load, tst)
+	return nm, tea.Batch(cmd, home, live, load, tst, track)
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -602,6 +606,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateHangar(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateHome(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateAutopilot(msg); ok {

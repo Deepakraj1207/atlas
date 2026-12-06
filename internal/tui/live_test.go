@@ -54,8 +54,8 @@ func TestLiveMonitorComponentTabs(t *testing.T) {
 	det := &fakeDetails{}
 	mon := &gpuMonitor{}
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Monitor: mon, Details: det, Drivers: &fakeDrivers{}})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 130, Height: 60})
-	m = drain(t, next.(Model), m.Init())
+	next, c := m.Update(tea.WindowSizeMsg{Width: 130, Height: 60})
+	m = drain(t, next.(Model), tea.Batch(c, m.Init())) // Home samples too
 	m = press(t, m, "2")
 	m = drain(t, m, func() tea.Msg { return liveTickMsg{} })
 	if det.hw != 0 || det.health != 0 {

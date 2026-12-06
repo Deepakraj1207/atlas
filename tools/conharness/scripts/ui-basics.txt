@@ -1,6 +1,6 @@
 # Start-up, theme, help, resizing and quit (test plan 2.1-2.4, 2.20).
 until 20 Press ? for help
-expect Welcome to ATLAS
+until 10 Right now
 expect │
 snap start
 keys t
@@ -27,5 +27,5 @@ expect 40×10.
 expect quit.
 snap too small 39x9
 resize 120 36
-until 10 Welcome to ATLAS
+until 10 Right now
 keys q

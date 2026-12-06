@@ -94,8 +94,8 @@ func bootSystem(t *testing.T) (Model, *fakeMonitor, *fakeStartup, string) {
 	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "share"))
 	stor := homeOnly{storage.New(home, filepath.Join(root, "data"), nil, nil), home}
 	m := New(Options{ConfigResult: config.Load(filepath.Join(root, "c.yaml")), Monitor: mon, Storage: stor, Startup: st})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
-	return drain(t, next.(Model), m.Init()), mon, st, home
+	next, c := m.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
+	return drain(t, next.(Model), tea.Batch(c, m.Init())), mon, st, home
 }
 
 // homeOnly offers only the home folder, so tests never scan a whole drive.
@@ -122,8 +122,8 @@ func sys(m Model) *screens.System { return m.leaf().(*screens.System) }
 
 func TestSystemMonitor(t *testing.T) {
 	m, mon, _, _ := bootSystem(t)
-	if mon.samples != 0 {
-		t.Fatal("nothing is read until the monitor is open")
+	if mon.samples != 1 {
+		t.Fatalf("Home takes a live reading at start (%d)", mon.samples)
 	}
 	m = press(t, m, "2")
 	if m.Section() != nav.LiveMonitor || mon.samples != 1 {
@@ -192,9 +192,9 @@ func TestSystemMonitor(t *testing.T) {
 		t.Errorf("ended %+v, status %+v", mon.ended, m.Status())
 	}
 
-	// Leaving stops the readings.
+	// Leaving stops the readings (Home reads them too).
 	n := mon.samples
-	m = press(t, m, "1")
+	m = press(t, m, "5")
 	m = drain(t, m, func() tea.Msg { return liveTickMsg{} })
 	if mon.samples != n {
 		t.Errorf("readings continued after leaving: %d → %d", n, mon.samples)

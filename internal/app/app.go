@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -30,6 +31,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/junk"
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/optimizer"
+	"github.com/deepakraj1207/atlas/internal/pcinfo"
 	"github.com/deepakraj1207/atlas/internal/platform"
 	"github.com/deepakraj1207/atlas/internal/regclean"
 	"github.com/deepakraj1207/atlas/internal/remover"
@@ -205,6 +207,31 @@ func Run(opts Options) error {
 		}
 	}
 
+	var pcSvc core.PCInfoService
+	if dataDir != "" {
+		pc := pcinfo.New(filepath.Join(dataDir, "pcinfo"))
+		pc.Drivers = func(ctx context.Context) (int, error) {
+			r, err := drvSvc.Drivers(ctx)
+			return len(r.Drivers), err
+		}
+		switch {
+		case rmSvc != nil && runtime.GOOS == "windows":
+			pc.Programs = func(ctx context.Context) (int, error) {
+				ps, err := rmSvc.Programs(ctx)
+				return len(ps), err
+			}
+		case inv != nil:
+			pc.Programs = func(ctx context.Context) (int, error) {
+				s, ok, err := inv.LatestScan(ctx)
+				if err != nil || !ok {
+					return 0, errors.New("not scanned yet")
+				}
+				return s.AppCount, nil
+			}
+		}
+		pcSvc = pc
+	}
+
 	model := tui.New(tui.Options{
 		ConfigResult:  res,
 		LogPath:       logPath,
@@ -233,6 +260,7 @@ func Run(opts Options) error {
 		Updater:       updSvc,
 		UpdaterNative: runtime.GOOS == "windows",
 		Hangar:        hgSvc,
+		PCInfo:        pcSvc,
 		Autopilot:     ap,
 		Registry:      regclean.New(dataDir, rec, logger),
 		Details:       hwinfo.New(),

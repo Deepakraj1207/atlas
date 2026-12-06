@@ -45,7 +45,9 @@ seven tabs on Windows: a grouped Overview with an install queue (three winget in
 once), Programs with ignore and pin, Windows Update with pause and history, Store,
 Components, Development (pip, npm) and a Schedule kept as a Scheduled Tasks routine (D103).
 App Hangar has StellarHub's catalog of 155 apps, its eight kits with share codes and kit
-files, an install queue and the history of the last 60 batches (D104).
+files, an install queue and the history of the last 60 batches (D104). Home is
+StellarHub's: the PC's model and parts (measured once and saved), live figures, what is
+running or waiting for you, health, and what is coming up (D105).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -116,14 +118,13 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Program Remover** (D102) | done | StellarHub's five tabs: Programs (filters, sorts, details), the six-step uninstall flow (normal, silent, forced; stall handling; leftover review), Batch, Watched install, Quarantine (restore, 7/14/30 days) and History. Linux removes through the package manager, then searches for leftovers |
 | **History tabs** (were Activity History, D90) | done | Everything recorded with its outcome: Program Remover › History removals, App Hangar › History installs, Driver Updater › History drivers; details in Advanced mode. Messages name what failed instead of pointing to a log (D101) |
 | **Scheduled Tasks** (D101) | done | Routines, Calendar, Notifications, Log; engine in ATLAS or `atlas -autopilot` (logon task / systemd user service), one at a time; unattended runs prepare changing steps for review |
-| **Home** | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
+| **Home** (D105) | done | StellarHub's Home: model, type and facts (drivers, programs, free space); Right now (live figures); Components with cards and actions; To review (running and finished activities, driver and program updates, space to free); Health (antivirus, device errors, restore point); Coming up and Recently |
 | **Clear saved list** | done | Settings → preview → confirm; never touches installed software; recorded |
 | **Update checks** | done | winget, Chocolatey, Scoop (Windows); APT, DNF or Zypper (by distribution), Snap, Flatpak (Linux). Read-only, parallel, timeouts, cancellable |
 | **Program Updater** (D103) | done | Windows: Overview (groups, queue), Programs (ignore, pin, search, sort), Windows (groups, pause, history), Store (automatic updates), Components (runtimes, Defender, BIOS card), Development (pip, npm, tools), Schedule (routine in Scheduled Tasks). Linux: Programs (package managers, terminal handover), Development, Schedule |
-| **Home's update tile** | pending | Still counts the package-manager check; moves to Program Updater's results with the Home port |
 | **Installing updates** | done | Preview lists every change, permission prompts, rollback per manager, exact commands (Advanced). Then ATLAS hands the terminal to each package manager |
 | **Elevation** | done | sudo on Linux (password asked by sudo), Windows installers may show UAC, Chocolatey and global Scoop blocked with an explanation unless ATLAS runs as administrator |
-| **Results** | done | Per-step outcome, exit codes and restart notices recorded; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |
+| **Results** | done | Per-step outcome, exit codes and restart notices recorded; updates leave the list only once the computer shows the new version (D79) |
 | **Analysis** (started with `a` in Program Remover › Batch; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
 | **Dependency records** | done | Direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records, used by the removal safety gate; the Dependencies screen was removed in D90 |
 | **Analysis storage** | done | Schema v3; latest analysis kept as one document; cleared with the software list; marked stale after a newer scan |

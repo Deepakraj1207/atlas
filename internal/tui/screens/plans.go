@@ -5,25 +5,7 @@ import (
 	"strings"
 
 	"github.com/deepakraj1207/atlas/internal/core"
-	"github.com/deepakraj1207/atlas/internal/tui/nav"
 )
-
-// QuickAction is one entry of the Dashboard's "What would you like to do?"
-// list. Plan actions open a preview first; the others open a section.
-type QuickAction struct {
-	Label string
-	// Desc is a few words on what it does, shown beside the label.
-	Desc    string
-	Plan    core.ActionPlan
-	Confirm any
-	// Navigate opens Section instead of previewing a plan.
-	Navigate bool
-	Section  nav.Section
-	// Tab is the module's tab to open there, if not the first.
-	Tab string
-	// Search opens Program Remover with the search box active.
-	Search bool
-}
 
 // ScanPlan describes "Scan My System" for the current state.
 func ScanPlan(ctx Context) core.ActionPlan {
@@ -232,19 +214,6 @@ func ClearPlan(ctx Context) core.ActionPlan {
 		p.Available, p.Unavailability = false, "there is no saved list to clear."
 	}
 	return p
-}
-
-// quickActions are Home's actions. The first two preview a read-only
-// task; the rest open the module that does the job.
-func quickActions(ctx Context) []QuickAction {
-	return []QuickAction{
-		{Label: "Scan my system", Desc: "Find what's installed. Only reads", Plan: ScanPlan(ctx), Confirm: StartScanMsg{}},
-		{Label: "Check for updates", Desc: "Newer versions of what you have", Plan: CheckPlan(ctx), Confirm: StartCheckMsg{}},
-		{Label: "Clean unnecessary files", Desc: "Caches, old versions and leftovers", Navigate: true, Section: nav.SuperOptimizer, Tab: "Cleanup"},
-		{Label: "Check privacy and security", Desc: "Protection, tracking, what's open", Navigate: true, Section: nav.PrivacySecurity},
-		{Label: "Find apps to install", Desc: "Free tools that fit what you use", Navigate: true, Section: nav.AppHangar},
-		{Label: "Search software", Desc: "Find anything installed · /", Search: true},
-	}
 }
 
 // TidyFindPlan describes looking for things to tidy.

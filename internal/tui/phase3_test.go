@@ -128,8 +128,9 @@ func threeUpdates() []core.Update {
 func checkFromHome(t *testing.T, m Model) Model {
 	t.Helper()
 	m = press(t, m, "1")
-	m = press(t, m, "right") // Check for Updates
-	m = press(t, m, "enter")
+	m = drain(t, m, func() tea.Msg {
+		return screens.ShowActionPreviewMsg{Plan: screens.CheckPlan(m.ctx()), Confirm: screens.StartCheckMsg{}}
+	})
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "Checking only reads version information") {
 		t.Fatalf("check must preview first:\n%s", m.View())
 	}
@@ -140,7 +141,7 @@ func TestCheckForUpdatesFlow(t *testing.T) {
 	var out bytes.Buffer
 	e := newEnv(t, testManager{id: "a", ups: threeUpdates()}, testManager{id: "b", err: core.ErrSourceUnavailable})
 	m := bootEnv(t, e, &out)
-	if !strings.Contains(dashboardText(m), "— updates") {
+	if !strings.Contains(dashboardText(m), "Check for updates") || !strings.Contains(dashboardText(m), "not checked yet") {
 		t.Error("Home should say updates were not checked yet")
 	}
 	m = checkFromHome(t, m)
@@ -150,8 +151,8 @@ func TestCheckForUpdatesFlow(t *testing.T) {
 	if st := m.Status(); st.Kind != components.StatusSuccess || !strings.Contains(st.Text, "2 updates available") {
 		t.Errorf("status = %+v (held updates must not be counted)", st)
 	}
-	if !strings.Contains(strings.Join(screens.NextSteps(m.ctx()), "\n"), "2 updates are waiting") || !strings.Contains(dashboardText(m), "2 updates") {
-		t.Error("Home should recommend reviewing updates")
+	if !strings.Contains(dashboardText(m), "2 programs to update") {
+		t.Errorf("Home should list the updates to review:\n%s", dashboardText(m))
 	}
 	m = press(t, m, "5")
 	v := m.View()
@@ -209,10 +210,6 @@ func TestUpdateAllPreviewsThenRunsAndRecords(t *testing.T) {
 	}
 	if acts := m.Data().Activity; len(acts) == 0 || acts[0].Kind != "updates.apply" || acts[0].Outcome != core.OutcomeSuccess {
 		t.Errorf("apply must be recorded: %+v", acts)
-	}
-	m = press(t, m, "1")
-	if !strings.Contains(dashboardText(m), "You installed updates after your last scan") {
-		t.Error("Home should suggest a rescan after updates")
 	}
 }
 

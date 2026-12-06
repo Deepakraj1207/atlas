@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"github.com/deepakraj1207/atlas/internal/remover"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,9 +16,11 @@ import (
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/database"
 	"github.com/deepakraj1207/atlas/internal/inventory"
+	"github.com/deepakraj1207/atlas/internal/remover"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
 	"github.com/deepakraj1207/atlas/internal/tui/layout"
 	"github.com/deepakraj1207/atlas/internal/tui/nav"
+	"github.com/deepakraj1207/atlas/internal/tui/screens"
 )
 
 // testScanner is a test double. Its items are test data and never shipped.
@@ -196,8 +197,8 @@ func TestStartsOnHomeWithDefaults(t *testing.T) {
 	if !d.Available || !d.Loaded || d.Summary != nil || len(d.Items) != 0 {
 		t.Errorf("fresh database should load as empty: %+v", d)
 	}
-	if !strings.Contains(dashboardText(m), "— apps") {
-		t.Error("Home should say not yet scanned before the first scan")
+	if v := dashboardText(m); !strings.Contains(v, "Right now") || !strings.Contains(v, "To review") {
+		t.Errorf("Home is StellarHub's dashboard:\n%s", v)
 	}
 }
 
@@ -239,15 +240,9 @@ func TestModeTogglePersistsToConfigFile(t *testing.T) {
 	if res.Err != nil || res.Config.UI.Mode != config.ModeAdvanced {
 		t.Errorf("mode not persisted: %+v err=%v", res.Config, res.Err)
 	}
-	if !strings.Contains(dashboardText(m), "Diagnostics") {
-		t.Error("Advanced mode should reveal diagnostics on Home")
-	}
 	m = press(t, m, "m")
 	if m.Config().UI.Mode != config.ModeSimple {
 		t.Error("second m should return to Simple")
-	}
-	if strings.Contains(dashboardText(m), "Diagnostics") {
-		t.Error("Simple mode should hide diagnostics")
 	}
 }
 
@@ -317,43 +312,6 @@ func TestHelpOverlayOpensAndCloses(t *testing.T) {
 	m = press(t, m, "esc")
 	if m.HelpOpen() {
 		t.Error("esc should close help")
-	}
-}
-
-func TestQuickActionOpensPreviewAndChangesNothing(t *testing.T) {
-	m, path := newTestModel(t)
-	m = press(t, m, "right")
-	m = press(t, m, "enter")
-	if !m.PreviewOpen() {
-		t.Fatal("enter on a quick action should open the preview")
-	}
-	view := m.View()
-	for _, want := range []string{"Check for Updates", "Not available:", "What will happen", "Is it safe?", "Can it be undone?"} {
-		if !strings.Contains(view, want) {
-			t.Errorf("preview missing %q", want)
-		}
-	}
-	m = press(t, m, "esc")
-	if m.PreviewOpen() {
-		t.Error("esc should close the preview")
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Error("previewing must not write anything")
-	}
-}
-
-// Home's last four actions open the module that does the job, without a
-// preview: opening a screen changes nothing.
-func TestDashboardActionsOpenTheirSections(t *testing.T) {
-	for i, want := range map[int]nav.Section{2: nav.SuperOptimizer, 3: nav.PrivacySecurity, 4: nav.AppHangar, 5: nav.ProgramRemover} {
-		m, _ := newTestModel(t)
-		for j := 0; j < i; j++ {
-			m = press(t, m, "down")
-		}
-		m = press(t, m, "enter")
-		if m.PreviewOpen() || m.Section() != want || m.NavFocused() {
-			t.Errorf("action %d: preview open %v, section %v, nav focused %v; want %v", i, m.PreviewOpen(), m.Section(), m.NavFocused(), want)
-		}
 	}
 }
 
@@ -431,7 +389,9 @@ func TestLongPreviewScrollsInsteadOfClipping(t *testing.T) {
 	m, _ := newTestModel(t)
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 16})
 	m = next.(Model)
-	m = press(t, m, "enter") // Scan My System preview
+	m = drain(t, m, func() tea.Msg { // Scan My System's preview
+		return screens.ShowActionPreviewMsg{Plan: screens.ScanPlan(m.ctx()), Confirm: screens.StartScanMsg{}}
+	})
 	if !m.PreviewOpen() || !strings.Contains(m.View(), "more below") {
 		t.Fatalf("a preview taller than the screen must say there is more:\n%s", m.View())
 	}

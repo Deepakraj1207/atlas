@@ -20,7 +20,9 @@ import (
 func scanFromHome(t *testing.T, m Model) Model {
 	t.Helper()
 	m = press(t, m, "1")
-	m = press(t, m, "enter")
+	m = drain(t, m, func() tea.Msg {
+		return screens.ShowActionPreviewMsg{Plan: screens.ScanPlan(m.ctx()), Confirm: screens.StartScanMsg{}}
+	})
 	if !m.PreviewOpen() {
 		t.Fatal("Scan My System should open a preview first")
 	}
@@ -46,10 +48,6 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 	d := m.Data()
 	if d.Summary == nil || d.Summary.AppCount != 2 || d.Summary.ComponentCount != 1 || len(d.Items) != 3 {
 		t.Fatalf("data after scan = %+v", d)
-	}
-	home := dashboardText(m)
-	if !strings.Contains(home, "2 apps") || strings.Contains(home, "Not scanned yet") || !strings.Contains(home, "Scanned just now") {
-		t.Errorf("Home should show the real count and when it was scanned:\n%s", home)
 	}
 
 	m = press(t, m, "4")
@@ -137,10 +135,11 @@ func TestScanCanBeCancelled(t *testing.T) {
 	m := boot(t, inv, filepath.Join(t.TempDir(), "config.yaml"))
 
 	// Start the scan without draining, since the scanner blocks.
+	m = press(t, m, "4")
 	next, _ := m.Update(screens.StartScanMsg{})
 	m = next.(Model)
 	if !m.Scanning() || !strings.Contains(m.View(), "Scanning your system") {
-		t.Fatal("scan should be running and visible on Home")
+		t.Fatalf("scan should be running and visible:\n%s", m.View())
 	}
 	if !strings.Contains(m.View(), "press x to stop") && !strings.Contains(m.View(), "Press x to stop") {
 		t.Error("the way to stop should be shown")
@@ -171,9 +170,6 @@ func TestPartialScanIsExplained(t *testing.T) {
 	m = scanFromHome(t, m)
 	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "couldn't read Test broken.") {
 		t.Errorf("status = %+v", st)
-	}
-	if !strings.Contains(m.View(), "some sources missing") {
-		t.Error("Home should flag the partial scan")
 	}
 	a := m.Data().Activity[0]
 	if !strings.Contains(a.Summary, "couldn't read: Test broken") {
@@ -239,8 +235,8 @@ func TestPreviewOffSkipsOnlyReadOnlyActions(t *testing.T) {
 
 func scanDirect(t *testing.T, m Model) Model {
 	t.Helper()
-	m = press(t, m, "1")
-	return press(t, m, "enter")
+	m = press(t, m, "4")
+	return press(t, m, "s") // Program Remover's scan, as on Linux without a native list
 }
 
 func TestStoreUnavailableIsExplained(t *testing.T) {
@@ -250,15 +246,11 @@ func TestStoreUnavailableIsExplained(t *testing.T) {
 	if m.Status().Kind != components.StatusWarning || !strings.Contains(m.Status().Text, "scanning is off") {
 		t.Errorf("status = %+v", m.Status())
 	}
-	m = press(t, m, "enter")
-	if !strings.Contains(m.View(), "Not available: ATLAS can't open its saved data") {
-		t.Error("scan preview should explain why it is unavailable")
-	}
-	m = press(t, m, "enter")
-	if m.Scanning() {
-		t.Fatal("an unavailable plan must not start")
-	}
 	m = press(t, m, "4")
+	m = press(t, m, "s")
+	if m.Scanning() || m.PreviewOpen() {
+		t.Fatal("an unavailable scan must not start")
+	}
 	if !strings.Contains(m.View(), "can't be loaded") || strings.Contains(m.View(), "permission denied") {
 		t.Error("My Software should show a plain error, details hidden in Simple mode")
 	}
@@ -271,7 +263,7 @@ func TestStoreUnavailableIsExplained(t *testing.T) {
 func TestEmptyProgramsInvitesScan(t *testing.T) {
 	m, _ := newTestModel(t)
 	m = press(t, m, "4")
-	if !strings.Contains(m.View(), "Scan this computer from Home first") {
+	if !strings.Contains(m.View(), "Press s to scan this computer") {
 		t.Fatalf("empty state expected:\n%s", m.View())
 	}
 	m = press(t, m, "s")

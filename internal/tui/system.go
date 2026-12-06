@@ -67,6 +67,9 @@ func (m Model) monitorOpen() bool {
 	if m.benchWantsLive() {
 		return true
 	}
+	if _, home := m.leaf().(*screens.Home); home {
+		return true
+	}
 	s, ok := m.leaf().(*screens.System)
 	return ok && s.MonitorOpen()
 }
