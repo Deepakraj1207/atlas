@@ -572,3 +572,9 @@ func (s *Service) record(a core.Activity) {
 		_, _ = s.Rec.AddActivity(context.Background(), a)
 	}
 }
+
+// Winget runs winget with the source agreements accepted and no prompts
+// (App Hangar's list and search use it too).
+func (s *Service) Winget(ctx context.Context, args ...string) (int, string, error) {
+	return s.winget(ctx, args...)
+}

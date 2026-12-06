@@ -340,7 +340,9 @@ func (m Model) updateUpdater(msg tea.Msg) (Model, tea.Cmd, bool) {
 			if msg.p.St == "down" || msg.p.St == "inst" {
 				q.St = msg.p.St
 			}
-			q.P = msg.p.P
+			if msg.p.P >= 0 { // -1: a line of output without a figure
+				q.P = msg.p.P
+			}
 			if msg.p.MB > 0 {
 				q.MB = msg.p.MB
 			}

@@ -104,7 +104,33 @@ func (s *Service) wingetUpgrade(ctx context.Context, it core.UpdItem, interactiv
 	if src := strings.ToLower(it.Source); src == "msstore" || src == "winget" {
 		args = append(args, "--source", src)
 	}
-	phase, mb := "down", it.MB
+	code, out, err := s.StreamWinget(ctx, exe, args, it.MB, report)
+	if ctx.Err() != nil {
+		return core.UpdResult{St: "cancel", Msg: "Cancelled"}
+	}
+	if err != nil {
+		return core.UpdResult{St: "fail", Msg: core.Sentence(err.Error())}
+	}
+	if Succeeded(code, out) {
+		return core.UpdResult{St: "done"}
+	}
+	if RebootOK(code) {
+		return core.UpdResult{St: "done", Msg: "Installed. Restart the PC to finish.", Reboot: true}
+	}
+	info, reboot := Describe(code, out, it.Name, !strings.EqualFold(it.Source, "msstore"))
+	if reboot {
+		return core.UpdResult{St: "done", Msg: info.Msg, Reboot: true}
+	}
+	return core.UpdResult{St: "fail", Msg: info.Msg, Info: &info}
+}
+
+// StreamWinget runs a winget install or upgrade, reporting the download
+// and install phases read from its output. Windows installs one MSI at a
+// time: refused for another installation, it waits its turn and tries
+// again. mb is the download's size when known. On cancel it returns
+// ctx's error.
+func (s *Service) StreamWinget(ctx context.Context, exe string, args []string, mb float64, report func(core.UpdProgress)) (int, string, error) {
+	phase := "down"
 	onText := func(line string) {
 		if got, tot, ok := DownloadSizes(line); ok {
 			mb = tot
@@ -139,10 +165,10 @@ func (s *Service) wingetUpgrade(ctx context.Context, it core.UpdItem, interactiv
 		var err error
 		code, out, err = s.Stream(ctx, onText, exe, args...)
 		if ctx.Err() != nil {
-			return core.UpdResult{St: "cancel", Msg: "Cancelled"}
+			return code, out, ctx.Err()
 		}
 		if err != nil {
-			return core.UpdResult{St: "fail", Msg: core.Sentence(err.Error())}
+			return code, out, err
 		}
 		if !busyInstall(code, out) || attempt == busyTries-1 {
 			break
@@ -151,22 +177,21 @@ func (s *Service) wingetUpgrade(ctx context.Context, it core.UpdItem, interactiv
 		report(core.UpdProgress{St: "down", MB: mb, Wait: true})
 		select {
 		case <-ctx.Done():
-			return core.UpdResult{St: "cancel", Msg: "Cancelled"}
+			return code, out, ctx.Err()
 		case <-time.After(busyWait):
 		}
 	}
-	if code == 0 || successRE.MatchString(out) {
-		return core.UpdResult{St: "done"}
-	}
-	if wingetRebootOK[HexCode(code)] {
-		return core.UpdResult{St: "done", Msg: "Installed. Restart the PC to finish.", Reboot: true}
-	}
-	info, reboot := Describe(code, out, it.Name, !strings.EqualFold(it.Source, "msstore"))
-	if reboot {
-		return core.UpdResult{St: "done", Msg: info.Msg, Reboot: true}
-	}
-	return core.UpdResult{St: "fail", Msg: info.Msg, Info: &info}
+	return code, out, nil
 }
+
+// Succeeded says whether winget's answer means the install worked.
+func Succeeded(code int, out string) bool { return code == 0 || successRE.MatchString(out) }
+
+// RebootOK: installed, and the PC must restart to finish.
+func RebootOK(code int) bool { return wingetRebootOK[HexCode(code)] }
+
+// WingetPath is winget's path, or "" when it isn't on this PC.
+func (s *Service) WingetPath() string { return s.has("winget") }
 
 func (s *Service) pkgInstall(ctx context.Context, it core.UpdItem, report func(core.UpdProgress)) core.UpdResult {
 	var exe string

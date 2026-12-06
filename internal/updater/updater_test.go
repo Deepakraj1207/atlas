@@ -224,6 +224,8 @@ func fakeService(t *testing.T) *Service {
 		switch n {
 		case "winget", "python3", "node", "npm", "git":
 			return "/bin/" + n, nil
+		case "py": // Windows' Python launcher
+			return "/bin/python3", nil
 		}
 		return "", errors.New("missing")
 	}
