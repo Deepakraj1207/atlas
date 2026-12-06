@@ -17,31 +17,44 @@ import (
 func par(ctx context.Context, fn func(o, n int), size, threads, reps int) (float64, error) {
 	best := 0.0
 	sl := (size / threads) &^ 4095
-	for range reps {
+	// passes is how often each thread runs fn per timing. Windows' clock can
+	// tick only every 15.6 ms, so a run shorter than minRun could measure
+	// as no time at all: then the passes double and the run is repeated.
+	const minRun = 30 * time.Millisecond
+	passes := 1
+	for done := 0; done < reps; {
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		var ready, done sync.WaitGroup
+		var ready, finished sync.WaitGroup
 		start := make(chan struct{})
+		n := passes
 		for i := range threads {
 			ready.Add(1)
-			done.Add(1)
+			finished.Add(1)
 			go func() {
-				defer done.Done()
+				defer finished.Done()
 				runtime.LockOSThread()
 				defer runtime.UnlockOSThread()
 				fullSpeed()
 				ready.Done()
 				<-start
-				fn(i*sl, sl)
+				for range n {
+					fn(i*sl, sl)
+				}
 			}()
 		}
 		ready.Wait()
 		t0 := time.Now()
 		close(start)
-		done.Wait()
-		dt := time.Since(t0).Seconds()
-		best = max(best, float64(sl*threads)/dt/1e9)
+		finished.Wait()
+		dt := time.Since(t0)
+		if dt < minRun && passes < 1<<16 {
+			passes *= 2
+			continue
+		}
+		done++
+		best = max(best, float64(sl*threads*n)/dt.Seconds()/1e9)
 	}
 	return best, nil
 }
@@ -58,16 +71,23 @@ func chaseBuild(nbytes int, rnd *rand.Rand) []uint64 {
 	return buf
 }
 
-// chase walks the cycle and returns the time of one step in ns.
+// chase walks the cycle and returns the time of one step in ns. It walks
+// in batches of steps for at least 20 ms, so that a clock that ticks only
+// every 15.6 ms (Windows) still measures it.
 func chase(buf []uint64, steps int) float64 {
 	p := uint64(0)
+	total := 0
 	t0 := time.Now()
-	for range steps {
-		p = buf[p]
+	var d time.Duration
+	for total == 0 || d < 20*time.Millisecond {
+		for range steps {
+			p = buf[p]
+		}
+		total += steps
+		d = time.Since(t0)
 	}
-	d := time.Since(t0)
 	sink.Add(p)
-	return float64(d.Nanoseconds()) / float64(steps)
+	return float64(d.Nanoseconds()) / float64(total)
 }
 
 // memory is StellarHub's memory test.
