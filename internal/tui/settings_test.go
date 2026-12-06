@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,11 @@ func toSetting(t *testing.T, m Model, tab, id string) Model {
 
 func TestSettingsAppearance(t *testing.T) {
 	m, path := newTestModel(t)
-	if tabs := m.Screen(nav.Settings).(*screens.Module).Tabs(); strings.Join(tabs, " ") != "Appearance Home General Data Shortcuts Administrator Updates About" {
+	want := "Appearance Home General Data Shortcuts Administrator Updates About"
+	if runtime.GOOS == "windows" {
+		want = "Appearance Home General Tools Data Shortcuts Administrator Updates About"
+	}
+	if tabs := m.Screen(nav.Settings).(*screens.Module).Tabs(); strings.Join(tabs, " ") != want {
 		t.Fatalf("tabs %v", tabs)
 	}
 	m = press(t, m, ",")

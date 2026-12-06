@@ -1410,7 +1410,7 @@ Short, dated records of choices that shape the code.
 ## D106. Settings are StellarHub's settings
 
 - **Context:** StellarHub's Settings (`ui/js/shell.js`, `ui/js/core.js`) are one page
-  with sections: Appearance, Home, General, Windows tools, Data, Shortcuts,
+  with sections: Appearance, Home, General, Tools, Data, Shortcuts,
   Administrator, Updates and About. ATLAS's Settings were one list of switches.
 - **Decision:** port the sections as tabs (GPL-3.0). `↑` `↓` choose, `Enter` or
   `Space` change a row (cycle its choices, turn it on or off, or start typing), and
@@ -1432,8 +1432,8 @@ Short, dated records of choices that shape the code.
     - Confirm anything that cannot be undone: always, and can't be turned off.
     - Live data refresh rate: Fast 0.5 s, Normal 1 s, Saver 2 s.
     - Detail, keyboard hints, preview read-only actions and AI explanations.
-    - The saved software list (Linux).
-  - **Windows tools:** StellarHub's 21 shortcuts (Device Manager, Disk Management,
+    - Clearing the saved software list from the last scan.
+  - **Tools:** StellarHub's 21 shortcuts (Device Manager, Disk Management,
     Event Viewer and so on), opened with `start`. Hidden on Linux.
   - **Data:**
     - Export to Downloads (`atlas-settings-<date>.yaml`, never over an existing

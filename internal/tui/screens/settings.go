@@ -332,7 +332,7 @@ func (s *SettingsTab) rows(ctx Context) []setRow {
 			setRow{id: "ai", label: "AI explanations", value: aiValue(ctx), toggle: boolp(ctx.Config.AI.Enabled), sub: aiHelp(ctx),
 				act: func(ctx Context, _ int) tea.Cmd { return send(SetAIEnabledMsg{Enabled: !ctx.Config.AI.Enabled}) }},
 		)
-		if ctx.Data.Available && runtime.GOOS != "windows" {
+		if ctx.Data.Available {
 			rows = append(rows, setRow{id: "saved", label: "Saved software list", button: savedListValue(ctx),
 				sub: "Delete the list ATLAS saved from your last scan. No software on your computer is touched.",
 				act: func(ctx Context, _ int) tea.Cmd {
