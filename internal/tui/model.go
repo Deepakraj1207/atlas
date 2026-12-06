@@ -149,6 +149,8 @@ type Model struct {
 	readSys  func() platform.SystemInfo
 
 	helpOpen bool
+	// pal is the command palette (Ctrl+K or /); nil when closed.
+	pal *palette
 	// overlayScroll is the scroll offset of the help or preview overlay.
 	overlayScroll int
 	preview       *core.ActionPlan
@@ -1073,6 +1075,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	if m.pal != nil {
+		return m.paletteKey(key)
+	}
 	if m.helpOpen {
 		switch k {
 		case "?", "esc", "q", "enter":
@@ -1091,6 +1096,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	cur := m.screens[m.nav.Current()]
 	if ic, ok := cur.(screens.InputCapturer); ok && ic.CapturesInput() {
 		return m.updateScreen(key)
+	}
+	if k == "ctrl+k" {
+		return m.openPalette()
 	}
 	selfScroll := isSelfScrolling(cur)
 
@@ -1130,7 +1138,7 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.setTheme(m.cfg.UI.Theme.Toggle())
 	case "/":
 		if !m.searchHere() {
-			return m.startSearch()
+			return m.openPalette()
 		}
 	case "esc":
 		if b, ok := cur.(screens.BackHandler); ok && b.HandlesBack(m.ctx()) {
@@ -1317,7 +1325,7 @@ func (m Model) View() string {
 		return t.Warning.Width(max(l.Width, 1)).Render(msg)
 	}
 
-	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen {
+	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen && m.pal == nil {
 		if v, ok := fs.FullScreen(l.Width, l.Height); ok {
 			return v
 		}
@@ -1448,6 +1456,8 @@ func (m Model) content() string {
 	switch {
 	case m.preview != nil:
 		body, m.overlayScroll = components.Scroll(m.theme, components.ActionPreview(m.theme, w, *m.preview, ctx.Advanced()), w, h, m.overlayScroll)
+	case m.pal != nil:
+		body = m.paletteView(w, h)
 	case m.helpOpen:
 		body, m.overlayScroll = components.Scroll(m.theme, components.Help(m.theme, w, m.helpContext(), m.helpGroups()), w, h, m.overlayScroll)
 	case m.answer != nil:
@@ -1480,6 +1490,9 @@ func (m Model) hints() []components.KeyHint {
 			return []components.KeyHint{{Key: "enter", Desc: "continue"}, {Key: "esc", Desc: "cancel"}, {Key: "↑/↓", Desc: "scroll"}, {Key: "m", Desc: "mode"}}
 		}
 		return []components.KeyHint{{Key: "esc", Desc: "close preview"}, {Key: "↑/↓", Desc: "scroll"}, {Key: "m", Desc: "mode"}}
+	}
+	if m.pal != nil {
+		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "open"}, {Key: "esc", Desc: "close"}}
 	}
 	if m.helpOpen {
 		return []components.KeyHint{{Key: "esc", Desc: "close help"}, {Key: "↑/↓", Desc: "scroll"}}

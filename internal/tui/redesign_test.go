@@ -85,9 +85,10 @@ func TestNarrowTerminalsMoveThroughTabs(t *testing.T) {
 // Esc first closes what a screen has open; only then does it leave.
 func TestEscClosesTheScreensOwnThingsFirst(t *testing.T) {
 	m := scanFromHome(t, bootWithSystem(t, testSystem))
+	m = press(t, m, "4")
 	m = press(t, m, "/")
 	if m.Section() != nav.ProgramRemover {
-		t.Fatalf("/ should open My Software, got %v", m.Section())
+		t.Fatalf("/ in Program Remover's list searches it, got %v", m.Section())
 	}
 	sw := leafOf(m, nav.ProgramRemover).(*screens.RemoverPrograms)
 	if !sw.CapturesInput() {

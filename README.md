@@ -432,7 +432,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `Esc` | Back: close what's open, then move to the module list (`↑` `↓`, `Enter` to open) |
 | `1`–`9`, `0`, `-`, `=`, `.`, `,` · `Tab` | Jump to a module (see the table above) · next module |
 | `←` `→` | Next / previous tab in a module |
-| `/` | Search your programs, from anywhere |
+| `Ctrl+K` · `/` | The command palette: type to find a module, a section or an action, `↑` `↓` to choose, `Enter` to open or run it (`/` searches the list itself in Program Remover, Processes and the App Hangar catalog) |
 | `?` | Help for the current screen |
 | `m` · `t` | Simple / Advanced mode · dark / light theme (both remembered) |
 | `PgUp` `PgDn` | Scroll when a screen doesn't fit |

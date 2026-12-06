@@ -13,6 +13,24 @@ expect Quit ATLAS
 snap help
 keys esc
 gone 10 Keyboard help
+# The command palette: Ctrl+K or /, type, Enter opens.
+keys ctrl+k
+until 10 Search modules, sections and actions
+expect MODULES
+expect ACTIONS
+snap palette
+type duplicate
+until 10 Find duplicate files
+expect Storage Checker › Duplicates
+snap palette search
+keys enter
+until 10 [Duplicates]
+keys /
+until 10 Search modules, sections and actions
+keys esc
+gone 10 Search modules, sections and actions
+keys 1
+until 10 Right now
 resize 72 24
 until 10 1 Home
 snap narrow 72x24

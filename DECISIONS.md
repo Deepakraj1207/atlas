@@ -1464,3 +1464,39 @@ Short, dated records of choices that shape the code.
   - Installing features automatically.
   - Turning "Confirm anything that cannot be undone" off: ATLAS always asks for `r`.
   - Downloading and installing updates from inside the app.
+
+## D107. The command palette is StellarHub's
+
+- **Context:** StellarHub's palette (`ui/js/shell.js`, Ctrl+K or the search button)
+  finds a module, one of its sections or an action and opens or runs it. ATLAS's `/`
+  only searched Program Remover's list.
+- **Decision:** port it (GPL-3.0). `Ctrl+K` or `/` opens it; `/` still searches the
+  list itself where a screen has one (Program Remover › Programs, Live Monitor ›
+  Processes, App Hangar › Catalog).
+  - **Rows:** the modules, then StellarHub's actions: its built-in list followed by
+    each module's, in the dock's order. Sections (each module's tabs, shown as
+    "Module › Tab") join while you type.
+  - **Filter:** every typed word must appear, in any order, ignoring case and
+    accents. At most 40 rows. With nothing found: "Nothing matches "…". Try
+    "drivers", "disk" or "clean"."
+  - **Keys:** `↑` `↓` (wrapping) choose, `Enter` opens a module or tab or runs an
+    action, `Esc` closes.
+  - A module that is busy shows its progress on its row; one that finished while you
+    were elsewhere shows "Finished" or "Needs a look".
+  - "Switch to light mode", "Switch to dark mode" and "Match the light or dark
+    background of the terminal" show only while they would change something, and
+    are saved as Settings' Mode row saves them.
+  - An action whose tab ATLAS doesn't show is left out (for example "Fix broken
+    registry entries" while the registry cleaner is off). Actions about Windows
+    itself are only offered on Windows. On Linux "What is taking up drive C:"
+    becomes "What is taking up the drive", and "See Windows warnings and errors"
+    becomes "See the system's warnings and errors".
+  - Every action opens the tab that does the job, so its preview still comes first.
+- **Not reproduced:**
+  - The actions for features ATLAS doesn't have: "Change the interface size", "Change
+    the animation intensity", "Change the sound volume", "Open or close the
+    always-on-top widget", "Change the DNS server", "Scan for threats with Microsoft
+    Defender" and hunter mode ("Which program is this window").
+  - The palette's icons, spring highlight, sounds and the dock peek.
+  - "Create a restore point", "See … backups", the profile switches and "Open the
+    last weekly report" come with those features.
