@@ -14,7 +14,7 @@ keys right
 until 90 and their details || Could not read it
 absent Could not read it
 expect [All drivers]
-keys down down
+keys down
 until 30 Hardware ID
 snap drivers list
 keys right

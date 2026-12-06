@@ -115,8 +115,10 @@ func prop(set windows.DevInfo, data *windows.DevInfoData, key windows.DEVPROPKEY
 			if ft == 0 {
 				return ""
 			}
-			t := time.Date(1601, 1, 1, 0, 0, 0, 0, time.UTC).Add(time.Duration(ft/10) * time.Microsecond)
-			return t.Format("2006-01-02")
+			// Filetime.Nanoseconds counts from 1970; a time.Duration from 1601
+			// overflows (it holds 292 years).
+			f := windows.Filetime{LowDateTime: uint32(ft), HighDateTime: uint32(ft >> 32)}
+			return time.Unix(0, f.Nanoseconds()).UTC().Format("2006-01-02")
 		}
 		return ""
 	}

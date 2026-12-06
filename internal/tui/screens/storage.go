@@ -463,7 +463,7 @@ func (s *Storage) idleView(ctx Context, w int) []string {
 	if s.sh.Other != "" {
 		other = "Other folder: " + s.sh.Other
 	}
-	rows = append(rows, s.placeRow(t, s.sh.Place >= len(d.StoragePlaces), other, "", labelW, w-4))
+	rows = append(rows, s.placeRow(t, s.sh.Place >= len(d.StoragePlaces), other, "", max(labelW, w-10), w-4)) // no space column: the whole width
 	if s.typing {
 		rows = append(rows, "", t.Muted.Render("Folder to scan: ")+s.in.View())
 	}

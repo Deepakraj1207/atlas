@@ -1058,7 +1058,7 @@ func healthPanels(ctx Context, w int) []livePanel {
 		if len(problems) == 1 {
 			head = "! 1 device with errors"
 		}
-		top = append(top, t.Warning.Render(head), t.Muted.Render(components.Truncate(problems[0].Device+": "+problems[0].Problem+".", ww)))
+		top = append(top, t.Warning.Render(head), t.Muted.Render(components.Truncate(problems[0].Device+": "+strings.TrimSuffix(problems[0].Problem, ".")+".", ww)))
 	}
 	top = append(top, "")
 	boot := l.At.Add(-l.Uptime)

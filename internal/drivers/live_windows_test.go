@@ -23,10 +23,16 @@ func TestDriversReadThisComputer(t *testing.T) {
 	if len(r.Drivers) == 0 {
 		t.Fatal("no drivers")
 	}
-	dated := 0
+	dated, inbox := 0, 0
 	for i, d := range r.Drivers {
 		if d.Date != "" {
 			dated++
+			if d.Date < "1990" || d.Date > time.Now().AddDate(1, 0, 0).Format("2006") {
+				t.Errorf("impossible date %s for %s", d.Date, d.Name)
+			}
+		}
+		if d.Inbox {
+			inbox++
 		}
 		if d.Name == "" || d.Version == "" || d.Instance == "" || d.Status == "" {
 			t.Errorf("incomplete driver %+v", d)
@@ -37,6 +43,9 @@ func TestDriversReadThisComputer(t *testing.T) {
 	}
 	if dated == 0 {
 		t.Error("no driver has a date")
+	}
+	if inbox == 0 {
+		t.Error("no driver is marked as included with Windows")
 	}
 	t.Logf("%d drivers, %d problems", len(r.Drivers), len(r.Problems))
 
