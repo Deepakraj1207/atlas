@@ -76,6 +76,9 @@ type Options struct {
 	Hangar core.HangarService
 	// PCInfo reads what the PC is for Home.
 	PCInfo core.PCInfoService
+	// Profiles switches Normal, Gaming and Quiet (Windows only; nil
+	// elsewhere).
+	Profiles core.ProfileService
 	// TermDark is whether the terminal's background is dark, for
 	// Settings › Appearance › Match the terminal (nil: dark).
 	TermDark *bool
@@ -190,7 +193,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo, prof: opts.Profiles},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -253,6 +256,7 @@ func New(opts Options) Model {
 	m.showRegistryTab()
 	m.openAt()
 	m.status = m.startupStatus()
+	m.initProfiles()
 	return m
 }
 
@@ -419,7 +423,7 @@ func (m Model) Init() tea.Cmd {
 	if atlasCheckAtStart {
 		check = func() tea.Msg { return atlasCheckTick{} }
 	}
-	return tea.Batch(m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem(), check)
+	return tea.Batch(m.profileTick(), m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem(), check)
 }
 
 // Accessors used by tests.
@@ -544,6 +548,7 @@ func (m Model) ctx() screens.Context {
 		Managers:        managers,
 		AnalysisSources: anaSources,
 		Tidiers:         tidiers,
+		ProfileDenied:   m.profileDenied,
 		AI:              m.aiStatus(),
 		Elevated:        m.elevated,
 		Data:            m.dataView(),
@@ -629,6 +634,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateTester(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateProfiles(msg); ok {
 		return next, cmd
 	}
 	switch msg := msg.(type) {
@@ -950,7 +958,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(cmds...)
 
 	case spinner.TickMsg:
-		if !m.busy() {
+		if !m.busy() || m.noAnimations() {
 			return m, nil
 		}
 		var cmd tea.Cmd
@@ -1078,6 +1086,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.pal != nil {
 		return m.paletteKey(key)
 	}
+	if m.more.pf.open {
+		return m.chooserKey(k)
+	}
 	if m.helpOpen {
 		switch k {
 		case "?", "esc", "q", "enter":
@@ -1099,6 +1110,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if k == "ctrl+k" {
 		return m.openPalette()
+	}
+	if k == "ctrl+p" {
+		return m.openChooser()
 	}
 	selfScroll := isSelfScrolling(cur)
 
@@ -1236,6 +1250,7 @@ func (m Model) startSearch() (tea.Model, tea.Cmd) {
 func (m Model) quit() (tea.Model, tea.Cmd) {
 	m.cancelTasks()
 	m.more.stopAll()
+	m.restoreProfileOnQuit()
 	m.log.Info("quit requested")
 	return m, tea.Quit
 }
@@ -1325,7 +1340,7 @@ func (m Model) View() string {
 		return t.Warning.Width(max(l.Width, 1)).Render(msg)
 	}
 
-	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen && m.pal == nil {
+	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen && m.pal == nil && !m.more.pf.open {
 		if v, ok := fs.FullScreen(l.Width, l.Height); ok {
 			return v
 		}
@@ -1336,11 +1351,13 @@ func (m Model) View() string {
 	healthText, healthTone := d.Health()
 	if l.ShowHeader {
 		b.WriteString(components.Header(t, l.Width, components.HeaderInfo{
-			Version: displayVersion(m.version),
-			Status:  healthText,
-			Tone:    healthTone,
-			System:  m.systemSummary(),
-			Mode:    m.cfg.UI.Mode.Label(),
+			Version:     displayVersion(m.version),
+			Status:      healthText,
+			Tone:        healthTone,
+			System:      m.systemSummary(),
+			Mode:        m.cfg.UI.Mode.Label(),
+			Profile:     m.profileLabel(),
+			ProfileBusy: m.more.pf.busy != "",
 		}))
 		b.WriteString("\n\n") // and a blank gutter above the content
 	}
@@ -1458,6 +1475,8 @@ func (m Model) content() string {
 		body, m.overlayScroll = components.Scroll(m.theme, components.ActionPreview(m.theme, w, *m.preview, ctx.Advanced()), w, h, m.overlayScroll)
 	case m.pal != nil:
 		body = m.paletteView(w, h)
+	case m.more.pf.open:
+		body = m.chooserView(w)
 	case m.helpOpen:
 		body, m.overlayScroll = components.Scroll(m.theme, components.Help(m.theme, w, m.helpContext(), m.helpGroups()), w, h, m.overlayScroll)
 	case m.answer != nil:
@@ -1493,6 +1512,9 @@ func (m Model) hints() []components.KeyHint {
 	}
 	if m.pal != nil {
 		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "open"}, {Key: "esc", Desc: "close"}}
+	}
+	if m.more.pf.open {
+		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "switch"}, {Key: "esc", Desc: "close"}}
 	}
 	if m.helpOpen {
 		return []components.KeyHint{{Key: "esc", Desc: "close help"}, {Key: "↑/↓", Desc: "scroll"}}

@@ -49,6 +49,8 @@ type Context struct {
 	// System is what is known about the computer; nil until it has been
 	// read.
 	System *platform.SystemInfo
+	// ProfileDenied is true for an app a profile never closes.
+	ProfileDenied func(exe string) bool
 	// NavFocused is true while the arrow keys move through the sections,
 	// so a screen's own list isn't the one with focus.
 	NavFocused bool
@@ -59,6 +61,8 @@ type Context struct {
 
 // DataView is the root model's read-only snapshot of saved data.
 type DataView struct {
+	// Profile is Normal, Gaming or Quiet (Windows).
+	Profile ProfileView
 	// Available is false when the database could not be opened.
 	Available bool
 	StoreErr  string

@@ -23,6 +23,7 @@ type SetKind int
 const (
 	SetAppearance SetKind = iota
 	SetHome
+	SetProfiles
 	SetGeneral
 	SetTools
 	SetData
@@ -85,6 +86,9 @@ type SettingsTab struct {
 	in      textinput.Model
 	// custom shows the colour fields although the colours are a pair.
 	custom bool
+	// picking is the profile whose "Add an app" list is open; pick its row.
+	picking string
+	pick    int
 }
 
 // NewSettingsTab creates a Settings tab.
@@ -105,11 +109,11 @@ func (s *SettingsTab) Cursor() int { return s.cursor }
 // SelfScrolling: the tab keeps the focused row on screen.
 func (s *SettingsTab) SelfScrolling() bool { return true }
 
-// CapturesInput while text is typed.
-func (s *SettingsTab) CapturesInput() bool { return s.editing != "" }
+// CapturesInput while text is typed or apps are picked.
+func (s *SettingsTab) CapturesInput() bool { return s.editing != "" || s.picking != "" }
 
-// HandlesBack: Esc stops typing.
-func (s *SettingsTab) HandlesBack(Context) bool { return s.editing != "" }
+// HandlesBack: Esc stops typing or picking.
+func (s *SettingsTab) HandlesBack(Context) bool { return s.editing != "" || s.picking != "" }
 
 // setRow is one row: StellarHub's .set, a label, a line under it and a
 // control (a switch, a choice, a button, or nothing).
@@ -131,6 +135,8 @@ type setRow struct {
 	editDone func(ctx Context, text string) tea.Cmd
 	// muted rows say something but can't be changed.
 	muted bool
+	// group starts a card (Settings › Profiles): "title|line|chip".
+	group string
 }
 
 func setUI(what string, apply func(*config.Config)) tea.Cmd {
@@ -175,6 +181,8 @@ func (s *SettingsTab) title() (string, string) {
 		return "Appearance", "How ATLAS looks."
 	case SetHome:
 		return "Home", "What you see when you open ATLAS."
+	case SetProfiles:
+		return "Profiles", "One key to get your PC ready for a game, or to save battery. Switching back puts everything as it was. Ctrl+P switches."
 	case SetGeneral:
 		return "General", "How the app behaves."
 	case SetTools:
@@ -286,6 +294,9 @@ func (s *SettingsTab) rows(ctx Context) []setRow {
 				v := []string{config.StartHome, config.StartMonitor, config.StartLast}[n]
 				return setUI("ATLAS opens on "+[]string{"Home", "Live Monitor", "the module you left it on"}[n], func(c *config.Config) { c.UI.StartView = v })
 			}}}
+
+	case SetProfiles:
+		return profileRows(ctx)
 
 	case SetGeneral:
 		rate := 1
@@ -489,6 +500,9 @@ func (s *SettingsTab) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		}
 		return s, nil
 	}
+	if s.picking != "" && s.editing == "" {
+		return s, s.pickKey(key.String(), ctx)
+	}
 	rows := s.rows(ctx)
 	if s.editing != "" {
 		switch key.String() {
@@ -500,6 +514,9 @@ func (s *SettingsTab) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 			id, text := s.editing, s.in.Value()
 			s.editing = ""
 			s.in.Blur()
+			if strings.HasSuffix(id, ".type") {
+				return s, s.typedApp(ctx, text)
+			}
 			for _, r := range rows {
 				if r.id == id && r.editDone != nil {
 					return s, r.editDone(ctx, text)
@@ -527,6 +544,9 @@ func (s *SettingsTab) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 	case "enter", " ":
 		r := rows[s.cursor]
 		switch {
+		case strings.HasSuffix(r.id, ".add"):
+			s.picking, s.pick = strings.TrimSuffix(r.id, ".add"), 0
+			return s, send(LoadProfileCandidatesMsg{})
 		case r.edit != "":
 			s.editing = r.id
 			s.in.Placeholder = r.edit
@@ -554,6 +574,9 @@ func (s *SettingsTab) Hints(ctx Context) []components.KeyHint {
 	if s.editing != "" {
 		return updHint("enter", "save", "esc", "cancel")
 	}
+	if s.picking != "" {
+		return updHint("↑/↓", "choose", "space", "add or remove", "a", "type a name", "r", "look again", "esc", "done")
+	}
 	rows := s.rows(ctx)
 	if len(rows) == 0 {
 		return nil
@@ -579,6 +602,9 @@ func (s *SettingsTab) View(ctx Context) string {
 	return headed(ctx, "Settings", "Saved as soon as you change them", func(ctx Context) string {
 		t := ctx.Theme
 		w := ctx.Width()
+		if s.picking != "" {
+			return s.pickView(ctx, w)
+		}
 		rows := s.rows(ctx)
 		s.cursor = min(s.cursor, max(len(rows)-1, 0))
 		lines := []string{t.Heading.Render(title)}
@@ -590,7 +616,12 @@ func (s *SettingsTab) View(ctx Context) string {
 			lines = append(lines, t.Muted.Render("These are Windows' tools."))
 		}
 		selStart, selEnd := 0, 0
+		group := ""
 		for i, r := range rows {
+			if r.group != "" && r.group != group {
+				group = r.group
+				lines = append(lines, groupLines(ctx, r.group, w)...)
+			}
 			if i == s.cursor {
 				selStart = len(lines)
 			}

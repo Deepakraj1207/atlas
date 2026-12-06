@@ -29,6 +29,15 @@ keys /
 until 10 Search modules, sections and actions
 keys esc
 gone 10 Search modules, sections and actions
+# Profiles: the chooser only opens and closes; nothing is switched.
+keys ctrl+p
+until 10 Change what profiles do
+expect Everything as you set it.
+expect Best performance, fewer interruptions.
+expect Saves battery and keeps the fans down.
+snap profiles
+keys esc
+gone 10 Change what profiles do
 keys 1
 until 10 Right now
 resize 72 24

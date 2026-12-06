@@ -29,6 +29,7 @@ var (
 		{Key: "1 … 9, 0, -, =, ., ,", Desc: "Jump to a module (0 Benchmark, - Device Tester, = Scheduled Tasks, . AI Tools, , Settings)"},
 		{Key: "tab / shift+tab", Desc: "Next / previous module"},
 		{Key: "← →", Desc: "Next / previous tab in a module"},
+		{Key: "ctrl+p", Desc: "Profiles (Windows): Normal, Gaming or Quiet"},
 		{Key: "ctrl+k or /", Desc: "Search modules, sections and actions, then Enter opens or runs one (/ searches the list in Program Remover, Processes and the App Hangar catalog)"},
 		{Key: "pgup / pgdn", Desc: "Scroll a long screen"},
 	}

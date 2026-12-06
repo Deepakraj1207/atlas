@@ -51,6 +51,15 @@ type palAction struct {
 	run  func(Model) (tea.Model, tea.Cmd)
 }
 
+// profileNot: profiles exist and name isn't on.
+func profileNot(name string) func(Model) bool {
+	return func(m Model) bool { return m.more.prof != nil && m.activeProfile() != name }
+}
+
+func chooseProfile(name string) func(Model) (tea.Model, tea.Cmd) {
+	return func(m Model) (tea.Model, tea.Cmd) { return m.Update(screens.ProfileChooseMsg{Name: name}) }
+}
+
 // palActions are StellarHub's built-in actions and then each module's, in
 // the dock's order. An action whose tab ATLAS doesn't show is left out.
 func palActions() []palAction {
@@ -92,6 +101,10 @@ func palActions() []palAction {
 		{t: "Switch to light mode", when: not(config.ColorLight), run: mode(config.ColorLight)},
 		{t: "Switch to dark mode", when: not(config.ColorDark), run: mode(config.ColorDark)},
 		{t: "Match the light or dark background of the terminal", when: not(config.ColorSystem), run: mode(config.ColorSystem)},
+		// Profiles (profiles.js)
+		{t: "Switch to the Gaming profile", when: profileNot(config.ProfileGaming), run: chooseProfile(config.ProfileGaming)},
+		{t: "Switch to the Quiet profile", when: profileNot(config.ProfileQuiet), run: chooseProfile(config.ProfileQuiet)},
+		{t: "Back to the Normal profile", when: profileNot(config.ProfileNormal), run: chooseProfile(config.ProfileNormal)},
 
 		// Live Monitor
 		{t: "See which processes use the most CPU", sec: nav.LiveMonitor, tab: "Processes"},

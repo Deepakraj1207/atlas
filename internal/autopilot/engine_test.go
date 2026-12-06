@@ -436,3 +436,24 @@ func TestCheckExplains(t *testing.T) {
 		t.Errorf("checking drivers only reads: %+v", res.Acts[2])
 	}
 }
+
+func TestCalmProfileHoldsRunsBack(t *testing.T) {
+	f := setup(t)
+	calm := true
+	f.s.d.Calm = func() bool { return calm }
+	r := weekly()
+	r.Acts = []core.RoutineItem{routines.NewItem("a", "drvScan")}
+	f.save(t, r)
+	f.step(t)
+	f.now = f.now.Add(time.Hour + time.Minute)
+	f.step(t)
+	if f.drv.searches != 0 {
+		t.Fatal("ran while a profile with Calm ATLAS was on")
+	}
+	calm = false
+	f.now = f.now.Add(time.Minute)
+	f.step(t)
+	if f.drv.searches != 1 {
+		t.Fatalf("searches %d", f.drv.searches)
+	}
+}

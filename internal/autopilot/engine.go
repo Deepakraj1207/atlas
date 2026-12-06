@@ -33,6 +33,9 @@ type Deps struct {
 	Elevated bool
 	// Background is true in "atlas -autopilot".
 	Background bool
+	// Calm is true while a profile with "Calm ATLAS" is on (Gaming by
+	// default): runs wait as in full screen, and only errors notify.
+	Calm func() bool
 
 	Junk      core.JunkService
 	Drivers   core.DriverService
@@ -295,7 +298,7 @@ func (s *Service) tick(ctx context.Context) {
 	now := s.now()
 	pr := &probes{s: s, ctx: ctx}
 	nt := s.Notify()
-	gaming := nt.NoGame && pr.full() > 0
+	gaming := nt.NoGame && pr.full() > 0 || s.calm()
 	known := map[string]bool{}
 	for _, r := range rs {
 		known[r.ID] = true
@@ -362,6 +365,9 @@ func (s *Service) tick(ctx context.Context) {
 	}
 	s.saveState(st)
 }
+
+// calm is true while a profile with "Calm ATLAS" is on.
+func (s *Service) calm() bool { return s.d.Calm != nil && s.d.Calm() }
 
 func paused(r core.Routine, now time.Time) bool {
 	if r.PausedUntil == "" {
@@ -873,6 +879,9 @@ func (s *Service) maybeNotify(ctx context.Context, r core.Routine, st string, re
 		want = false
 	}
 	if !want || (nt.Quiet && inWindow(s.now().Format("15:04"), nt.QFrom, nt.QTo)) || (nt.NoGame && s.p.fullscreen() > 0) {
+		return
+	}
+	if st != "bad" && s.calm() { // a profile with "Calm ATLAS" on: only errors speak
 		return
 	}
 	if !r.Notify.Toast || !nt.Toast {

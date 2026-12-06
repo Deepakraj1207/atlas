@@ -393,7 +393,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Microphone · Camera · Mouse · Controller | Every key on your layout, dead pixels and the refresh rate, left and right speakers and a sweep, the microphone's level, the camera, every mouse button and clicks per second, game controllers with drift and vibration |
 | `=` | 🗓️ **Scheduled Tasks** | Routines · Calendar · Notifications · Log | Routines that check, clean and update on a schedule or when something happens; what changes the PC waits for you |
 | `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
-| `,` | ⚙️ **Settings** | Appearance · Home · General · Tools · Data · Shortcuts · Administrator · Updates · About | Mode, theme, colours and corners; where ATLAS opens; analyzing automatically, refresh rate, previews and AI explanations; Windows' own tools; export, import and reset; checking for a new ATLAS (Linux: no Tools) |
+| `,` | ⚙️ **Settings** | Appearance · Home · Profiles · General · Tools · Data · Shortcuts · Administrator · Updates · About | Mode, theme, colours and corners; where ATLAS opens; what the Gaming and Quiet profiles do; analyzing automatically, refresh rate, previews and AI explanations; Windows' own tools; export, import and reset; checking for a new ATLAS (Linux: no Profiles or Tools) |
 
 | | Also | |
 |---|---|---|
@@ -433,6 +433,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `1`–`9`, `0`, `-`, `=`, `.`, `,` · `Tab` | Jump to a module (see the table above) · next module |
 | `←` `→` | Next / previous tab in a module |
 | `Ctrl+K` · `/` | The command palette: type to find a module, a section or an action, `↑` `↓` to choose, `Enter` to open or run it (`/` searches the list itself in Program Remover, Processes and the App Hangar catalog) |
+| `Ctrl+P` | Profiles (Windows): Normal, Gaming or Quiet, each previewed before it switches |
 | `?` | Help for the current screen |
 | `m` · `t` | Simple / Advanced mode · dark / light theme (both remembered) |
 | `PgUp` `PgDn` | Scroll when a screen doesn't fit |

@@ -179,6 +179,10 @@ type HeaderInfo struct {
 	System string
 	// Mode is "Simple" or "Advanced".
 	Mode string
+	// Profile is the profile that is on ("Normal", "Gaming" or "Quiet"),
+	// empty where there are none; Busy while it switches.
+	Profile     string
+	ProfileBusy bool
 }
 
 // tagline is ATLAS's full name, shown beside the logo when there is room.
@@ -197,6 +201,16 @@ func Header(t theme.Theme, width int, h HeaderInfo) string {
 	mode := ""
 	if h.Mode != "" {
 		mode = t.Badge.Render(h.Mode)
+	}
+	if h.Profile != "" {
+		pf := t.Subtle.Render(h.Profile)
+		if h.Profile != "Normal" {
+			pf = t.Accent.Render(h.Profile)
+		}
+		if h.ProfileBusy {
+			pf += t.Subtle.Render("…")
+		}
+		mode = strings.TrimSpace(pf + " " + mode)
 	}
 	sys := ""
 	if h.System != "" {

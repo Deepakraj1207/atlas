@@ -33,6 +33,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/optimizer"
 	"github.com/deepakraj1207/atlas/internal/pcinfo"
 	"github.com/deepakraj1207/atlas/internal/platform"
+	"github.com/deepakraj1207/atlas/internal/profiles"
 	"github.com/deepakraj1207/atlas/internal/regclean"
 	"github.com/deepakraj1207/atlas/internal/remover"
 	"github.com/deepakraj1207/atlas/internal/routines"
@@ -167,9 +168,23 @@ func Run(opts Options) error {
 	drvSvc := drivers.New(dataDir, rec, logger)
 	stoSvc := storage.New(home, dataDir, rec, logger)
 	optSvc := optimizer.New(dataDir, rec, logger)
+	// Profiles: a profile left on when ATLAS last closed is undone first.
+	var prof *profiles.Service
+	var profSvc core.ProfileService
+	calm := func() bool { return false }
+	if dataDir != "" {
+		prof = profiles.New(filepath.Join(dataDir, "profiles"), cfgPath, rec, logger)
+		if prof.RestoreLeftOver(false) {
+			logger.Info("a profile left on was undone at start")
+		}
+		calm = prof.Calm
+		if prof.Supported() {
+			profSvc = prof
+		}
+	}
 	var ap core.AutopilotService
 	if dataDir != "" {
-		ap = newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: exe, Home: home, Elevated: elevated,
+		ap = newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: exe, Home: home, Elevated: elevated, Calm: calm,
 			Junk: junkSvc, Drivers: drvSvc, Storage: stoSvc, Optimizer: optSvc, Updates: upd, Rec: rec, Log: logger})
 	}
 
@@ -257,6 +272,7 @@ func Run(opts Options) error {
 		Junk:          junkSvc,
 		Remover:       rmSvc,
 		RemoverNative: runtime.GOOS == "windows",
+		Profiles:      profSvc,
 		Updater:       updSvc,
 		UpdaterNative: runtime.GOOS == "windows",
 		Hangar:        hgSvc,

@@ -32,9 +32,13 @@ func settingsModule() *screens.Module {
 	}
 	tools := tab("Tools", screens.SetTools)
 	tools.Hidden = runtime.GOOS != "windows"
+	// Profiles shows once there is a profile service (initProfiles).
+	prof := tab("Profiles", screens.SetProfiles)
+	prof.Hidden = true
 	return screens.NewModule("Settings",
 		tab("Appearance", screens.SetAppearance),
 		tab("Home", screens.SetHome),
+		prof,
 		tab("General", screens.SetGeneral),
 		tools,
 		tab("Data", screens.SetData),

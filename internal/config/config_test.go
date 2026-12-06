@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -26,7 +27,7 @@ func TestLoadMissingFileUsesDefaultsWithoutError(t *testing.T) {
 	if res.Found {
 		t.Error("Found should be false for a missing file")
 	}
-	if res.Config != Default() {
+	if !reflect.DeepEqual(res.Config, Default()) {
 		t.Errorf("config = %+v, want defaults", res.Config)
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -49,7 +50,7 @@ func TestLoadMalformedFileFallsBackAndReportsError(t *testing.T) {
 	if !strings.Contains(res.Err.Summary, "formatting problem") {
 		t.Errorf("summary should be plain language, got %q", res.Err.Summary)
 	}
-	if res.Config != Default() {
+	if !reflect.DeepEqual(res.Config, Default()) {
 		t.Errorf("config = %+v, want defaults", res.Config)
 	}
 }
@@ -101,7 +102,7 @@ func TestLoadInvalidEnumValuesWarnPerField(t *testing.T) {
 	if res.Err != nil {
 		t.Fatalf("invalid values should warn, not error: %v", res.Err)
 	}
-	if res.Config != Default() {
+	if !reflect.DeepEqual(res.Config, Default()) {
 		t.Errorf("config = %+v, want defaults", res.Config)
 	}
 	if len(res.Warnings) != 3 {
@@ -129,6 +130,8 @@ func TestSaveRoundTrips(t *testing.T) {
 	cfg.UI.Mode = ModeAdvanced
 	cfg.UI.Theme = ThemeLight
 	cfg.UI.ShowHints = false
+	cfg.Profiles.Gaming.Apps = []ProfileApp{{Exe: "Discord.exe", Name: "Discord"}}
+	cfg.Profiles.Gaming.Mute = false
 
 	if err := Save(path, cfg, false); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -137,7 +140,7 @@ func TestSaveRoundTrips(t *testing.T) {
 	if res.Err != nil {
 		t.Fatalf("Load after Save: %v", res.Err)
 	}
-	if res.Config != cfg {
+	if !reflect.DeepEqual(res.Config, cfg) {
 		t.Errorf("round trip mismatch:\n got %+v\nwant %+v", res.Config, cfg)
 	}
 }
@@ -238,5 +241,37 @@ func TestAIProviderAndLimits(t *testing.T) {
 		if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], c.warn) || !c.check(res.Config.AI) {
 			t.Errorf("%q: %+v %v", c.yaml, res.Config.AI, res.Warnings)
 		}
+	}
+}
+
+func TestProfilesAreReadFieldByField(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "c.yaml")
+	data := `profiles:
+  gaming:
+    power: efficiency
+    mute: false
+    apps:
+      - {exe: Discord.exe, name: Discord}
+      - {exe: discord.EXE}
+      - {exe: "..\\evil.exe"}
+      - {exe: notes.txt}
+      - {exe: Steam.exe}
+  quiet:
+    power: keep
+    calm: true
+`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := Load(path).Config.Profiles
+	g, q := p.Gaming, p.Quiet
+	if g.Power != "best" || g.Mute || !g.GameMode || !g.Calm || !g.Reopen || g.Lite {
+		t.Errorf("gaming %+v", g)
+	}
+	if len(g.Apps) != 2 || g.Apps[0] != (ProfileApp{Exe: "Discord.exe", Name: "Discord"}) || g.Apps[1] != (ProfileApp{Exe: "Steam.exe", Name: "Steam"}) {
+		t.Errorf("apps %+v", g.Apps)
+	}
+	if q.Power != "keep" || !q.Calm || !q.Lite || q.Mute || q.GameMode {
+		t.Errorf("quiet %+v", q)
 	}
 }

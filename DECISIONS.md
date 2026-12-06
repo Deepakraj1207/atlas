@@ -1498,5 +1498,56 @@ Short, dated records of choices that shape the code.
     always-on-top widget", "Change the DNS server", "Scan for threats with Microsoft
     Defender" and hunter mode ("Which program is this window").
   - The palette's icons, spring highlight, sounds and the dock peek.
-  - "Create a restore point", "See … backups", the profile switches and "Open the
-    last weekly report" come with those features.
+  - "Create a restore point", "See … backups" and "Open the last weekly report"
+    come with those features. The three profile switches came with Profiles (D108).
+
+## D108. Profiles are StellarHub's Normal, Gaming and Quiet
+
+- **Context:** StellarHub 3.0 adds profiles (`engine/profiles.py`,
+  `ui/js/profiles.js`): one switch gets the PC ready for a game or saves battery,
+  and going back to Normal puts everything as it was.
+- **Decision:** port the engine and its controls (GPL-3.0), Windows only.
+  - **Engine** (`internal/profiles`): the same steps in the same order. Gaming sets
+    the power mode to Best performance, turns Windows notifications off, makes sure
+    Game Mode is on and closes the apps you chose; Quiet sets Best power efficiency
+    and the lighter effects. Each value it changes is written down first
+    (`profiles/active.json`, written atomically), and going back to Normal puts a
+    value back only if it is still what the profile set: a change you made
+    meanwhile is kept. Switching from Gaming to Quiet goes through Normal.
+  - **Power mode:** the overlay of the source the PC runs on; the other source's is
+    changed when you plug in or unplug (checked every 10 s while ATLAS runs). On a
+    plan other than Balanced, Windows has no power mode to set, so the step says
+    "Your power plan decides the power mode."
+  - **Apps:** only your own (same user, not under the Windows folder), never ATLAS,
+    the terminal, your antivirus or the app in full screen. They are asked to close
+    with WM_CLOSE, as if you closed them; one that still shows a window after 5 s
+    (it may be asking to save) is left open and named in the result. They open
+    again on Normal when "Open them again afterwards" is on, never as administrator.
+  - **Safety net:** a RunOnce entry (`atlas -restore-profile`) undoes a profile left
+    on if ATLAS doesn't close normally; the next start of ATLAS does the same and
+    says "ATLAS returned to the Normal profile when it last closed."
+  - **Chooser:** `Ctrl+P` (StellarHub's top-bar button) lists Normal, Gaming and
+    Quiet with their lines, marks the one that is on, shows each step while it
+    switches and "On battery, best performance drains it faster." under Gaming,
+    and ends with "Change what profiles do", which opens Settings › Profiles. The
+    header shows the profile that is on. The palette has StellarHub's three actions,
+    each only while it would change something.
+  - **Settings › Profiles** (after Home): StellarHub's two cards. Gaming: Power mode,
+    Turn off Windows notifications, Game Mode, Calm ATLAS. Quiet: Power mode,
+    Lighter effects, Turn off Windows notifications, Calm ATLAS. Then "Close these
+    apps" with "Add an app" (the running apps you may add, largest first; `r` looks
+    again, `a` types a file name) and "Open them again afterwards".
+  - **Calm ATLAS** holds scheduled tasks and the animations while the profile is on;
+    **Lighter effects** reads the live figures every 2 seconds at most and stops the
+    animations.
+  - The result is StellarHub's toast as the status line, for example "Gaming profile
+    on · 2 apps closed", a warning when an app didn't close or a step failed.
+  - Quitting ATLAS goes back to Normal, as StellarHub does when it exits.
+- **Changed from StellarHub:** every switch is previewed first, with what will
+  change and which apps will close (StellarHub asks only when apps would close).
+  Enter confirms it: everything is put back by Normal.
+- **Not reproduced:** the tray menu and tray panel, the sounds, the button's icons
+  and animations, the "Undo" button on the toast (Ctrl+P is the way back), the file
+  picker of "Add another app…" (you type the file name), and the pause of App
+  Hangar's and Program Updater's downloads by Calm (they run only when you start
+  them).

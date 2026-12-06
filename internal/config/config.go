@@ -127,6 +127,106 @@ type Config struct {
 	AI      AIConfig  `yaml:"ai"`
 	// Optimizer holds Super Optimizer's preferences.
 	Optimizer OptimizerConfig `yaml:"optimizer"`
+	// Profiles is what the Gaming and Quiet profiles do (Settings ›
+	// Profiles).
+	Profiles ProfilesConfig `yaml:"profiles"`
+}
+
+// ProfilesConfig is StellarHub's "profiles" setting (settings.py
+// profiles_config, GPL-3.0).
+type ProfilesConfig struct {
+	Gaming ProfileConfig `yaml:"gaming"`
+	Quiet  ProfileConfig `yaml:"quiet"`
+}
+
+// ProfileConfig is what one profile does.
+type ProfileConfig struct {
+	// Power is "best" (Gaming) or "efficiency" (Quiet), or "keep".
+	Power string `yaml:"power"`
+	// Apps are closed when the profile comes on (at most ProfileAppsMax).
+	Apps []ProfileApp `yaml:"apps,omitempty"`
+	// Reopen opens them again when you go back to Normal.
+	Reopen bool `yaml:"reopen"`
+	// Mute turns Windows notifications off.
+	Mute bool `yaml:"mute"`
+	// GameMode makes sure Windows Game Mode is on.
+	GameMode bool `yaml:"game_mode"`
+	// Calm pauses scheduled tasks while the profile is on.
+	Calm bool `yaml:"calm"`
+	// Lite is "Lighter effects": live figures every 2 s, no spinner.
+	Lite bool `yaml:"lite"`
+}
+
+// ProfileApp is an app a profile closes.
+type ProfileApp struct {
+	Exe  string `yaml:"exe"`
+	Name string `yaml:"name"`
+}
+
+// Profile names.
+const (
+	ProfileNormal = "normal"
+	ProfileGaming = "gaming"
+	ProfileQuiet  = "quiet"
+	// ProfileAppsMax is how many apps one profile may close.
+	ProfileAppsMax = 30
+)
+
+// Of returns a profile's settings by name.
+func (p ProfilesConfig) Of(name string) (ProfileConfig, bool) {
+	switch name {
+	case ProfileGaming:
+		return p.Gaming, true
+	case ProfileQuiet:
+		return p.Quiet, true
+	}
+	return ProfileConfig{}, false
+}
+
+// Set replaces a profile's settings by name.
+func (p *ProfilesConfig) Set(name string, c ProfileConfig) {
+	switch name {
+	case ProfileGaming:
+		p.Gaming = c
+	case ProfileQuiet:
+		p.Quiet = c
+	}
+}
+
+// DefaultProfiles are StellarHub's PROFILE_DEFAULTS.
+func DefaultProfiles() ProfilesConfig {
+	return ProfilesConfig{
+		Gaming: ProfileConfig{Power: "best", Reopen: true, Mute: true, GameMode: true, Calm: true},
+		Quiet:  ProfileConfig{Power: "efficiency", Reopen: true, Lite: true},
+	}
+}
+
+var reProfileExe = regexp.MustCompile(`(?i)^[\w .()+-]{1,64}\.exe$`)
+
+// CleanProfileApps is StellarHub's profile_apps: at most ProfileAppsMax
+// entries, each a bare file name ending in .exe, no duplicates. What may
+// never be closed is the profiles engine's to refuse.
+func CleanProfileApps(in []ProfileApp) []ProfileApp {
+	var out []ProfileApp
+	seen := map[string]bool{}
+	for _, a := range in {
+		if !reProfileExe.MatchString(a.Exe) || seen[strings.ToLower(a.Exe)] {
+			continue
+		}
+		seen[strings.ToLower(a.Exe)] = true
+		name := strings.TrimSpace(a.Name)
+		if r := []rune(name); len(r) > 80 {
+			name = string(r[:80])
+		}
+		if name == "" {
+			name = a.Exe[:len(a.Exe)-4]
+		}
+		out = append(out, ProfileApp{Exe: a.Exe, Name: name})
+		if len(out) >= ProfileAppsMax {
+			break
+		}
+	}
+	return out
 }
 
 // OptimizerConfig holds Super Optimizer's preferences.
@@ -240,7 +340,8 @@ type LogConfig struct {
 // confirmations on, info-level logging.
 func Default() Config {
 	return Config{
-		Version: CurrentVersion,
+		Version:  CurrentVersion,
+		Profiles: DefaultProfiles(),
 		UI: UIConfig{
 			Theme:          ThemeDark,
 			Mode:           ModeSimple,
@@ -423,8 +524,32 @@ func merge(base, raw Config, data []byte) (Config, []string) {
 	if keys["ui.check_updates"] {
 		out.UI.CheckUpdates = raw.UI.CheckUpdates
 	}
+	out.Profiles = mergeProfiles(base.Profiles, raw.Profiles, keys)
 
 	return out, warnings
+}
+
+// mergeProfiles reads each profile field by field, as StellarHub's
+// profiles_config: a missing or wrong value keeps the default.
+func mergeProfiles(base, raw ProfilesConfig, keys map[string]bool) ProfilesConfig {
+	one := func(name string, d, r ProfileConfig, power string) ProfileConfig {
+		p := d
+		k := "profiles." + name + "."
+		for key, f := range map[string]*bool{"reopen": &p.Reopen, "mute": &p.Mute, "game_mode": &p.GameMode, "calm": &p.Calm, "lite": &p.Lite} {
+			if keys[k+key] {
+				*f = map[string]bool{"reopen": r.Reopen, "mute": r.Mute, "game_mode": r.GameMode, "calm": r.Calm, "lite": r.Lite}[key]
+			}
+		}
+		if r.Power == power || r.Power == "keep" {
+			p.Power = r.Power
+		}
+		p.Apps = CleanProfileApps(r.Apps)
+		return p
+	}
+	return ProfilesConfig{
+		Gaming: one(ProfileGaming, base.Gaming, raw.Gaming, "best"),
+		Quiet:  one(ProfileQuiet, base.Quiet, raw.Quiet, "efficiency"),
+	}
 }
 
 // reHex accepts a colour such as #FF7A66.

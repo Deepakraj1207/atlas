@@ -8,7 +8,7 @@
 //	wait <ms>
 //	until [seconds] <text>   wait until the screen contains text (default 60 s)
 //	gone [seconds] <text>    wait until the screen no longer contains text
-//	keys <k> <k> ...         enter esc tab up down left right space bs ctrl+c ctrl+k, or one character
+//	keys <k> <k> ...         enter esc tab up down left right space bs ctrl+c ctrl+k ctrl+p, or one character
 //	seek <key> <max> <text>  press key until the screen contains text, at most max times
 //	type <text>              literal text
 //	snap <label>             record the screen
@@ -42,7 +42,7 @@ import (
 
 var keyMap = map[string]string{
 	"enter": "\r", "esc": "\x1b", "tab": "\t", "up": "\x1b[A", "down": "\x1b[B",
-	"right": "\x1b[C", "left": "\x1b[D", "space": " ", "bs": "\x7f", "ctrl+c": "\x03", "ctrl+k": "\x0b",
+	"right": "\x1b[C", "left": "\x1b[D", "space": " ", "bs": "\x7f", "ctrl+c": "\x03", "ctrl+k": "\x0b", "ctrl+p": "\x10",
 	"pgdn": "\x1b[6~", "pgup": "\x1b[5~", "home": "\x1b[H", "end": "\x1b[F",
 }
 

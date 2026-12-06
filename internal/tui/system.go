@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/deepakraj1207/atlas/internal/config"
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/tui/components"
 	"github.com/deepakraj1207/atlas/internal/tui/screens"
@@ -106,6 +107,9 @@ func (m Model) updateSystem(msg tea.Msg) (Model, tea.Cmd, bool) {
 		every := liveEvery
 		if r := m.cfg.UI.LiveRate; r > 0 {
 			every = time.Duration(r) * time.Millisecond // Settings › General › Live data refresh rate
+		}
+		if st := m.data.Profile.State; st.Lite && st.Active != config.ProfileNormal && every < 2*time.Second {
+			every = 2 * time.Second // Quiet's Lighter effects
 		}
 		if msg.err == nil && !msg.snap.Warm {
 			every = 300 * time.Millisecond // the first figures need a second reading

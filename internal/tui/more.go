@@ -43,6 +43,9 @@ type more struct {
 	hangar core.HangarService
 	pcinfo core.PCInfoService
 	home   homeState
+	// prof switches profiles (nil off Windows), pf the chooser and a switch.
+	prof core.ProfileService
+	pf   pfState
 	// termDark is whether the terminal's background is dark.
 	termDark bool
 	hg       hgState

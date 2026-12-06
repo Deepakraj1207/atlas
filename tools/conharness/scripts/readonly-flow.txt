@@ -91,7 +91,7 @@ wait 300
 # The registry cleaner: turned on in the scratch settings, then only read.
 keys ,
 until 10 [Appearance]
-keys right right
+keys right right right
 until 10 [General]
 until 10 Registry cleaner
 keys down

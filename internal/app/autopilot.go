@@ -19,6 +19,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/logging"
 	"github.com/deepakraj1207/atlas/internal/optimizer"
 	"github.com/deepakraj1207/atlas/internal/platform"
+	"github.com/deepakraj1207/atlas/internal/profiles"
 	"github.com/deepakraj1207/atlas/internal/storage"
 	"github.com/deepakraj1207/atlas/internal/sysmon"
 	"github.com/deepakraj1207/atlas/internal/updates"
@@ -78,7 +79,9 @@ func RunAutopilot(opts Options) error {
 		inv := inventory.NewService(inventory.DefaultScanners(), db, logger, inventory.DefaultTimeouts())
 		upd = updates.NewService(updates.DefaultManagers(elevated), db, logger, updates.DefaultTimeouts()).WithVerifier(inv)
 	}
-	ap := newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: selfExe(), Home: home, Elevated: elevated, Background: true,
+	// A profile with "Calm ATLAS" on (read from its file) holds runs back.
+	calm := profiles.New(filepath.Join(dataDir, "profiles"), cfgPath, nil, logger).Calm
+	ap := newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: selfExe(), Home: home, Elevated: elevated, Background: true, Calm: calm,
 		Junk: junk.New(dataDir, rec, logger), Drivers: drivers.New(dataDir, rec, logger), Storage: storage.New(home, dataDir, rec, logger),
 		Optimizer: optimizer.New(dataDir, rec, logger), Updates: upd, Rec: rec, Log: logger})
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -86,5 +89,26 @@ func RunAutopilot(opts Options) error {
 	logger.Info("scheduled tasks running in the background", "version", opts.Version, "pid", os.Getpid())
 	ap.Engine(ctx)
 	logger.Info("scheduled tasks stopped", slog.String("why", context.Cause(ctx).Error()))
+	return nil
+}
+
+// RestoreProfile is "atlas -restore-profile": Windows runs it once at the
+// next sign-in when a profile turned the notifications off, so they come
+// back even if ATLAS never opens again. It undoes a profile left on and
+// says nothing.
+func RestoreProfile(opts Options) error {
+	cfgPath := opts.ConfigPath
+	if cfgPath == "" {
+		dir, err := platform.ConfigDir()
+		if err != nil {
+			return fmt.Errorf("find settings folder: %w", err)
+		}
+		cfgPath = filepath.Join(dir, config.FileName)
+	}
+	dataDir, err := platform.DataDir()
+	if err != nil {
+		return fmt.Errorf("find data folder: %w", err)
+	}
+	profiles.New(filepath.Join(dataDir, "profiles"), cfgPath, nil, logging.Discard()).RestoreLeftOver(true)
 	return nil
 }
