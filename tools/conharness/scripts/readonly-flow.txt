@@ -6,7 +6,7 @@ until 20 Press ? for help
 # Home: the PC is measured once (one PowerShell read), then shown.
 until 10 Right now
 expect To review
-until 180 components
+until 180 GB free on
 until 60 System health
 snap home
 keys right
@@ -18,7 +18,7 @@ wait 300
 keys 4
 until 10 Program Remover
 expect [Programs]
-until 60 apps ·
+until 60 programs, 
 snap programs
 keys /
 type git
