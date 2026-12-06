@@ -89,7 +89,7 @@ func (s *Service) Duplicates(ctx context.Context, files []core.StorageFile, minM
 		}
 		var keep []core.StorageFile
 		for _, f := range lst {
-			if dupSkipped(f.Path) {
+			if s.dupSkip(f.Path) {
 				out.SkippedPrograms++
 			} else {
 				keep = append(keep, f)

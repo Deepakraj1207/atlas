@@ -257,6 +257,7 @@ func (winBin) restore(path string) error {
 		r, inf string
 	}
 	var best *hit
+	want := normWin(path)
 	sids, _ := os.ReadDir(rb)
 	for _, sid := range sids {
 		folder := filepath.Join(rb, sid.Name())
@@ -288,7 +289,7 @@ func (winBin) restore(path string) error {
 				end := min(len(raw), 24+520)
 				orig = utf16String(raw[24:end])
 			}
-			if strings.EqualFold(orig, path) && (best == nil || when > best.when) {
+			if normWin(orig) == want && (best == nil || when > best.when) {
 				best = &hit{when, filepath.Join(folder, "$R"+n.Name()[2:]), filepath.Join(folder, n.Name())}
 			}
 		}
@@ -455,20 +456,37 @@ func newSafety(home, dataDir string) *safety {
 	return s
 }
 
+// longName expands short (8.3) names, such as C:\Users\RUNNER~1, also in a
+// path whose end no longer exists (a file in the Recycle Bin).
 func longName(p string) string {
 	if !strings.Contains(p, "~") {
 		return p
 	}
+	var tail []string
+	for cur := p; ; {
+		if l, ok := getLong(cur); ok {
+			return filepath.Join(append([]string{l}, tail...)...)
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p
+		}
+		tail = append([]string{filepath.Base(cur)}, tail...)
+		cur = parent
+	}
+}
+
+func getLong(p string) (string, bool) {
 	u, err := windows.UTF16PtrFromString(p)
 	if err != nil {
-		return p
+		return "", false
 	}
 	buf := make([]uint16, windows.MAX_LONG_PATH)
 	n, err := windows.GetLongPathName(u, &buf[0], uint32(len(buf)))
 	if err != nil || n == 0 || int(n) > len(buf) {
-		return p
+		return "", false
 	}
-	return windows.UTF16ToString(buf[:n])
+	return windows.UTF16ToString(buf[:n]), true
 }
 
 func normWin(p string) string {

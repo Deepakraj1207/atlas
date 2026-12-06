@@ -270,6 +270,9 @@ func TestDuplicatesByContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The temporary folder is under AppData on Windows, which the search
+	// leaves out: keep the rule for this test's own program folder only.
+	s.dupSkip = func(p string) bool { return dupSkipped(strings.TrimPrefix(p, home)) }
 	var last core.StorageDupProgress
 	d, err := s.Duplicates(context.Background(), res.FilesFrom(0), 1, func(p core.StorageDupProgress) { last = p })
 	if err != nil {

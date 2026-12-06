@@ -44,6 +44,8 @@ type Service struct {
 	// can't be told (nil): the duplicate search reads one file at a time
 	// on a spinning disk.
 	seek func(path string) *bool
+	// dupSkip is the duplicate search's rule for folders it leaves out.
+	dupSkip func(path string) bool
 }
 
 // New creates the service. home is the user's home folder, dataDir ATLAS's
@@ -59,7 +61,7 @@ func New(home, dataDir string, rec core.ActivityRecorder, log *slog.Logger) *Ser
 	return &Service{
 		home: home, data: data, rec: rec, log: log,
 		open: reveal, drives: sysmon.Drives, now: time.Now,
-		safety: newSafety(home, dataDir), bin: newRecycler(home), seek: seekPenalty,
+		safety: newSafety(home, dataDir), bin: newRecycler(home), seek: seekPenalty, dupSkip: dupSkipped,
 	}
 }
 

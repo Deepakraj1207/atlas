@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -54,10 +55,16 @@ func TestStorageCheckerTabs(t *testing.T) {
 	m = press(t, m, "right")
 	mustShow(t, m.View(), "Enter finds them")
 	m = press(t, m, "enter")
-	if d := m.Data().StorageDups; d == nil || len(d.Groups) != 1 {
-		t.Fatalf("duplicates = %+v (%q)", d, m.Status().Text)
+	if runtime.GOOS == "windows" {
+		// The temporary folder is under AppData, which the search leaves
+		// out as StellarHub does.
+		mustShow(t, m.View(), "No duplicate files")
+	} else {
+		if d := m.Data().StorageDups; d == nil || len(d.Groups) != 1 {
+			t.Fatalf("duplicates = %+v (%q)", d, m.Status().Text)
+		}
+		mustShow(t, m.View(), "▾ song", filepath.Join("home", "Music"), filepath.Join("home", "Downloads"))
 	}
-	mustShow(t, m.View(), "▾ song", filepath.Join("home", "Music"), filepath.Join("home", "Downloads"))
 	m = press(t, m, "right")
 	mustShow(t, m.View(), "This is the first scan of home")
 }
