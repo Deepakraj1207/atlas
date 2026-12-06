@@ -252,10 +252,18 @@ was installed.
   errors, the session's peak temperatures and the system's errors of the last 7 days.
   Hardware details and the log are read once, when a tab first needs them; `s` reads them
   again.
-- **3 Driver Updater**: every device and its driver, devices that aren't working with
-  what to do about them, and `u` to ask Windows Update (or fwupd on Linux) for newer
-  drivers. ATLAS never installs a driver itself: `i` opens Windows' own optional updates,
-  which can roll a driver back.
+- **3 Driver Updater**: StellarHub's driver updater. **Updates** asks Windows Update for
+  new drivers signed by Microsoft (or fwupd for firmware on Linux), ticks the ones Windows
+  would install by itself, flags the risky ones (not connected, older, another kind or
+  provider, optional) and installs the ticked ones after a preview and a restore point,
+  step by step, then offers to restart in a minute. **All drivers** lists every device by
+  class with its age, filters and search, its details, the versions kept on the PC (`b`
+  goes back to an older one) and `e` to disable or enable it. **Problems** explains
+  devices that aren't working, enables disabled ones and makes Windows forget devices no
+  longer connected. **Backup** saves the manufacturer drivers to a folder, reinstalls or
+  deletes a backup, and removes old copies left in the driver store. **History** is what
+  Windows Update installed. Installing and changing devices need ATLAS run as
+  administrator; ATLAS never asks for it itself.
 - **7 Storage Checker**: StellarHub's storage checker. Scan a drive or a folder, then
   see it as a map of blocks (the bigger the block, the more space it takes, coloured by
   file type), as a folder tree, split up by file type, as its largest files, as
@@ -334,7 +342,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 |---|---|---|---|
 | `1` | 🏠 **Home** | | What would you like to do?, your computer at a glance, real counts of apps, updates, runtimes and things to clean up, and next steps |
 | `2` | 📈 **Live Monitor** | Overview, Processor, Graphics, Memory, Disks, Network, Battery, Processes, Health | Each part of the computer live, every process, and the devices and errors that need a look |
-| `3` | 🧩 **Driver Updater** | All drivers | Devices and their drivers, devices that need attention, and newer drivers from Windows Update |
+| `3` | 🧩 **Driver Updater** | Updates · All drivers · Problems · Backup · History | New signed drivers from Windows Update installed after a restore point; every driver with its age and older versions; devices that aren't working; driver backups and old copies; what was installed |
 | `4` | 📋 **Program Remover** | Programs · Batch · History | Everything installed (Windows: installed programs, winget, Chocolatey, Scoop; Linux: dpkg/apt, RPM, Snap, Flatpak), searchable; removes after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
@@ -393,7 +401,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | Screen | Keys |
 |---|---|
 | 📈 Live Monitor | `↑/↓` scroll a tab · Processes: `/` search, `o` sort by processor, memory or name, `e` end a process (with a preview) · `s` read the hardware details or Health again |
-| 🧩 Driver Updater | `u` look for newer drivers · `i` install them in Windows Update · `d` Device Manager · `s` read again |
+| 🧩 Driver Updater | Updates: `s` search, `x` cancel, `Space` tick, `a` all or none, `Enter` install (with a preview), `b` restart in 1 minute or cancel it · All drivers: `Enter` open or close a class, `v` filter, `f` search, `e` disable or enable, `b` go back to an older version, `o` Device Manager · Problems: `Enter` find a driver, enable or remove, `a` remove all disconnected, `s` check again · Backup: `c` create, `f` folder, `Enter` reinstall, `o` open, `d` delete or remove ticked copies (`r` confirms) · History: `s` sort |
 | 📋 Program Remover | `/` search · `Enter` details · `f` show system components · `r` remove (with a preview) · `s` scan again · Batch: `a` analyze, `c` look for package-manager leftovers, `Space` select, `Enter` review |
 | ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |

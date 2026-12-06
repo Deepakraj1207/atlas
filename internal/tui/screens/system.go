@@ -36,7 +36,6 @@ type System struct {
 	startIdx int
 
 	// Drivers, Devices and Schedule (system_more.go).
-	drvIdx   int
 	devIdx   int
 	test     string // the device test running: "keys", "mouse", "colour"
 	keys     map[string]bool
@@ -57,7 +56,7 @@ const (
 	SysMonitor = iota
 	SysStorage
 	SysStartup
-	SysDrivers
+	SysDrivers // retired: the Driver Updater has its own screen
 	SysDevices
 	SysSchedule
 )
@@ -116,8 +115,6 @@ func (s *System) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		return s, s.liveKey(key, ctx) // scrolls, like the component tabs
 	case SysStartup:
 		return s, s.startupKey(key.String(), ctx)
-	case SysDrivers:
-		return s, s.driversKey(key.String(), ctx)
 	case SysDevices:
 		return s, s.devicesKey(key.String(), ctx)
 	default:
@@ -169,8 +166,6 @@ func (s *System) View(ctx Context) string {
 		body = s.monitorView(ctx, w, avail)
 	case SysStartup:
 		body = s.startupView(ctx, w, avail)
-	case SysDrivers:
-		body = s.driversView(ctx, w, avail)
 	case SysDevices:
 		body = s.devicesView(ctx, w, avail)
 	case SysSchedule:

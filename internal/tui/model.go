@@ -191,6 +191,9 @@ func New(opts Options) Model {
 	m.data.StorageAvailable = m.stor != nil
 	m.data.StartupAvailable = m.start != nil
 	m.data.DriversAvailable = m.more.drv != nil
+	if m.more.drv != nil {
+		m.data.DriverCaps = m.more.drv.Capabilities()
+	}
 	m.data.BenchAvailable = m.more.bench != nil
 	m.data.DevicesAvailable = m.more.devs != nil
 	m.data.ScheduleAvailable = m.more.sched != nil
@@ -239,8 +242,7 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Battery", sys(screens.SysBattery)),
 			tab("Processes", sys(screens.SysProcesses)),
 			tab("Health", sys(screens.SysHealth))),
-		nav.DriverUpdater: screens.NewModule("Driver Updater",
-			tab("All drivers", sys(screens.SysDrivers))),
+		nav.DriverUpdater: driverModule(),
 		nav.ProgramRemover: screens.NewModule("Program Remover",
 			tab("Programs", screens.NewMySoftware()),
 			tab("Batch", screens.NewCleanup()),
@@ -523,6 +525,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateStorage(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateDrivers(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateLive(msg); ok {

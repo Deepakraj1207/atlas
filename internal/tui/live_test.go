@@ -84,7 +84,7 @@ func TestLiveMonitorComponentTabs(t *testing.T) {
 
 	m = open(t, m, nav.LiveMonitor, "Health")
 	mustShow(t, m.View(), "! 1 device with errors", "Fingerprint reader: Its driver isn't installed.",
-		"Devices · 3 in total", "Biometric", "1 with warnings", "Peak temperatures this session", "61°C",
+		"Devices · 4 in total", "Biometric devices", "1 with warnings", "Peak temperatures this session", "61°C",
 		"last 7 days", "Installation Failure", "WindowsUpdateClient 20, 7 times this week")
 	if runtime.GOOS == "windows" {
 		mustShow(t, m.View(), "Windows warnings", "fast startup on")

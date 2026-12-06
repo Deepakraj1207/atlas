@@ -1086,3 +1086,46 @@ Short, dated records of choices that shape the code.
   - StellarHub's Undo toast after a delete is a preview behind `u`.
   - On Linux the freedesktop Trash is used only for files on the home folder's drive;
     elsewhere the permanent-delete preview is shown.
+
+## D99. Driver Updater is StellarHub's driver updater
+
+- **Context:** StellarHub's Drivers has Updates, All drivers, Problems, Backup and History
+  (`engine/drivers.py`, `engine/driver_backup.py`, `ui/js/modules/drivers.js`). ATLAS had
+  one read-only list and only opened Windows' own optional updates. It supersedes the
+  driver part of D89.
+- **Decision:** port the engine (`internal/drivers`) and the tabs (GPL-3.0).
+  - **Inventory:** SetupAPI device properties (falling back to PowerShell), with
+    StellarHub's classes and order, Windows' built-in drivers (Microsoft, dated
+    21 June 2006) shown as "Included with Windows" rather than old, and each device's
+    status. Linux reads `lspci -k`.
+  - **Updates:** StellarHub's Windows Update search (`ClientApplicationID` "ATLAS"),
+    matched to the devices by hardware ID; each offer is classified as StellarHub does
+    (not connected, older, another kind, another provider, optional) and only the ones
+    Windows would install by itself are ticked. The last search is saved. Installing is
+    previewed; a restore point is created first (StellarHub's checks for System
+    Protection, the shadow copy service, the policy and the 24-hour limit, with its
+    reasons when none is made), then each driver downloads and installs with live
+    steps, and the result is recorded. `b` restarts in a minute after a preview, and
+    cancels it. On Linux, fwupd firmware updates.
+  - **All drivers:** classes that open and close, StellarHub's five filters and a text
+    search, the age colours, the details, the versions in the driver store (`pnputil
+    /enum-devices /drivers`), going back to an older manufacturer package (`oem*.inf`
+    only) after a restore point, and disabling or enabling a device.
+  - **Problems:** devices with an error code explained in plain words (code 45 is a
+    device simply not connected), disabled devices, and devices no longer connected,
+    newest first, which Windows can forget one by one or all at once.
+  - **Backup:** `pnputil /export-driver` to a new dated folder (a cancelled backup leaves
+    nothing), reinstall with `/add-driver /subdirs /install`, delete to the Recycle Bin.
+    Old copies are packages a newer version replaced and no device uses, checked again
+    before `pnputil /delete-driver`; removing them is destructive (`r`).
+  - **History:** Windows Update's driver history, by month or sorted.
+  - Installing, rolling back, changing devices, reinstalling a backup and removing old
+    copies need ATLAS run as administrator; otherwise the key says so and nothing opens.
+- **Not reproduced:**
+  - StellarHub's "Restart as administrator" button: ATLAS never elevates itself.
+  - The sample data, the search radar, rings and animations.
+  - The automatic refresh when a device is plugged in or removed (`s` reads again).
+  - The folder picker dialog is a text field (`f`).
+  - On Linux only fwupd firmware updates and the device list work: Linux has no disabled
+    or remembered devices, driver backups, driver store or rollback in Windows' sense.
+

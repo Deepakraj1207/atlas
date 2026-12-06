@@ -8,31 +8,68 @@ import (
 	"time"
 )
 
+// Every read-only call on this computer. Nothing here changes anything:
+// build machines run as administrator, so no change is ever tried.
 func TestDriversReadThisComputer(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	s := New()
+	s := New(t.TempDir(), nil, nil)
+	start := time.Now()
 	r, err := s.Drivers(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("inventory in %v", time.Since(start))
 	if len(r.Drivers) == 0 {
 		t.Fatal("no drivers")
 	}
+	dated := 0
 	for i, d := range r.Drivers {
-		if i < 40 {
-			t.Logf("%-18s %-50s %-25s %s %s signed=%v %s", d.Class, d.Device, d.Provider, d.Version, d.Date, d.Signed, d.File)
+		if d.Date != "" {
+			dated++
+		}
+		if d.Name == "" || d.Version == "" || d.Instance == "" || d.Status == "" {
+			t.Errorf("incomplete driver %+v", d)
+		}
+		if i < 30 {
+			t.Logf("%-18s %-45.45s %-22.22s %-16s %s inbox=%v inf=%s hw=%.40s", d.Class, d.Name, d.Provider, d.Version, d.Date, d.Inbox, d.Inf, d.HW)
 		}
 	}
-	t.Logf("%d drivers, %d problems, %d unplugged", len(r.Drivers), len(r.Problems), r.Unplugged)
-	for _, p := range r.Problems {
-		t.Logf("problem: %s (%s) code %d: %s", p.Device, p.Class, p.Code, p.Problem)
+	if dated == 0 {
+		t.Error("no driver has a date")
 	}
-	// Windows Update may be slow or turned off on build machines; report,
-	// don't fail.
-	u, err := s.CheckUpdates(ctx)
-	t.Logf("updates from %s: %d, err %v", u.Source, len(u.Updates), err)
-	for _, x := range u.Updates {
-		t.Logf("update: %s %s", x.Title, x.Date)
+	t.Logf("%d drivers, %d problems", len(r.Drivers), len(r.Problems))
+
+	p, err := s.Problems(ctx)
+	t.Logf("problems: %d errors, %d disabled, %d disconnected, err %v", len(p.Errors), len(p.Disabled), len(p.Ghosts), err)
+	for _, g := range p.Ghosts[:min(5, len(p.Ghosts))] {
+		t.Logf("disconnected: %s (%s) last %v", g.Name, g.Class, g.Last)
+	}
+
+	for _, d := range r.Drivers {
+		if oemOnlyRE.MatchString(d.Inf) {
+			vs, err := s.Versions(ctx, d.Instance)
+			t.Logf("versions of %s: %+v err %v", d.Name, vs, err)
+			if err == nil && len(vs) == 0 {
+				t.Errorf("no versions for %s (%s)", d.Name, d.Inf)
+			}
+			break
+		}
+	}
+
+	st := s.Store(ctx, true)
+	t.Logf("driver store: supported=%v packages=%d old=%d (%.1f MB) %s", st.Supported, st.Packages, len(st.Old), st.MB, st.Msg)
+	t.Logf("backups: %d in %s; %d manufacturer drivers", len(s.Backups()), s.DefaultBackupDir(), s.p.thirdPartyCount())
+
+	// Windows Update may be slow or turned off on build machines: report, don't fail.
+	h, err := s.History(ctx)
+	t.Logf("history: %d entries, err %v", len(h), err)
+	sr, err := s.Search(ctx, nil)
+	t.Logf("search: %d offers, err %v", len(sr.Updates), err)
+	for _, o := range sr.Updates {
+		t.Logf("offer: %s present=%s optional=%v older=%v kind=%v preselect=%v", o.Title, o.Present, o.Optional, o.Older, o.ClassChange, o.Preselect)
+	}
+	if err == nil && s.LastSearch().At.IsZero() {
+		t.Error("the search wasn't saved")
 	}
 }

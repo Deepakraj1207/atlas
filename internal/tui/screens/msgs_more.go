@@ -43,14 +43,49 @@ type SetAutostartMsg struct {
 // RefreshDriversMsg asks the root to read the drivers again.
 type RefreshDriversMsg struct{}
 
-// CheckDriverUpdatesMsg asks Windows Update (or fwupd) for newer drivers.
-type CheckDriverUpdatesMsg struct{}
-
-// OpenDriverInstallerMsg opens the system's own driver installer.
-type OpenDriverInstallerMsg struct{}
-
-// OpenDeviceManagerMsg opens Device Manager.
-type OpenDeviceManagerMsg struct{}
+// Driver Updater.
+type (
+	// SearchDriversMsg asks Windows Update (or fwupd) for new drivers.
+	SearchDriversMsg struct{}
+	// CancelDriverSearchMsg stops the search.
+	CancelDriverSearchMsg struct{}
+	// InstallDriversMsg installs offers.
+	InstallDriversMsg struct{ Offers []core.DriverOffer }
+	// CloseDriverInstallMsg dismisses an install's summary.
+	CloseDriverInstallMsg struct{}
+	// LoadDriverProblemsMsg checks the devices again.
+	LoadDriverProblemsMsg struct{}
+	// SetDeviceEnabledMsg enables or disables a device.
+	SetDeviceEnabledMsg struct {
+		Instance, Name string
+		Enable         bool
+	}
+	// RemoveDevicesMsg makes Windows forget disconnected devices.
+	RemoveDevicesMsg struct{ Devices []core.GhostDevice }
+	// LoadDriverVersionsMsg reads the versions kept for a device.
+	LoadDriverVersionsMsg struct{ Instance string }
+	// RollbackDriverMsg goes back to a version kept in the driver store.
+	RollbackDriverMsg struct {
+		Driver core.Driver
+		Inf    string
+	}
+	// BackupDriversMsg exports the manufacturer drivers.
+	BackupDriversMsg struct{ Folder string }
+	// RestoreDriverBackupMsg reinstalls a backup.
+	RestoreDriverBackupMsg struct{ Backup core.DriverBackup }
+	// DeleteDriverBackupMsg sends a backup to the Recycle Bin.
+	DeleteDriverBackupMsg struct{ Backup core.DriverBackup }
+	// DeleteDriverPackagesMsg removes old copies from the driver store.
+	DeleteDriverPackagesMsg struct{ Infs []string }
+	// RestartForDriversMsg restarts the PC in a minute; CancelRestartMsg stops it.
+	RestartForDriversMsg struct{}
+	CancelRestartMsg     struct{}
+	// OpenDeviceManagerMsg, OpenRestorePointsMsg and OpenDriverFolderMsg open
+	// the system's own windows.
+	OpenDeviceManagerMsg struct{}
+	OpenRestorePointsMsg struct{}
+	OpenDriverFolderMsg  struct{ Path string }
+)
 
 // Benchmark Testing.
 

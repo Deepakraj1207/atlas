@@ -110,6 +110,7 @@ func key(s string) tea.KeyMsg {
 func init() {
 	statusClearAfter = 0
 	systemRefreshEvery = 0 // the drain helper would wait for every refresh
+	driverTickEvery = 0
 	liveEvery = 0
 }
 

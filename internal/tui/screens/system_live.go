@@ -1028,7 +1028,7 @@ func healthPanels(ctx Context, w int) []livePanel {
 	if r := d.Drivers; r != nil {
 		problems, total = r.Problems, len(r.Drivers)
 		for _, dr := range r.Drivers {
-			listed[dr.Device] = true
+			listed[dr.Name] = true
 		}
 		for _, p := range problems {
 			if !listed[p.Device] {
@@ -1088,20 +1088,14 @@ func healthPanels(ctx Context, w int) []livePanel {
 		}
 		by := map[string]*cls{}
 		for _, dr := range d.Drivers.Drivers {
-			c := dr.Class
-			if c == "" {
-				c = "Other"
-			}
+			c := core.DriverClassName(dr.Class)
 			if by[c] == nil {
 				by[c] = &cls{name: c}
 			}
 			by[c].n++
 		}
 		for _, p := range problems {
-			c := p.Class
-			if c == "" {
-				c = "Other"
-			}
+			c := core.DriverClassName(p.Class)
 			if by[c] == nil {
 				by[c] = &cls{name: c}
 			}
@@ -1143,7 +1137,7 @@ func healthPanels(ctx Context, w int) []livePanel {
 	var errs []string
 	for _, p := range problems {
 		errs = append(errs, components.Truncate(t.Warning.Render("! ")+t.Strong.Render(p.Device), pw))
-		why := p.Problem
+		why := strings.TrimSuffix(p.Problem, ".")
 		if p.Code == 43 && strings.Contains(strings.ToLower(p.Device), "usb") {
 			why += ". It is usually a faulty cable or USB port: unplug it and plug it into another port"
 		}

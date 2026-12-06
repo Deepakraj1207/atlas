@@ -32,7 +32,8 @@ tracking settings and its Auto-starts audit. Super Optimizer has StellarHub's Se
 its Overview with the score and Optimize everything (D94) and the opt-in Registry tab (D95). Super Optimizer is complete.
 Live Monitor has StellarHub's nine tabs (D96). Benchmark Testing has StellarHub's eight
 tabs and its benchmark engine, scores and stress test (D97). Storage Checker has
-StellarHub's six tabs, its scanner, snapshots, duplicate finder and Recycle Bin (D98).
+StellarHub's six tabs, its scanner, snapshots, duplicate finder and Recycle Bin (D98). Driver Updater has StellarHub's five tabs: Updates from Windows Update with a restore
+point, All drivers with rollback, Problems, Backup with the driver store cleanup, and History (D99).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`

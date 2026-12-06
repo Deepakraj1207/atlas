@@ -5,6 +5,7 @@
 package winps
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -68,5 +69,44 @@ func Open(target string) error {
 		return err
 	}
 	go func() { _ = cmd.Wait() }() // explorer exits 1 even when it worked
+	return nil
+}
+
+// Lines runs script and calls line for each line it prints, as it prints
+// it (for long jobs that report progress).
+func Lines(ctx context.Context, script string, line func(string)) error {
+	path, err := exec.LookPath("powershell.exe")
+	if err != nil {
+		return errors.New("Windows PowerShell isn't available")
+	}
+	cmd := exec.CommandContext(ctx, path, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", prelude+script)
+	cmd.WaitDelay = 2 * time.Second
+	var errb bytes.Buffer
+	cmd.Stderr = &errb
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(out)
+	sc.Buffer(make([]byte, 64<<10), 4<<20)
+	for sc.Scan() {
+		line(strings.TrimPrefix(sc.Text(), "\ufeff"))
+	}
+	if err := cmd.Wait(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		msg := strings.TrimSpace(errb.String())
+		if i := strings.IndexByte(msg, '\n'); i > 0 {
+			msg = strings.TrimSpace(msg[:i])
+		}
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf("PowerShell: %s", msg)
+	}
 	return nil
 }

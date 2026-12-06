@@ -31,6 +31,14 @@ type more struct {
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp bool }
 
+	// drvLoad are the Driver Updater's reads in progress; drvSearchCancel
+	// stops a running driver search.
+	drvLoad struct {
+		prob, hist, store bool
+		ver               map[string]bool
+	}
+	drvSearchCancel context.CancelFunc
+
 	// regCh carries the registry cleaner's progress.
 	regCh chan tea.Msg
 
@@ -62,6 +70,9 @@ func (x *more) stopAll() {
 	if x.cleanCancel != nil {
 		x.cleanCancel()
 	}
+	if x.drvSearchCancel != nil {
+		x.drvSearchCancel()
+	}
 }
 
 type (
@@ -86,10 +97,6 @@ type (
 	}
 	driversLoadedMsg struct {
 		r   core.DriverReport
-		err error
-	}
-	driverUpdatesMsg struct {
-		u   core.DriverUpdates
 		err error
 	}
 	openedMsg struct {
@@ -186,11 +193,6 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 			return m.ensureDetails(s)
 		}
 		switch s.Tab() {
-		case screens.SysDrivers:
-			if x.drv != nil && d.Drivers == nil && d.DriversErr == "" && !x.loading.drv {
-				x.loading.drv = true
-				return m, loadDrivers(x.drv)
-			}
 		case screens.SysDevices:
 			if x.devs != nil && !d.DevicesLoaded && d.DevicesErr == "" && !x.loading.dev {
 				x.loading.dev = true
@@ -206,6 +208,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureBench(s)
 	case *screens.Storage:
 		return m.ensureStorage(s)
+	case *screens.Drivers:
+		return m.ensureDrivers(s)
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
 	case *screens.Junk:
@@ -394,39 +398,6 @@ func (m Model) updateMore(msg tea.Msg) (Model, tea.Cmd, bool) {
 		r := msg.r
 		d.Drivers, d.DriversErr = &r, ""
 		return m, nil, true
-	case screens.CheckDriverUpdatesMsg:
-		if x.drv == nil || d.CheckingDrivers {
-			return m, nil, true
-		}
-		d.CheckingDrivers, d.DriverUpdatesErr = true, ""
-		svc := x.drv
-		m.log.Info("driver update check")
-		return m, run(5*time.Minute, func(ctx context.Context) tea.Msg {
-			u, err := svc.CheckUpdates(ctx)
-			return driverUpdatesMsg{u: u, err: err}
-		}), true
-	case driverUpdatesMsg:
-		d.CheckingDrivers = false
-		if msg.err != nil {
-			m.log.Error("driver update check", "error", msg.err)
-			d.DriverUpdatesErr = msg.err.Error()
-			return m, nil, true
-		}
-		u := msg.u
-		d.DriverUpdates = &u
-		return m, nil, true
-	case screens.OpenDriverInstallerMsg:
-		if x.drv == nil {
-			return m, nil, true
-		}
-		svc := x.drv
-		return m, func() tea.Msg { return openedMsg{what: "the driver installer", err: svc.OpenInstaller()} }, true
-	case screens.OpenDeviceManagerMsg:
-		if x.drv == nil {
-			return m, nil, true
-		}
-		svc := x.drv
-		return m, func() tea.Msg { return openedMsg{what: "Device Manager", err: svc.OpenDeviceManager()} }, true
 	case screens.OpenCameraMsg:
 		if x.devs == nil {
 			return m, nil, true

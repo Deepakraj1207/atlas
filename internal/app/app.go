@@ -170,7 +170,7 @@ func Run(opts Options) error {
 		Monitor:      sysmon.New(rec),
 		Storage:      storage.New(home, dataDir, rec, logger),
 		Startup:      startup.New(rec, logger),
-		Drivers:      drivers.New(),
+		Drivers:      drivers.New(dataDir, rec, logger),
 		Bench:        bnc,
 		Devices:      devices.New(),
 		Schedule:     sched,

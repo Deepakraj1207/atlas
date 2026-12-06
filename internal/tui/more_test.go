@@ -101,25 +101,6 @@ func (f *fakeSecurity) RemoveApp(_ context.Context, a core.BloatApp) (string, er
 	return "Removed " + a.Name + ".", nil
 }
 
-type fakeDrivers struct{ opened, devmgr int }
-
-func (f *fakeDrivers) Drivers(context.Context) (core.DriverReport, error) {
-	return core.DriverReport{At: time.Now(), Unplugged: 2,
-		Drivers: []core.Driver{
-			{Device: "Intel UHD Graphics", Class: "Display", Provider: "Intel", Version: "31.0.101", Date: "2024-05-01", Signed: true, File: "oem12.inf"},
-			{Device: "Realtek Audio", Class: "Sound", Provider: "Realtek", Version: "6.0.9", Signed: true},
-		},
-		Problems: []core.DeviceProblem{{Device: "Fingerprint reader", Class: "Biometric", Code: 28, Problem: "Its driver isn't installed", Fix: "Look for an optional driver update."}},
-	}, nil
-}
-
-func (f *fakeDrivers) CheckUpdates(context.Context) (core.DriverUpdates, error) {
-	return core.DriverUpdates{Source: "Windows Update", HowToInstall: "Install them from Optional updates.",
-		Updates: []core.DriverUpdate{{Title: "Intel - Display - 31.0.200", Date: "2025-01-01"}}}, nil
-}
-func (f *fakeDrivers) OpenInstaller() error     { f.opened++; return nil }
-func (f *fakeDrivers) OpenDeviceManager() error { f.devmgr++; return nil }
-
 type fakeDevices struct{ tones []string }
 
 func (f *fakeDevices) Devices(context.Context) ([]core.Device, error) {
@@ -303,20 +284,6 @@ func TestSecuritySection(t *testing.T) {
 	}
 }
 
-func TestSystemDrivers(t *testing.T) {
-	m, f := bootMore(t)
-	m = open(t, m, nav.DriverUpdater, "All drivers")
-	mustShow(t, m.View(), "Driver Updater", "[All drivers]", "2 drivers · 1 device needs attention", "Needs attention", "Fingerprint reader", "Its driver isn't installed",
-		"2 devices remembered from before", "Display", "› Intel UHD Graphics", "Made by Intel · dated 2024-05-01")
-	m = press(t, m, "u")
-	m = confirm(t, m)
-	mustShow(t, m.View(), "Newer drivers from Windows Update (1)", "Intel - Display - 31.0.200")
-	m = press(t, m, "i")
-	if f.drv.opened != 1 {
-		t.Error("i didn't open the installer")
-	}
-}
-
 func TestSystemDevices(t *testing.T) {
 	m, f := bootMore(t)
 	m = open(t, m, nav.DeviceTester, "Keyboard")
@@ -430,10 +397,13 @@ func TestMoreFitsEverySize(t *testing.T) {
 			}
 		}
 	}
-	m = open(t, m, nav.DriverUpdater, "All drivers")
-	m = press(t, m, "u")
-	m = confirm(t, m)
-	check("Drivers", m)
+	for _, tab := range m.Screen(nav.DriverUpdater).(*screens.Module).Tabs() {
+		m = open(t, m, nav.DriverUpdater, tab)
+		check("Drivers "+tab, m)
+	}
+	m = open(t, m, nav.DriverUpdater, "Updates")
+	m = press(t, m, "s")
+	check("Drivers found", m)
 	for _, tab := range m.Screen(nav.BenchmarkTesting).(*screens.Module).Tabs() {
 		m = open(t, m, nav.BenchmarkTesting, tab)
 		check("Benchmark "+tab, m)
@@ -474,7 +444,7 @@ func TestMoreWithoutServices(t *testing.T) {
 	m = press(t, m, "9")
 	mustShow(t, m.View(), "Security checks are unavailable")
 	m = open(t, m, nav.DriverUpdater, "All drivers")
-	mustShow(t, m.View(), "Drivers are unavailable")
+	mustShow(t, m.View(), "The Driver Updater is unavailable")
 	m = open(t, m, nav.BenchmarkTesting, "Overview")
 	mustShow(t, m.View(), "Benchmarks are unavailable")
 	m = open(t, m, nav.DeviceTester, "Camera")

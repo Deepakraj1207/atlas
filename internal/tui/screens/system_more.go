@@ -23,23 +23,7 @@ func (s *System) CapturesInput() bool { return s.test != "" || s.choosing || s.s
 func (s *System) TestRunning() string { return s.test }
 
 func (s *System) moreSubtitle(ctx Context) string {
-	d := ctx.Data
 	switch s.tab {
-	case SysDrivers:
-		r := d.Drivers
-		if r == nil || len(r.Drivers)+len(r.Problems) == 0 {
-			return "Devices and their drivers. Looking changes nothing"
-		}
-		sub := components.Plural(len(r.Drivers), "driver")
-		switch n := len(r.Problems); n {
-		case 0:
-			sub += " · every device is working"
-		case 1:
-			sub += " · 1 device needs attention"
-		default:
-			sub += fmt.Sprintf(" · %d devices need attention", n)
-		}
-		return sub
 	case SysDevices:
 		return "Test the keyboard, mouse, screen and speakers"
 	}
@@ -48,7 +32,6 @@ func (s *System) moreSubtitle(ctx Context) string {
 
 // moreHints returns the keys for the new tabs, or nil for the others.
 func (s *System) moreHints(ctx Context) []components.KeyHint {
-	d := ctx.Data
 	switch {
 	case s.test == "keys":
 		return []components.KeyHint{{Key: "any key", Desc: "test it"}, {Key: "esc", Desc: "finish"}}
@@ -58,20 +41,7 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "continue…"}, {Key: "esc", Desc: "cancel"}}
 	}
 	var h []components.KeyHint
-	windows := strings.HasPrefix(ctx.Platform, "windows")
 	switch s.tab {
-	case SysDrivers:
-		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"})
-		if !d.CheckingDrivers {
-			h = append(h, components.KeyHint{Key: "u", Desc: "look for newer drivers"})
-		}
-		if u := d.DriverUpdates; u != nil && len(u.Updates) > 0 {
-			h = append(h, components.KeyHint{Key: "i", Desc: "install…"})
-		}
-		if windows {
-			h = append(h, components.KeyHint{Key: "d", Desc: "Device Manager"})
-		}
-		h = append(h, components.KeyHint{Key: "s", Desc: "read again"})
 	case SysDevices:
 		h = append(h, components.KeyHint{Key: "↑/↓", Desc: "choose"}, components.KeyHint{Key: "enter", Desc: "start"}, components.KeyHint{Key: "s", Desc: "read again"})
 	case SysSchedule:
@@ -80,151 +50,6 @@ func (s *System) moreHints(ctx Context) []components.KeyHint {
 		return nil
 	}
 	return h
-}
-
-// --- Drivers --------------------------------------------------------------------
-
-func (s *System) driversKey(k string, ctx Context) tea.Cmd {
-	d := ctx.Data
-	n := 0
-	if d.Drivers != nil {
-		n = len(d.Drivers.Drivers)
-	}
-	moveIdx(&s.drvIdx, k, n)
-	switch k {
-	case "s", "f5":
-		return send(RefreshDriversMsg{})
-	case "u":
-		if !d.CheckingDrivers && d.DriversAvailable {
-			return send(ShowActionPreviewMsg{Plan: DriverCheckPlan(ctx), Confirm: CheckDriverUpdatesMsg{}})
-		}
-	case "i":
-		if u := d.DriverUpdates; u != nil && len(u.Updates) > 0 {
-			return send(OpenDriverInstallerMsg{})
-		}
-	case "d":
-		return send(OpenDeviceManagerMsg{})
-	}
-	return nil
-}
-
-func (s *System) driversView(ctx Context, w, avail int) string {
-	t := ctx.Theme
-	d := ctx.Data
-	r := d.Drivers
-	switch {
-	case !d.DriversAvailable:
-		return components.ErrorState{Title: "Drivers are unavailable", Summary: "ATLAS couldn't set up reading them."}.Render(t, w)
-	case d.DriversErr != "" && r == nil:
-		return components.ErrorState{Title: "Couldn't read the drivers", Details: d.DriversErr, ShowDetails: ctx.Advanced(), Hint: "Press s to try again."}.Render(t, w)
-	case r == nil:
-		return t.Muted.Render("Reading the drivers… this takes a few seconds.")
-	}
-	var out []string
-	used := 0
-	// Updates.
-	switch u := d.DriverUpdates; {
-	case d.CheckingDrivers:
-		out = append(out, t.Accent.Render(components.Truncate("Asking for newer drivers… this can take a minute.", w)))
-	case d.DriverUpdatesErr != "":
-		out = append(out, t.Warning.Render(components.Truncate("! Couldn't look for newer drivers: "+d.DriverUpdatesErr, w)))
-	case u != nil && len(u.Updates) == 0:
-		out = append(out, t.Success.Render(components.Truncate("✓ "+u.Source+" has no newer drivers for this computer.", w)))
-	case u != nil:
-		var lines []string
-		for _, up := range u.Updates {
-			line := up.Title
-			if up.Date != "" {
-				line += t.Subtle.Render(" · " + up.Date)
-			}
-			lines = append(lines, components.Truncate("• "+line, w-4))
-		}
-		lines = append(lines, t.Subtle.Render(components.Truncate(u.HowToInstall, w-4)))
-		lines = windowLines(lines, 0, 1, min(len(lines), max(avail/3, 3)))
-		out = append(out, components.Box(t, fmt.Sprintf("Newer drivers from %s (%d)", u.Source, len(u.Updates)), strings.Join(lines, "\n"), w, len(lines)+2))
-	default:
-		out = append(out, t.Subtle.Render(components.Truncate("Press u to ask "+map[bool]string{true: "Windows Update", false: "fwupd"}[strings.HasPrefix(ctx.Platform, "windows")]+" for newer drivers. Nothing is installed.", w)))
-	}
-	for _, n := range r.Notes {
-		out = append(out, t.Subtle.Render(components.Truncate(n, w)))
-	}
-	// Problems.
-	if len(r.Problems) > 0 {
-		var lines []string
-		for _, p := range r.Problems {
-			lines = append(lines, components.Truncate(t.Warning.Render("! ")+t.Body.Bold(true).Render(p.Device)+t.Muted.Render(" · "+p.Problem), w-4))
-			lines = append(lines, "  "+t.Subtle.Render(components.Truncate(p.Fix, w-6)))
-		}
-		lines = windowLines(lines, 0, 1, min(len(lines), max(avail/3, 4)))
-		out = append(out, components.Box(t, "Needs attention", strings.Join(lines, "\n"), w, len(lines)+2))
-	}
-	if r.Unplugged > 0 {
-		out = append(out, t.Subtle.Render(components.Truncate(fmt.Sprintf("%s remembered from before aren't connected now; that's normal.", components.Plural(r.Unplugged, "device")), w)))
-	}
-	for _, o := range out {
-		used += strings.Count(o, "\n") + 1
-	}
-	// The list.
-	ds := r.Drivers
-	if len(ds) == 0 {
-		return strings.Join(append(out, t.Muted.Render("No drivers were listed.")), "\n")
-	}
-	s.drvIdx = clampIdx(s.drvIdx, len(ds))
-	inner := w - 4
-	nameW := min(max(inner/2, 20), inner-20)
-	var lines []string
-	selStart, selEnd := 0, 0
-	class := ""
-	for i, dr := range ds {
-		if dr.Class != class {
-			class = dr.Class
-			lines = append(lines, t.Muted.Bold(true).Render(components.Truncate(class, inner)))
-		}
-		prefix, style := "  ", t.Body.Render
-		if i == s.drvIdx {
-			prefix, style = t.Accent.Render("› "), t.Accent.Bold(true).Render
-			selStart = len(lines)
-		}
-		row := prefix + style(components.PadRight(components.Truncate(dr.Device, nameW), nameW)) + "  " + t.Subtle.Render(dr.Version)
-		if !dr.Signed {
-			row += t.Warning.Render(" · unsigned")
-		}
-		lines = append(lines, components.Truncate(row, inner))
-		if i == s.drvIdx {
-			detail := "Made by " + dr.Provider
-			if dr.Date != "" {
-				detail += " · dated " + dr.Date
-			}
-			lines = append(lines, "    "+t.Muted.Render(components.Truncate(detail, inner-4)))
-			if ctx.Advanced() && dr.File != "" {
-				lines = append(lines, "    "+t.Subtle.Render(components.Truncate("Driver: "+dr.File, inner-4)))
-			}
-			selEnd = len(lines)
-		}
-	}
-	bh := min(len(lines)+2, max(avail-used, 3))
-	out = append(out, components.Box(t, "Drivers", strings.Join(windowLines(lines, selStart, max(selEnd, selStart+1), bh-2), "\n"), w, bh))
-	return strings.Join(out, "\n")
-}
-
-// DriverCheckPlan previews asking for newer drivers.
-func DriverCheckPlan(ctx Context) core.ActionPlan {
-	windows := strings.HasPrefix(ctx.Platform, "windows")
-	p := core.ActionPlan{
-		Title:      "Look for newer drivers",
-		Why:        "Newer drivers can fix crashes, sound and graphics problems.",
-		Available:  true,
-		Safety:     "Safe. It only asks; nothing is downloaded or installed.",
-		Reversible: "Nothing to undo.",
-	}
-	if windows {
-		p.WhatHappens = "ATLAS asks Windows Update which drivers it has for this computer that aren't installed yet. It can take a minute."
-		p.Technical = []string{"Microsoft.Update.Session › Search(\"IsInstalled=0 and Type='Driver' and IsHidden=0\")"}
-	} else {
-		p.WhatHappens = "ATLAS asks fwupd (and ubuntu-drivers, if present) for firmware and driver updates."
-		p.Technical = []string{"fwupdmgr get-updates --json", "ubuntu-drivers list"}
-	}
-	return p
 }
 
 // --- Devices ------------------------------------------------------------------

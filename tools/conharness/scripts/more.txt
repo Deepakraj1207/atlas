@@ -5,11 +5,34 @@
 # changes nothing (its result goes in ATLAS's own history).
 until 20 Press ? for help
 keys 3
-until 60 Made by || Couldn't read the drivers
-absent Couldn't read the drivers
+until 20 Look for new drivers
 expect Driver Updater
+expect [Updates]
+expect You have not searched yet
+snap drivers updates
+keys right
+until 90 and their details || Could not read it
+absent Could not read it
 expect [All drivers]
-snap drivers
+keys down down
+until 30 Hardware ID
+snap drivers list
+keys right
+until 90 No devices with problems || with problems || Could not read it
+absent Could not read it
+expect [Problems]
+expect Devices that are no longer connected
+snap drivers problems
+keys right
+until 90 Old driver copies
+expect [Backup]
+expect Saved backups
+until 90 Nothing to clean || replaced by || Not available on this Windows version || Nothing ticked
+snap drivers backup
+keys right
+until 120 Sorted by || No driver installations || Could not read it
+expect [History]
+snap drivers history
 keys 0
 until 10 Press Enter to run the full benchmark
 expect Benchmark Testing

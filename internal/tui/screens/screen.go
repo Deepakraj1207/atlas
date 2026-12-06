@@ -231,11 +231,25 @@ type DataView struct {
 	DriversAvailable bool
 	Drivers          *core.DriverReport
 	DriversErr       string
-	// DriverUpdates is the latest update check (nil if none this session).
-	DriverUpdates    *core.DriverUpdates
-	DriverUpdatesErr string
-	// CheckingDrivers is true while Windows Update is asked.
-	CheckingDrivers bool
+	// Driver Updater (StellarHub's): what this system can do, the last
+	// search and what is running.
+	DriverCaps        core.DriverCaps
+	DriverSearch      *core.DriverSearch
+	DriverSearchRun   *DriverSearchRun
+	DriverSearchErr   string
+	DriverInstall     *DriverInstallRun
+	DriverProblems    *core.DriverProblems
+	DriverProblemsErr string
+	DriverHistory     []core.DriverHistoryEntry
+	DriverHistoryErr  string
+	DriverHistoryRead bool
+	DriverBackups     []core.DriverBackup
+	DriverBackupDir   string
+	DriverStore       *core.DriverStore
+	DriverJob         *DriverJob
+	DriverVersions    map[string][]core.DriverVersion
+	// DriverRestart is true while a restart counts down.
+	DriverRestart bool
 
 	// BenchAvailable is false when benchmarks can't run.
 	BenchAvailable bool
@@ -268,6 +282,32 @@ type StorageRun struct {
 	Started    time.Time
 	Progress   core.StorageProgress
 	Cancelling bool
+}
+
+// DriverSearchRun is a search for new drivers in progress.
+type DriverSearchRun struct {
+	Started    time.Time
+	Progress   core.DriverSearchProgress
+	Cancelling bool
+}
+
+// DriverInstallRun is an install in progress (or just finished).
+type DriverInstallRun struct {
+	Started time.Time
+	Offers  []core.DriverOffer
+	Steps   map[string]core.DriverStep
+	Done    bool
+	Result  *core.DriverInstallResult
+	Err     string
+}
+
+// DriverJob is a backup, a restore, a rollback or a removal in progress.
+type DriverJob struct {
+	Kind     string // "backup", "restore", "packages", "rollback", "device", "delete"
+	Key      string // the backup's path, the device's instance…
+	Label    string
+	Started  time.Time
+	Progress core.DriverProgress
 }
 
 // StorageDupRun is the live state of a duplicate search.
