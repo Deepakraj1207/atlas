@@ -44,6 +44,8 @@ restore from, batch uninstalls and watched installs (D102). Program Updater has 
 seven tabs on Windows: a grouped Overview with an install queue (three winget installs at
 once), Programs with ignore and pin, Windows Update with pause and history, Store,
 Components, Development (pip, npm) and a Schedule kept as a Scheduled Tasks routine (D103).
+App Hangar has StellarHub's catalog of 155 apps, its eight kits with share codes and kit
+files, an install queue and the history of the last 60 batches (D104).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -134,7 +136,8 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Destructive confirmation** | done | Removal and clean-up previews need `r`; Enter alone never confirms a deletion |
 | **Run and record** | done | Same terminal handover as updates; removed software leaves Program Remover only when no source lists it any more (D79); analysis marked stale; everything is recorded in the log |
 | **AI explanations** | done | Claude (Anthropic API, billed, worst case shown) or Ollama (local, free); identifying names removed before the preview; answer limit configurable; advice only (D81) |
-| **App Hangar › Catalog** (was Discover Apps) | done | 30 curated tools in 7 categories, embedded and validated at build time, dated 2026-11; suggestions only from local data with a reason ("because you have Git"); installed and not-installable tools clearly marked with the reason |
+| **App Hangar** (D104) | done | Windows: StellarHub's 155-app Catalog (categories, filters, winget search, for whom, skip installed), Kits (8 ready-made, your own, share codes and kit files compatible with StellarHub), Queue (one at a time, scope fallback, pause, cancel, retry, open installer) and History (60 batches, retry, undo) |
+| **App Hangar › Catalog on Linux** (was Discover Apps) | done | 30 curated tools in 7 categories, embedded and validated at build time, dated 2026-11; suggestions only from local data with a reason ("because you have Git"); installed and not-installable tools clearly marked with the reason |
 | **Installing** | done | Picks the best available manager (winget, Scoop, Chocolatey; APT, DNF, Flatpak, Snap); blocks Chocolatey without admin, APT without package lists, Flatpak without Flathub; adds a missing Scoop bucket as a visible step; classic snaps explained |
 | Windows verification tooling | done | `atlas -selftest` (read-only report), Windows CI, `tools/conharness` (drives ATLAS in a real Windows console) |
 

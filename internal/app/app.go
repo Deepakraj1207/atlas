@@ -24,6 +24,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/database"
 	"github.com/deepakraj1207/atlas/internal/discover"
 	"github.com/deepakraj1207/atlas/internal/drivers"
+	"github.com/deepakraj1207/atlas/internal/hangar"
 	"github.com/deepakraj1207/atlas/internal/hwinfo"
 	"github.com/deepakraj1207/atlas/internal/inventory"
 	"github.com/deepakraj1207/atlas/internal/junk"
@@ -171,6 +172,7 @@ func Run(opts Options) error {
 	}
 
 	var updSvc core.UpdaterService
+	var hgSvc core.HangarService
 	if dataDir != "" {
 		us := updater.New(filepath.Join(dataDir, "updater"), updater.NewWindows())
 		us.Rec = rec
@@ -195,6 +197,12 @@ func Run(opts Options) error {
 			}
 		}
 		updSvc = us
+		if runtime.GOOS == "windows" {
+			hg := hangar.New(filepath.Join(dataDir, "hangar"), us)
+			hg.Rec = rec
+			hg.Admin = func() bool { return elevated }
+			hgSvc = hg
+		}
 	}
 
 	model := tui.New(tui.Options{
@@ -224,6 +232,7 @@ func Run(opts Options) error {
 		RemoverNative: runtime.GOOS == "windows",
 		Updater:       updSvc,
 		UpdaterNative: runtime.GOOS == "windows",
+		Hangar:        hgSvc,
 		Autopilot:     ap,
 		Registry:      regclean.New(dataDir, rec, logger),
 		Details:       hwinfo.New(),

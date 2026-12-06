@@ -314,6 +314,10 @@ func hh2(h int) string { return fmt.Sprintf("%02d:00", h) }
 
 // View renders the tab.
 func (s *UpdScheduleTab) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdScheduleTab) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()

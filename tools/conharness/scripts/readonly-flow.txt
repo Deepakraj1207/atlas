@@ -112,7 +112,18 @@ until 10 Registry cleaner off
 keys 6
 until 10 App Hangar
 expect [Catalog]
+expect Pick the apps you want
+expect Browsers
 snap catalog
+# Kits and History only read; nothing is selected or installed.
+keys right
+until 10 [Kits]
+expect Ready-made kits
+expect Essentials
+snap kits
+keys right right
+until 10 [History]
+snap history
 keys =
 until 10 [Routines]
 keys right right right

@@ -1321,3 +1321,46 @@ Short, dated records of choices that shape the code.
   - Reading an MSI log to name the program holding a file, and "close it and retry".
   - "Restart only if you're not using the PC": ATLAS never restarts the PC on its own.
   - App icons and animations.
+
+## D104. App Hangar is StellarHub's hangar
+
+- **Context:** StellarHub's App Hangar (`ui/js/modules/hangar.js`, `engine/hangar.py`)
+  is a catalog of well-known apps you tick and install in one go with winget, plus kits,
+  a queue and a history. ATLAS had Discover Apps: 30 suggested tools with a reason each.
+- **Decision:** port it (GPL-3.0) as `internal/hangar` (engine) and four tabs on Windows:
+  Catalog, Kits, Queue and History. Linux keeps the previous catalog (winget is
+  Windows-only).
+  - **Catalog:** StellarHub's 155 apps in its 10 categories and order, with its
+    descriptions. `[` and `]` change the category, `f` shows All, Not installed or
+    Selected, `space` ticks an app, `a` a whole category, `C` clears, `u` undoes. What is
+    installed is read from `winget list` (kept for 10 minutes; `c` checks again) and
+    marked. `/` searches the catalog and, after a pause or Enter, winget itself; those
+    results are listed under "More on winget". `s` chooses for whom (Default, Just me,
+    Everyone; never for Store apps) and `n` whether installed apps are skipped. The
+    selection and options are kept between runs.
+  - **Install:** `i` previews the list; Enter confirms (an install is undone in Program
+    Remover). Apps install one after another with StellarHub's winget command (silent,
+    agreements accepted, `--no-upgrade` when skipping). If an app refuses the chosen
+    scope it is retried without it and a note says so; "already installed" and "no newer
+    version" count as skipped.
+  - **Kits:** StellarHub's eight ready-made kits, with what is installed; `enter` adds a
+    kit to the selection, `c` customizes it first. `K` saves the selection as your kit;
+    your kits have `s` (share code), `e` (export a file to Downloads, never overwriting)
+    and `d` (delete, `u` undoes). `i` imports a share code or a kit file's path. Codes
+    (`HG1.…`) and files (`stellarhub-hangar-kit`) are StellarHub's, so kits move both ways.
+  - **Queue:** progress with download sizes, `p` pauses (the current app finishes), `x`
+    cancels, Enter retries a failed app, `t` retries all failed, `i` opens a failed app's
+    own installer, `del` removes a waiting app, `C` clears, `K` saves the list as a kit.
+    A failure says what winget's code means. When the queue ends, installed apps are
+    read again.
+  - **History:** the last 60 batches with each app's result; Enter retries the failed
+    ones or installs the batch again (with a preview), `K` saves it as a kit, `C` clears
+    it (`u` undoes).
+  - Every install is recorded in ATLAS's activity log. ATLAS never elevates itself: apps
+    that need administrator rights say so when they fail.
+- **Not reproduced:**
+  - App icons and animations.
+  - Closing the program that holds a file and retrying.
+  - The button that opens winget's log, and the clipboard copy button (the share code is
+    shown to select and copy).
+  - File dialogs: kits are exported to Downloads and imported from a typed path.

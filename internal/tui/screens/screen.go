@@ -277,6 +277,7 @@ type DataView struct {
 	// Remover is Program Remover.
 	Remover RemoverView
 	Updater UpdaterView
+	Hangar  HangarView
 }
 
 // StorageRun is the live state of a storage scan.

@@ -245,12 +245,16 @@ Press **8** for **Super Optimizer**:
   promotions, and remove preinstalled apps such as Solitaire, News or sponsored games for
   your account (`Enter`, then `r`). Each can be installed again from the Microsoft Store.
 
-### 6️⃣ Find useful apps
+### 6️⃣ Install apps
 
-Press **6** for **App Hangar**: free, well-known tools that fit what you already use,
-with the reason for each suggestion (`f` changes the category). Suggestions are built
-from your own software list, with no internet lookups. The **History** tab lists what
-was installed.
+Press **6** for **App Hangar**, StellarHub's hangar on Windows. **Catalog** has 155
+well-known apps in 10 categories: tick the ones you want (`space`, `a` for a whole
+category), search the catalog or winget itself (`/`), choose for whom (`s`), then `i`
+shows what will be installed and Enter starts it. Apps you already have are marked and
+skipped. **Kits** has eight ready-made kits and your own: save a selection (`K`), share
+it as a short code (`s`) or a file (`e`), and import either (`i`). **Queue** installs
+one app after another (`p` pause, `x` cancel, `t` retry), and **History** keeps the last
+60 batches. On Linux, App Hangar keeps its catalog of tools for your package managers.
 
 ### 7️⃣ Look after your computer
 
@@ -379,7 +383,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `3` | 🧩 **Driver Updater** | Updates · All drivers · Problems · Backup · History | New signed drivers from Windows Update installed after a restore point; every driver with its age and older versions; devices that aren't working; driver backups and old copies; what was installed |
 | `4` | 📋 **Program Remover** | Programs · Batch · Watched install · Quarantine · History | Uninstalls programs (normal, silent or forced), finds their leftovers and keeps them in a quarantine you can restore from; Linux removes through the package manager after re-checking what depends on it |
 | `5` | ⬆️ **Program Updater** | Overview · Programs · Windows · Store · Components · Development · Schedule | Checks winget and Windows Update (Linux: APT, DNF or Zypper, Snap and Flatpak), pip and npm. Installs from a queue, ignores or pins versions, pauses Windows Update, and keeps a schedule in Scheduled Tasks |
-| `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
+| `6` | 🎁 **App Hangar** | Catalog · Kits · Queue · History | 155 apps and 8 kits installed with winget from one queue, share codes and kit files, history of the last 60 batches (Linux: Catalog · History) |
 | `7` | 💾 **Storage Checker** | Map · Folders · File types · Largest · Duplicates · Compare | What takes up space: a map of the drive, the folder tree, file types, the largest files, duplicates, and what changed since the previous scan |
 | `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
@@ -442,7 +446,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 🧩 Driver Updater | Updates: `s` search, `x` cancel, `Space` tick, `a` all or none, `Enter` install (with a preview), `b` restart in 1 minute or cancel it · All drivers: `Enter` open or close a class, `v` filter, `f` search, `e` disable or enable, `b` go back to an older version, `o` Device Manager · Problems: `Enter` find a driver, enable or remove, `a` remove all disconnected, `s` check again · Backup: `c` create, `f` folder, `Enter` reinstall, `o` open, `d` delete or remove ticked copies (`r` confirms) · History: `s` sort |
 | 📋 Program Remover | `/` search · `Enter` details · `f` filter · `o` sort · `u` uninstall (preview, `r`) · Review: `Space` select, `a` whole group, `r` remove · Done: `u` undo · Batch: `Space`, `a` all, `m` mode, `u` uninstall · Watched install: `n` start, `f` finish · Quarantine: `p` days, `u` restore, `d` delete, `E` empty |
 | ⬆️ Program Updater | `c` check · `U` update all · `Space` select · `u` update · `Enter` release notes · Queue: `p` pause, `x` cancel, `t` retry, `i` open installer, `C` clear · Programs: `i` ignore version, `s` stay on version, `f` show · Windows: `w` weeks, `p` pause · Store: `t` automatic updates · Schedule: `Space` on/off, `←/→` change · Linux Programs: `u` update all, `Enter` update selected |
-| 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
+| 🎁 App Hangar | Catalog: `Space` select · `a` whole category · `[` `]` category · `f` filter · `/` search · `s` for whom · `n` skip installed · `i` install · `K` save kit · `C` clear · `u` undo · `c` check again · Kits: `Enter` add · `c` customize · `s` share code · `e` export · `i` import · `d` delete · Queue: `p` pause, `x` cancel, `Enter`/`t` retry, `i` open installer, `Del` remove · History: `Enter` retry or again, `K` kit, `C` clear |
 | 💾 Storage Checker | `↑` `↓` choose · `Enter` scan · `x` stop · Map: `Enter` zoom in, `Backspace` up, `c` highlight a type, `f` free space, `v` view in Folders, `s` scan again, `n` another drive · Folders: `Enter` open or close, `c` collapse all · File types: `Enter` highlight on the map · Largest: `d` send to the Recycle Bin, `f` filter · Duplicates: `s` minimum size, `Enter` find or keep this copy, `d` delete the other copies, `a` delete all copies · everywhere: `o` show in file manager, `s` sort, `u` undo |
 | 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |

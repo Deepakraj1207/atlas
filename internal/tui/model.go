@@ -71,6 +71,9 @@ type Options struct {
 	// UpdaterNative shows StellarHub's Windows tabs (Overview, Windows,
 	// Store, Components) with winget's Programs list.
 	UpdaterNative bool
+	// Hangar is App Hangar's engine (winget); nil keeps ATLAS's catalogue
+	// of package-manager apps.
+	Hangar core.HangarService
 	// Autopilot runs Scheduled Tasks; nil turns them off.
 	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
@@ -181,7 +184,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -235,6 +238,10 @@ func New(opts Options) Model {
 	m.data.Updater.Available = m.more.updater != nil
 	if m.more.updater != nil {
 		m.screens[nav.ProgramUpdater] = updaterModule(opts.UpdaterNative)
+	}
+	m.data.Hangar.Available = m.more.hangar != nil
+	if m.more.hangar != nil {
+		m.screens[nav.AppHangar] = hangarModule()
 	}
 	m.showRegistryTab()
 	m.status = m.startupStatus()
@@ -318,6 +325,18 @@ func updaterModule(native bool) *screens.Module {
 		tab("Components", screens.NewUpdComponents(ui)),
 		tab("Development", screens.NewUpdDev(ui)),
 		tab("Schedule", screens.NewUpdSchedule()))
+}
+
+// hangarModule is App Hangar on Windows: StellarHub's Catalog, Kits,
+// Queue and History. Elsewhere ATLAS's catalogue of package-manager apps
+// stays.
+func hangarModule() *screens.Module {
+	tab := func(name string, s screens.Screen) screens.ModuleTab { return screens.ModuleTab{Name: name, Screen: s} }
+	return screens.NewModule("App Hangar",
+		tab("Catalog", screens.NewHgCatalog()),
+		tab("Kits", screens.NewHgKits()),
+		tab("Queue", screens.NewHgQueue()),
+		tab("History", screens.NewHgHistory()))
 }
 
 // removerModule is Program Remover: StellarHub's five tabs, sharing one
@@ -580,6 +599,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateUpdater(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateHangar(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateAutopilot(msg); ok {
@@ -1166,7 +1188,8 @@ func isSelfScrolling(s screens.Screen) bool {
 func (m Model) searchHere() bool {
 	mod, ok := m.screens[m.nav.Current()].(*screens.Module)
 	return ok && ((m.nav.Current() == nav.ProgramRemover && mod.TabName() == "Programs") ||
-		(m.nav.Current() == nav.LiveMonitor && mod.TabName() == "Processes"))
+		(m.nav.Current() == nav.LiveMonitor && mod.TabName() == "Processes") ||
+		(m.nav.Current() == nav.AppHangar && m.more.hangar != nil && mod.TabName() == "Catalog"))
 }
 
 // startSearch opens Program Remover's list with its search box active.

@@ -39,6 +39,9 @@ type more struct {
 	// updater is Program Updater's engine, us its running work.
 	updater core.UpdaterService
 	us      updState
+	// hangar is App Hangar's engine, hg its running work.
+	hangar core.HangarService
+	hg     hgState
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp, rmInit bool }
 
@@ -89,6 +92,11 @@ func (x *more) stopAll() {
 	}
 	for _, c := range x.us.inst {
 		c()
+	}
+	for _, c := range []context.CancelFunc{x.hg.scan, x.hg.search, x.hg.inst} {
+		if c != nil {
+			c()
+		}
 	}
 	if x.drvSearchCancel != nil {
 		x.drvSearchCancel()
@@ -240,6 +248,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 			return m, tea.Batch(cmd, func() tea.Msg { return screens.UpdLoadMsg{} })
 		}
 		return m, cmd
+	case *screens.HgCatalog, *screens.HgKits, *screens.HgQueue, *screens.HgHistory:
+		return m.ensureHangar()
 	case *screens.Registry:
 		return m.ensureRegistry()
 	case *screens.Security:

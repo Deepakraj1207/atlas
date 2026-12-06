@@ -213,6 +213,10 @@ func (s *UpdDev) Hints(ctx Context) []components.KeyHint {
 
 // View renders the tab.
 func (s *UpdDev) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdDev) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()

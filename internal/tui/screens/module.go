@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/deepakraj1207/atlas/internal/tui/components"
@@ -221,3 +223,12 @@ var (
 	_ BackHandler   = (*Module)(nil)
 	_ FullScreener  = (*Module)(nil)
 )
+
+// headed draws the module's heading and tabs above a tab that fits itself
+// to the height, giving the tab what is left.
+func headed(ctx Context, title, sub string, view func(Context) string) string {
+	head := pageHead(ctx, title, sub, ctx.Width()) + "\n\n"
+	inner := ctx
+	inner.Layout.ContentHeight = max(ctx.Layout.ContentHeight-strings.Count(head, "\n"), 4)
+	return head + view(inner)
+}

@@ -194,6 +194,10 @@ func (s *UpdApps) Hints(ctx Context) []components.KeyHint {
 
 // View renders the tab.
 func (s *UpdApps) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdApps) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()
@@ -424,6 +428,10 @@ func (s *UpdWindows) Hints(ctx Context) []components.KeyHint {
 
 // View renders the tab.
 func (s *UpdWindows) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdWindows) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()
@@ -619,6 +627,10 @@ func (s *UpdStore) Hints(ctx Context) []components.KeyHint {
 
 // View renders the tab.
 func (s *UpdStore) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdStore) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()
@@ -744,6 +756,10 @@ func (s *UpdComponents) Hints(ctx Context) []components.KeyHint {
 
 // View renders the tab.
 func (s *UpdComponents) View(ctx Context) string {
+	return headed(ctx, "Program Updater", "Programs, Windows, Store and components up to date, in a single queue.", s.body)
+}
+
+func (s *UpdComponents) body(ctx Context) string {
 	t := ctx.Theme
 	d := ctx.Data.Updater
 	w := ctx.Width()
