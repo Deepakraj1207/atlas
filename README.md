@@ -135,8 +135,9 @@ curl -fsSL https://raw.githubusercontent.com/Deepakraj1207/atlas/main/install.sh
 
 This removes the program (and on Windows its PATH entry). Your settings and saved data
 are kept; [delete their folders](#️-settings-and-files) too if you want them gone. If you
-scheduled jobs (Scheduled Tasks › Routines), turn them off there first, or delete the `ATLAS`
-folder in Task Scheduler (Windows) or `~/.config/systemd/user/atlas-*` (Linux).
+made routines start with the PC (Scheduled Tasks › Notifications), turn that off there
+first, or delete the `ATLAS` folder in Task Scheduler (Windows) or
+`~/.config/systemd/user/atlas-*` (Linux).
 
 ---
 
@@ -291,10 +292,22 @@ was installed.
   clicks-per-second test. **Controller** shows both sticks, the triggers, stick drift
   against a dead zone, the polling rate and every button, and runs the vibration motors.
   Nothing is recorded or sent anywhere.
-- **= Scheduled Tasks**: **Routines** lets ATLAS look for software, updates or things to
-  tidy every day, week or month, using Task Scheduler or a systemd timer. Scheduled jobs
-  only look and record; nothing is installed, updated or removed without you. **Log**
-  lists everything ATLAS has done.
+- **= Scheduled Tasks**: routines that look after the PC on their own. A routine has
+  triggers (a time, days of the week, a date, every few hours, the PC going idle or being
+  locked, signing in, an app opening or closing, a download finishing, a drive filling
+  up, the processor or memory staying busy, high temperature, low battery, being on
+  battery, Wi-Fi, updates found and more), conditions that must hold, and actions
+  (cleaning, the Recycle Bin, old downloads, duplicates, drivers, app and Windows
+  updates, Defender, a restore point, repairs, a drive scan, power plans, game mode,
+  closing or opening apps, a command, waiting, sleep or restart). **Routines** lists them
+  with what they do and when they run next; `n` starts one from eight ready-made routines
+  or a blank one. **Calendar** shows the week's timed runs. **Notifications** sets the
+  system notifications, quiet hours, full screen and battery saver, and whether routines
+  start with the PC. **Log** shows each run, step by step, with the week's totals.
+  Routines run while ATLAS is open, or in ATLAS's background process (`atlas
+  -autopilot`) when it starts with the PC. **When a routine runs on its own, steps that
+  only read run, and steps that change the PC are prepared and wait for you**: they show
+  at the top of Routines, and run only after you confirm their preview with `r`.
 
 ### 8️⃣ Check your privacy and security
 
@@ -359,7 +372,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `9` | 🛡️ **Privacy & Security** | Overview · App permissions · Protection · Network · Tracking · Auto-starts | A score and everything found; recent camera, microphone and location use; protection checks in plain words; what other computers can reach; the 20 Windows privacy settings; what starts by itself and how suspicious it looks |
 | `0` | 🏁 **Benchmark Testing** | Overview · Processor · Graphics · Memory · Disks · Network · Stress test · History | A score for the PC and what it means; each part's test; the internet speed; a stress test with live heat, clock and throttling; every result over time |
 | `-` | 🎛️ **Device Tester** | Keyboard · Screen · Speakers · Microphone · Camera · Mouse · Controller | Every key on your layout, dead pixels and the refresh rate, left and right speakers and a sweep, the microphone's level, the camera, every mouse button and clicks per second, game controllers with drift and vibration |
-| `=` | 🗓️ **Scheduled Tasks** | Routines · Log | Let ATLAS look for updates and things to tidy on its own; the log of everything ATLAS has done |
+| `=` | 🗓️ **Scheduled Tasks** | Routines · Calendar · Notifications · Log | Routines that check, clean and update on a schedule or when something happens; what changes the PC waits for you |
 | `.` | 🧰 **AI Tools** | | The MCP servers, plugins and skills in your AI apps; turn plugins on or off, remove servers and skills, with a backup |
 | `,` | ⚙️ **Settings** | | Mode, theme, previews, AI explanations, the registry cleaner (Windows), and where ATLAS keeps its files |
 
@@ -374,7 +387,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 
 - ✅ ATLAS changes your computer **only** when you ask (installing, updating or removing
   software, clearing caches, ending a program, switching a startup program or a privacy
-  setting, scheduling a job) and **only after you confirm a preview** that lists every
+  setting, running a routine) and **only after you confirm a preview** that lists every
   change. Settings it changes can be put back exactly.
 - ✅ Removals and clean-ups need the **r** key. Enter alone never deletes anything.
 - ✅ Package managers run in your terminal, so **you** answer their prompts (your sudo
@@ -384,7 +397,11 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
   apps are kept.
 - ✅ After a removal or update, ATLAS checks the computer again. Anything it can't
   confirm stays listed.
-- ✅ Every action is recorded in **Scheduled Tasks › Log** (press **=**, then **→**).
+- ✅ Routines that run on their own never change the PC without you: they only read, and
+  prepare the rest for you to review.
+- ✅ Every action is recorded. Removals are listed in **Program Remover › History**,
+  installs in **App Hangar › History**, drivers in **Driver Updater › History** and
+  routines in **Scheduled Tasks › Log**.
 
 ---
 
@@ -418,7 +435,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 🛡️ Privacy & Security | `↑` `↓` choose · `s` check again · Overview: `Enter` open its tab, `f` fix what is safe, `p` checks passed · Tracking: `Space` turn a setting off or on · Auto-starts: `Space` turn a task off or on, `v` only worth a look |
 | 🏁 Benchmark Testing | `Enter` run the tab's test (full run, disk, network and stress test with a preview) · `x` cancel · Disks: `↑` `↓` drive, `s` file size · Stress test: `↑` `↓` duration · History: `v` chart, `d` delete (then `r`), `c` clear all (then `r`) |
 | 🎛️ Device Tester | Keyboard: `Enter` start (it takes every key; hold `Esc` for a second to end), `f` format, `g` language, `w` the system's layout, `k` mark missing keys, `c` reset · Screen: `Enter` full screen, `Space` next pattern, `Esc` exit · Speakers: `[` `]` left and right, `Enter` both, `s` sweep, `↑/↓` volume · Microphone: `Enter` allow, `r` record 5 s, `↑/↓` device, `Esc` turn off, `o` privacy settings · Camera: `Enter` open the camera app · Mouse: `Enter` start, `Esc` end · Controller: `[` `]` dead zone, `v` vibrate, `<` `>` motor strength, `n` next controller, `c` reset |
-| 🗓️ Scheduled Tasks | Routines: `Enter` choose how often |
+| 🗓️ Scheduled Tasks | Routines: `n` new, `Enter` edit, `Space` on or off, `r` run now (with a preview), `d` duplicate, `p` pause until tomorrow, `x` delete (then `r`), `b` start with the PC; on something prepared: `Enter` review, `x` forget · Editor: `Enter` change or add, `←/→` change, `[` `]` move, `x` remove, `s` save, `Esc` twice to leave · Calendar: `[` `]` week, `w` this week · Notifications: `Enter` or `←/→` change · Log: `f` filter, `Enter` details, `c` clear (then `r`) |
 | 🧰 AI Tools | `←` `→` type · `Space` turn a plugin on or off · `r` remove (with a preview) · `s` read again |
 | 👀 A preview | `Enter` go ahead · `r` go ahead with a removal · `Esc` cancel · `m` show technical details |
 | ⏳ While updates run | `Ctrl+C` stop; nothing further starts |
@@ -460,6 +477,7 @@ ai:
 | ⚙️ Settings | `%AppData%\atlas\config.yaml` | `~/.config/atlas/config.yaml` |
 | 🗄️ Saved data | `%LocalAppData%\atlas\atlas.db` | `~/.local/share/atlas/atlas.db` |
 | 📝 Log | `%LocalAppData%\atlas\logs\atlas.log` | `~/.local/state/atlas/logs/atlas.log` |
+| 🗓️ Routines, their log and settings | `%LocalAppData%\atlas\routines*.json`, `notify.json` | `~/.local/share/atlas/routines*.json`, `notify.json` |
 | ↩️ Backups (services, registry) | `%LocalAppData%\atlas\optimizer\` | `~/.local/share/atlas/optimizer/` |
 
 **Command-line options**
@@ -469,6 +487,7 @@ ai:
 | `atlas -version` | Print the version, commit and build date |
 | `atlas -selftest [-report file.md]` | Check ATLAS against this computer and optionally write a report. Read-only; doesn't touch your ATLAS data |
 | `atlas -config <path>` | Use a specific settings file |
+| `atlas -autopilot` | Run your routines in the background with no window, until you sign out. Scheduled Tasks starts it for you when routines start with the PC |
 | `ATLAS_HOME=<folder>` | Keep settings, data and logs in one folder (portable use) |
 
 ---

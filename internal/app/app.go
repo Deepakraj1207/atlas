@@ -9,12 +9,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/deepakraj1207/atlas/internal/ai"
 	"github.com/deepakraj1207/atlas/internal/aitools"
 	"github.com/deepakraj1207/atlas/internal/analysis"
+	"github.com/deepakraj1207/atlas/internal/autopilot"
 	"github.com/deepakraj1207/atlas/internal/bench"
 	"github.com/deepakraj1207/atlas/internal/cleanup"
 	"github.com/deepakraj1207/atlas/internal/config"
@@ -139,12 +141,7 @@ func Run(opts Options) error {
 	dataDir, _ := platform.DataDir()
 	ext := aitools.NewService(aitools.DefaultEnv(dataDir), rec, logger)
 	home, _ := os.UserHomeDir()
-	exe, _ := os.Executable()
-	if exe != "" {
-		if real, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = real
-		}
-	}
+	exe := selfExe()
 	var sched core.ScheduleService
 	if exe != "" {
 		sched = schedule.New(exe, dataDir, rec, logger)
@@ -152,6 +149,16 @@ func Run(opts Options) error {
 	var bnc core.BenchService
 	if dataDir != "" {
 		bnc = bench.New(dataDir, rec, logger)
+	}
+
+	junkSvc := junk.New(dataDir, rec, logger)
+	drvSvc := drivers.New(dataDir, rec, logger)
+	stoSvc := storage.New(home, dataDir, rec, logger)
+	optSvc := optimizer.New(dataDir, rec, logger)
+	var ap core.AutopilotService
+	if dataDir != "" {
+		ap = newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: exe, Home: home, Elevated: elevated,
+			Junk: junkSvc, Drivers: drvSvc, Storage: stoSvc, Optimizer: optSvc, Updates: upd, Rec: rec, Log: logger})
 	}
 
 	model := tui.New(tui.Options{
@@ -168,21 +175,42 @@ func Run(opts Options) error {
 		Explain:      explain,
 		Extensions:   ext,
 		Monitor:      sysmon.New(rec),
-		Storage:      storage.New(home, dataDir, rec, logger),
+		Storage:      stoSvc,
 		Startup:      startup.New(rec, logger),
-		Drivers:      drivers.New(dataDir, rec, logger),
+		Drivers:      drvSvc,
 		Bench:        bnc,
 		Tester:       tester.New(dataDir),
 		Schedule:     sched,
 		Security:     security.New(dataDir, rec, logger),
-		Optimizer:    optimizer.New(dataDir, rec, logger),
-		Junk:         junk.New(dataDir, rec, logger),
+		Optimizer:    optSvc,
+		Junk:         junkSvc,
+		Autopilot:    ap,
 		Registry:     regclean.New(dataDir, rec, logger),
 		Details:      hwinfo.New(),
 		Elevated:     elevated,
 		StoreErr:     storeErr,
 		DBPath:       dbPath,
 	})
+	// Scheduled tasks run while ATLAS is open, unless ATLAS's background
+	// process already runs them.
+	engineDone := make(chan struct{})
+	engineCtx, stopEngine := context.WithCancel(context.Background())
+	if ap != nil {
+		go func() {
+			defer close(engineDone)
+			ap.Engine(engineCtx)
+		}()
+	} else {
+		close(engineDone)
+	}
+	defer func() {
+		stopEngine()
+		select {
+		case <-engineDone:
+		case <-time.After(3 * time.Second):
+		}
+	}()
+
 	p := tea.NewProgram(model, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		logger.Error("tui exited with error", "error", err)

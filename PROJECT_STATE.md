@@ -24,8 +24,8 @@ settings and debloating (D89). Then ATLAS took StellarHub's structure under the 
 (D90). Its sections are StellarHub's 12 modules, in StellarHub's order, plus AI Tools
 and Settings. Each module has StellarHub's tabs, showing only the ones ATLAS can fill
 so far. The Smart Analysis, Dependencies and Activity History screens are gone.
-Analysis now lives in Program Remover › Batch (D93), and the record of everything ATLAS has
-done is in Scheduled Tasks › Log. The missing tabs are being ported module by module:
+Analysis now lives in Program Remover › Batch (D93). Everything ATLAS does is still
+recorded; removals, installs and drivers show in their module's History tab. The missing tabs are being ported module by module:
 Privacy & Security is complete (D91) with StellarHub's Overview and score, its 20
 tracking settings and its Auto-starts audit. Super Optimizer has StellarHub's Services
 (with its profiles, backups and undo), Repair and Performance tabs (D92), StellarHub's junk cleaner as Cleanup (D93) and
@@ -35,6 +35,10 @@ tabs and its benchmark engine, scores and stress test (D97). Storage Checker has
 StellarHub's six tabs, its scanner, snapshots, duplicate finder and Recycle Bin (D98). Driver Updater has StellarHub's five tabs: Updates from Windows Update with a restore
 point, All drivers with rollback, Problems, Backup with the driver store cleanup, and History (D99). Device Tester has StellarHub's seven
 tests: Keyboard, Screen, Speakers, Microphone, Camera, Mouse and Controller (D100).
+Scheduled Tasks is StellarHub's Autopilot: routines with its 23 triggers, 15 conditions
+and 26 actions, its templates, Calendar, Notifications and Log, run while ATLAS is open
+or by `atlas -autopilot` from sign-in. Unattended runs only read; what would change the
+PC waits for you to confirm (D101).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -103,14 +107,15 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **SQLite store** | done | Pure-Go driver, versioned migrations, latest list + scan summaries + activity |
 | **Scan My System** | done | Preview → confirm → live per-source progress → status line → saved; `x` stops |
 | **Program Remover › Programs** (was My Software) | done | Searchable list, apps/everything filter, details, data-sized columns, empty and error states |
-| **History and Log tabs** (were Activity History, D90) | done | Everything recorded with its outcome: Scheduled Tasks › Log shows it all, Program Remover › History removals, App Hangar › History installs; details in Advanced mode |
+| **History tabs** (were Activity History, D90) | done | Everything recorded with its outcome: Program Remover › History removals, App Hangar › History installs, Driver Updater › History drivers; details in Advanced mode. Messages name what failed instead of pointing to a log (D101) |
+| **Scheduled Tasks** (D101) | done | Routines, Calendar, Notifications, Log; engine in ATLAS or `atlas -autopilot` (logon task / systemd user service), one at a time; unattended runs prepare changing steps for review |
 | **Home** | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
 | **Clear saved list** | done | Settings → preview → confirm; never touches installed software; recorded |
 | **Update checks** | done | winget, Chocolatey, Scoop (Windows); APT, DNF or Zypper (by distribution), Snap, Flatpak (Linux). Read-only, parallel, timeouts, cancellable |
 | **Program Updater › Programs** | done | Apps listed, system components behind `f`, held packages shown but never selected; select, update selected, update all |
 | **Installing updates** | done | Preview lists every change, permission prompts, rollback per manager, exact commands (Advanced). Then ATLAS hands the terminal to each package manager |
 | **Elevation** | done | sudo on Linux (password asked by sudo), Windows installers may show UAC, Chocolatey and global Scoop blocked with an explanation unless ATLAS runs as administrator |
-| **Results** | done | Per-step outcome, exit codes and restart notices in Activity History; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |
+| **Results** | done | Per-step outcome, exit codes and restart notices recorded; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |
 | **Analysis** (started with `a` in Program Remover › Batch; its screen was removed in D90) | done | Runtimes past or near end of support (Python, Node.js, .NET, Visual C++), same app from two tools, several versions, apps not opened in over a year (Windows, positive evidence only), runtimes nothing needs, updates waiting, stale data. Each finding says why it matters, what you can do, and its source |
 | **Dependency records** | done | Direct and indirect dependents from dpkg, RPM, Chocolatey and Scoop records, used by the removal safety gate; the Dependencies screen was removed in D90 |
 | **Analysis storage** | done | Schema v3; latest analysis kept as one document; cleared with the software list; marked stale after a newer scan |
@@ -138,7 +143,8 @@ fixed one at a time, each with regression tests that fail on the old code:
 - ATLAS never asks for elevation for itself. It explains when sudo, UAC or PolicyKit may ask.
 - No `-y`, purge, force or delete-data flags are ever passed. Users' settings and data are kept.
 - No sample data in shipped code; test fixtures live only in `_test.go` files.
-- Every scan, check, analysis, clear and update run is recorded (Scheduled Tasks › Log).
+- Every scan, check, analysis, clear and update run is recorded.
+- Routines that run on their own only read; steps that change the PC wait for a preview.
 - Success is never reported from an exit code alone: removals and updates count only
   once the computer confirms them; otherwise the records are kept.
 - Nothing is sent to an AI unless the user turned it on and confirmed a preview of the

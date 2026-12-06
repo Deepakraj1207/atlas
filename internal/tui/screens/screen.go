@@ -270,6 +270,9 @@ type DataView struct {
 	ScheduleErr       string
 
 	TesterView
+
+	// Autopilot is Scheduled Tasks.
+	Autopilot AutopilotView
 }
 
 // StorageRun is the live state of a storage scan.

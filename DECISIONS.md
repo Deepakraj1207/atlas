@@ -1175,3 +1175,46 @@ Short, dated records of choices that shape the code.
     enough.
   - PlayStation and Switch controllers on Windows (XInput only), and vibration on Linux.
   - The animations and the suggestion to switch to a format with a numeric keypad.
+
+## D101. Scheduled Tasks is StellarHub's Autopilot
+
+- **Context:** StellarHub's Scheduled Tasks (`ui/js/modules/autopilot.js`,
+  `engine/autopilot.py`) runs routines: triggers, conditions and actions, with a
+  calendar, notification settings and a log, and a background process that starts with
+  the PC. ATLAS had three read-only jobs on Task Scheduler or systemd timers.
+- **Decision:** port it (GPL-3.0). The catalogue is StellarHub's: 23 triggers, 15
+  conditions, 26 actions, its 8 templates, its sentences and its problems check
+  (`internal/routines`, pure logic). The engine (`internal/autopilot`) ticks every 10 s,
+  catches up timed runs missed in the last 12 hours, runs one routine at a time by
+  priority, waits while something is in full screen when asked to, retries a failed
+  unattended run the next day, keeps 100 log entries, and mutes system notifications
+  while a routine asks it to. It runs in ATLAS while it is open, or in `atlas -autopilot`
+  (a logon task `ATLAS\routines` on Windows, a systemd user service on Linux); a
+  heartbeat file makes sure only one runs.
+  - **Prepare, then ask** (your choice): a routine that runs on its own runs the steps
+    that only read (checking drivers or updates, duplicates, a drive scan, Windows Update
+    "only check", waiting). Steps that change the PC are saved as "waiting for you" and
+    notified; they run only after you confirm their preview, with `r`. Running a routine
+    yourself shows the same preview first. ATLAS never elevates itself: steps that need
+    administrator rights are skipped with that reason unless ATLAS already has them, and
+    on Linux steps that would ask for a password are skipped when nobody can answer.
+  - Actions use ATLAS's own services (Super Optimizer's cleanup and repairs, Driver
+    Updater, Storage Checker, Program Updater, Live Monitor) so they are recorded there
+    as well.
+- **Not reproduced:**
+  - The "when the PC shuts down" trigger: a program can't reliably run while Windows or
+    Linux shuts down.
+  - The desktop widget and the tray icon; the background process has no window.
+  - Moving old downloads to quarantine, and the quarantine action, until Program
+    Remover's Quarantine exists. Old downloads go to the Recycle Bin, files only.
+  - Windows Update "download only": the update agent's download step needs
+    administrator rights in a way ATLAS can't ask for unattended; "only check" and
+    "install" are there.
+  - Commands "as administrator": commands run with your rights, and are skipped when
+    ATLAS itself runs as administrator.
+  - The weekly summary notification, until the weekly report exists; its setting is kept.
+  - On Linux: full screen detection, Defender, Windows Update, the Store, restore points,
+    SFC, restarting Explorer, game mode and driver backups.
+- **Also:** the Activity History screen is gone (your choice, D90), so messages no
+  longer send you to "Scheduled Tasks › Log" for details: they name what failed, or send
+  you to the module's own History tab. Everything is still recorded.

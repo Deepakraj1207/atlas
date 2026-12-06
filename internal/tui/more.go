@@ -30,6 +30,9 @@ type more struct {
 	reg    core.RegistryCleaner
 	// details reads Live Monitor's hardware details and recent errors.
 	details core.DetailsService
+	// ap runs Scheduled Tasks.
+	ap  core.AutopilotService
+	aps apState
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp bool }
 
@@ -198,6 +201,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureDrivers(s)
 	case *screens.Tester:
 		return m.ensureTester(s)
+	case *screens.Autopilot:
+		return m.ensureAutopilot()
 	case *screens.Optimizer:
 		return m.ensureOptimizer(s)
 	case *screens.Junk:

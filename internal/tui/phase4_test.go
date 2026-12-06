@@ -116,9 +116,8 @@ func TestAnalysisFlowAcrossScreens(t *testing.T) {
 	m = open(t, m, nav.ProgramRemover, "Batch")
 	mustShow(t, m.View(), "Suggested by analysis", "Git 2.44.0", "installed more than once")
 
-	m = open(t, m, nav.ScheduledTasks, "Log")
-	if !strings.Contains(m.View(), "Analyzed your software") {
-		t.Error("analysis should be in the log")
+	if !strings.Contains(recorded(m), "Analyzed your software") {
+		t.Error("the analysis should be recorded")
 	}
 }
 

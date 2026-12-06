@@ -60,6 +60,8 @@ type Options struct {
 	Optimizer core.OptimizerService
 	// Junk is Super Optimizer's Cleanup.
 	Junk core.JunkService
+	// Autopilot runs Scheduled Tasks; nil turns them off.
+	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
 	Registry core.RegistryCleaner
 	// Details reads Live Monitor's hardware details and recent errors.
@@ -168,7 +170,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -197,6 +199,7 @@ func New(opts Options) Model {
 	m.data.BenchAvailable = m.more.bench != nil
 	m.data.TesterAvailable = m.more.tester != nil
 	m.data.ScheduleAvailable = m.more.sched != nil
+	m.data.Autopilot.Available = m.more.ap != nil
 	m.data.SecurityAvailable = m.more.sec != nil
 	m.data.OptimizerAvailable = m.more.opt != nil
 	m.data.JunkAvailable = m.more.junk != nil
@@ -276,13 +279,10 @@ func newScreens() map[nav.Section]screens.Screen {
 			tab("Network", screens.NewBench(screens.BenchNetwork)),
 			tab("Stress test", screens.NewBench(screens.BenchStress)),
 			tab("History", screens.NewBench(screens.BenchHistory))),
-		nav.DeviceTester: testerModule(),
-		nav.ScheduledTasks: screens.NewModule("Scheduled Tasks",
-			tab("Routines", sys(screens.SysSchedule)),
-			tab("Log", screens.NewHistory("Log", "Everything ATLAS and its scheduled jobs did, newest first",
-				"Each scan, check, change and scheduled run is recorded here with its outcome."))),
-		nav.AITools:  screens.NewAITools(),
-		nav.Settings: screens.NewSettings(),
+		nav.DeviceTester:   testerModule(),
+		nav.ScheduledTasks: autopilotModule(),
+		nav.AITools:        screens.NewAITools(),
+		nav.Settings:       screens.NewSettings(),
 	}
 }
 
@@ -527,6 +527,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateJunk(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateAutopilot(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateTester(msg); ok {

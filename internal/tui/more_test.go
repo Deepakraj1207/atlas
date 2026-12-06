@@ -126,13 +126,14 @@ type fakes struct {
 	bench *fakeBench
 	tst   *fakeTester
 	sched *fakeSchedule
+	ap    *fakeAutopilot
 }
 
 func bootMore(t *testing.T) (Model, fakes) {
 	t.Helper()
-	f := fakes{&fakeSecurity{tweaks: map[string]bool{}, off: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, newFakeTester(), &fakeSchedule{every: map[core.ScheduleJob]string{}}}
+	f := fakes{&fakeSecurity{tweaks: map[string]bool{}, off: map[string]bool{}}, &fakeDrivers{}, &fakeBench{}, newFakeTester(), &fakeSchedule{every: map[core.ScheduleJob]string{}}, newFakeAutopilot()}
 	m := New(Options{ConfigResult: config.Load(filepath.Join(t.TempDir(), "c.yaml")), Monitor: &fakeMonitor{},
-		Security: f.sec, Drivers: f.drv, Bench: f.bench, Tester: f.tst, Schedule: f.sched})
+		Security: f.sec, Drivers: f.drv, Bench: f.bench, Tester: f.tst, Schedule: f.sched, Autopilot: f.ap})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	return drain(t, next.(Model), m.Init()), f
 }
@@ -273,29 +274,6 @@ func TestSecuritySection(t *testing.T) {
 	}
 }
 
-func TestSystemSchedule(t *testing.T) {
-	m, f := bootMore(t)
-	m = open(t, m, nav.ScheduledTasks, "Routines")
-	mustShow(t, m.View(), "Scheduled Tasks", "[Routines]", "Look for installed software", "Not scheduled", "removed without you")
-	m = press(t, m, "down")
-	m = press(t, m, "enter")
-	mustShow(t, m.View(), "● Every week", "Every month")
-	// The chooser takes the keys: "-" doesn't leave the module.
-	m = press(t, m, "-")
-	if m.Section() != nav.ScheduledTasks {
-		t.Fatal("chooser let a shortcut through")
-	}
-	m = press(t, m, "enter")
-	if !m.PreviewOpen() {
-		t.Fatal("no preview for scheduling")
-	}
-	m = press(t, m, "enter")
-	if f.sched.every[core.JobUpdates] != "weekly" {
-		t.Fatalf("schedule %v", f.sched.every)
-	}
-	mustShow(t, m.View(), "Every week", "next 2026-12-06 12:37")
-}
-
 func TestMoreFitsEverySize(t *testing.T) {
 	m, _ := bootMore(t)
 	check := func(name string, m Model) {
@@ -340,8 +318,22 @@ func TestMoreFitsEverySize(t *testing.T) {
 	m = press(t, m, "enter")
 	check("Keyboard test", m)
 	m = holdEsc(t, m)
+	m.more.ap.(*fakeAutopilot).rs = []core.Routine{routine("A routine with a rather long name to check the width", "clean", "drvScan", "apps")}
+	m.more.ap.(*fakeAutopilot).log = []core.RunEntry{m.more.ap.(*fakeAutopilot).entry("x", "A run")}
+	for _, tab := range m.Screen(nav.ScheduledTasks).(*screens.Module).Tabs() {
+		m = open(t, m, nav.ScheduledTasks, tab)
+		m = press(t, m, "s")
+		check("Scheduled Tasks "+tab, m)
+	}
 	m = open(t, m, nav.ScheduledTasks, "Routines")
-	check("Routines", m)
+	m = press(t, m, "enter")
+	check("Routine editor", m)
+	m = press(t, m, "esc")
+	m = press(t, m, "esc")
+	m = open(t, m, nav.ScheduledTasks, "Log")
+	m = press(t, m, "enter")
+	check("Log details", m)
+	m = press(t, m, "esc")
 	for _, mode := range []string{"Simple", "Advanced"} {
 		for _, tab := range m.Screen(nav.PrivacySecurity).(*screens.Module).Tabs() {
 			m = open(t, m, nav.PrivacySecurity, tab)
@@ -366,5 +358,5 @@ func TestMoreWithoutServices(t *testing.T) {
 	m = open(t, m, nav.DeviceTester, "Camera")
 	mustShow(t, m.View(), "The Device Tester is unavailable")
 	m = open(t, m, nav.ScheduledTasks, "Routines")
-	mustShow(t, m.View(), "Scheduling is unavailable")
+	mustShow(t, m.View(), "Scheduled tasks are unavailable")
 }

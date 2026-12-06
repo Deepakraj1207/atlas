@@ -29,6 +29,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	runSelftest := flag.Bool("selftest", false, "run read-only checks against this computer and print a report (changes nothing)")
 	reportPath := flag.String("report", "", "with -selftest: write the report to this file instead of the screen")
+	runAutopilot := flag.Bool("autopilot", false, "run your scheduled tasks in the background, with no window (started when you sign in, if you turn that on in Scheduled Tasks)")
 	runJob := flag.String("run", "", "run one maintenance job without the interface and exit: scan, updates or tidy (they only read; used by scheduled jobs)")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "ATLAS — understand and manage the software on this computer.")
@@ -63,6 +64,14 @@ func main() {
 		}
 		if *reportPath != "" {
 			fmt.Printf("Self-test finished: %d passed, %d warnings, %d failed. Report: %s\n", res.Passed, res.Warnings, res.Failed, *reportPath)
+		}
+		return
+	}
+
+	if *runAutopilot {
+		if err := app.RunAutopilot(app.Options{ConfigPath: *configPath, Version: version}); err != nil {
+			fmt.Fprintln(os.Stderr, "Scheduled tasks couldn't run:", err)
+			os.Exit(1)
 		}
 		return
 	}

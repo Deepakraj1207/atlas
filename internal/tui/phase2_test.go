@@ -64,10 +64,8 @@ func TestScanFlowSavesAndShowsEverywhere(t *testing.T) {
 		t.Error("Simple mode should show the plain-language source label")
 	}
 
-	m = open(t, m, nav.ScheduledTasks, "Log")
-	v = m.View()
-	if !strings.Contains(v, "Scanned your system") || !strings.Contains(v, "Done") {
-		t.Error("Activity History should record the scan")
+	if v := recorded(m); !strings.Contains(v, "Scanned your system | Done") {
+		t.Errorf("the scan should be recorded:\n%s", v)
 	}
 }
 
@@ -167,22 +165,18 @@ func TestPartialScanIsExplained(t *testing.T) {
 	)
 	m := boot(t, inv, filepath.Join(t.TempDir(), "config.yaml"))
 	m = scanFromHome(t, m)
-	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "some sources couldn't be read") {
+	if st := m.Status(); st.Kind != components.StatusWarning || !strings.Contains(st.Text, "couldn't read Test broken.") {
 		t.Errorf("status = %+v", st)
 	}
 	if !strings.Contains(m.View(), "some sources missing") {
 		t.Error("Home should flag the partial scan")
 	}
-	m = open(t, m, nav.ScheduledTasks, "Log")
-	if !strings.Contains(m.View(), "couldn't read: Test broken") {
-		t.Error("history should name the failed source")
+	a := m.Data().Activity[0]
+	if !strings.Contains(a.Summary, "couldn't read: Test broken") {
+		t.Errorf("the record should name the failed source: %+v", a)
 	}
-	if strings.Contains(m.View(), "exit status 5") {
-		t.Error("technical error text is Advanced-only")
-	}
-	m = press(t, m, "m")
-	if !strings.Contains(m.View(), "exit status 5") {
-		t.Error("Advanced mode should show the technical error")
+	if strings.Contains(a.Summary, "exit status 5") || !strings.Contains(a.Details, "exit status 5") {
+		t.Errorf("technical error text belongs in the details only: %+v", a)
 	}
 }
 

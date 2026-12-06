@@ -108,7 +108,7 @@ func tidyResultStatus(r core.TidyReport) components.Status {
 	case r.Status == core.ScanCancelled:
 		return components.Status{Text: "Stopped looking. Nothing was changed."}
 	case r.Status == core.ScanFailed:
-		return components.Status{Text: "None of the places ATLAS checks could be read. See Scheduled Tasks › Log (=).", Kind: components.StatusError}
+		return components.Status{Text: "None of the places ATLAS checks could be read. Nothing was changed.", Kind: components.StatusError}
 	case len(r.Steps) == 0:
 		return components.Status{Text: "Nothing to tidy right now.", Kind: components.StatusSuccess}
 	}
@@ -136,18 +136,18 @@ func cleanupResultStatus(results []core.StepResult, out core.RecordOutcome, reco
 			st.Text = "Cleanup finished, freeing about " + humanBytes(freed) + ". Program Remover is up to date."
 		}
 	case count[core.StepDone] > 0:
-		st = components.Status{Text: "Cleanup partly finished. Details are in Scheduled Tasks › Log (=).", Kind: components.StatusWarning}
+		st = components.Status{Text: "Cleanup partly finished: " + failedSteps(results) + ". Details are in Program Remover › History (4).", Kind: components.StatusWarning}
 	case count[core.StepStopped] > 0:
 		st = components.Status{Text: "Cleanup stopped. Anything that didn't start was left as it was."}
 	case count[core.StepFailed] > 0:
-		st = components.Status{Text: "Cleanup didn't work. The package manager's message is in Scheduled Tasks › Log (=).", Kind: components.StatusError}
+		st = components.Status{Text: "Cleanup didn't work: " + failedSteps(results) + ". Details are in Program Remover › History (4).", Kind: components.StatusError}
 	default:
 		st = components.Status{Text: "Nothing was removed.", Kind: components.StatusWarning}
 	}
 	if n := len(out.Verifications); n > 0 {
 		if missed := n - out.Count(core.VerifyConfirmed); missed > 0 {
 			st = components.Status{Kind: components.StatusWarning, Text: fmt.Sprintf(
-				"Removal ran, but %s couldn't be confirmed (still installed, or ATLAS couldn't check), so the record is kept. See Scheduled Tasks › Log (=).",
+				"Removal ran, but %s couldn't be confirmed (still installed, or ATLAS couldn't check), so the record is kept. See Program Remover › History (4).",
 				components.Plural(missed, "item"))}
 		} else if st.Kind == components.StatusSuccess {
 			st.Text = strings.Replace(st.Text, "Cleanup finished", "Cleanup finished and checked", 1)

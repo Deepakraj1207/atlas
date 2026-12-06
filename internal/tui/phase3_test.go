@@ -160,9 +160,8 @@ func TestCheckForUpdatesFlow(t *testing.T) {
 			t.Errorf("Updates screen missing %q:\n%s", want, v)
 		}
 	}
-	m = open(t, m, nav.ScheduledTasks, "Log")
-	if !strings.Contains(m.View(), "Checked for updates") {
-		t.Error("the check should be in Activity History")
+	if !strings.Contains(recorded(m), "Checked for updates") {
+		t.Error("the check should be recorded")
 	}
 }
 
@@ -244,10 +243,8 @@ func TestUpdateSelectedOnlyAndFailureIsReported(t *testing.T) {
 	if apps, _ := m.Data().PendingUpdates(); apps != 2 {
 		t.Error("a failed update must stay in the list")
 	}
-	m = press(t, m, "m")
-	m = open(t, m, nav.ScheduledTasks, "Log")
-	if !strings.Contains(m.View(), "exit code 1") {
-		t.Error("Advanced history should show the exit code")
+	if !strings.Contains(recorded(m), "exit code 1") {
+		t.Error("the record should keep the exit code")
 	}
 }
 

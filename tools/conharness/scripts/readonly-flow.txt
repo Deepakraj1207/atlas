@@ -9,7 +9,7 @@ expect Is it safe?
 snap scan preview
 keys enter
 until 180 Scan complete || Scan finished with gaps
-expect See Program Remover (4) || See Scheduled Tasks › Log (=)
+expect See Program Remover (4) || couldn't read
 keys 4
 until 10 Program Remover
 expect [Programs]

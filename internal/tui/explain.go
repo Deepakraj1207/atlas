@@ -89,7 +89,7 @@ func (m Model) explainDone(msg explainDoneMsg) (tea.Model, tea.Cmd) {
 		if errors.Is(msg.err, context.Canceled) || strings.HasPrefix(text, "Stopped") {
 			text, kind = "Stopped. Nothing more was sent", components.StatusWarning
 		}
-		return m, tea.Batch(m.setStatus(components.Status{Text: core.Sentence(text) + " See Scheduled Tasks › Log (=).", Kind: kind}), reload)
+		return m, tea.Batch(m.setStatus(components.Status{Text: core.Sentence(text), Kind: kind}), reload)
 	}
 	name := m.explain.Provider().Name
 	m.answer = &answerView{subject: msg.subject, name: name, ex: msg.ex, sent: len([]rune(msg.question))}
@@ -112,7 +112,7 @@ func renderAnswer(t theme.Theme, width int, a answerView, advanced bool) string 
 		b.WriteString(t.Warning.Render(components.Wrap("The answer reached its length limit and was cut short. You can raise ai.max_output_tokens in the settings file.", w)))
 		b.WriteString("\n")
 	}
-	note := "The question and this answer are recorded in Scheduled Tasks › Log (=)."
+	note := "ATLAS keeps a record of the question and this answer."
 	if advanced {
 		note += " Model: " + a.ex.Model + "."
 	}

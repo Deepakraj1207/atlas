@@ -175,7 +175,7 @@ func ApplyPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
+		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and ATLAS records the result.",
 		Why:         "Updates fix bugs and security problems.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),
@@ -360,7 +360,7 @@ func CleanupPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
+		WhatHappens: "ATLAS will hand this terminal to each package manager in turn, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Program Remover › History.",
 		Why:         "Software and files you don't use take space and still need updates.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),
@@ -459,7 +459,7 @@ func InstallPlan(ctx Context, steps []core.UpdateStep) core.ActionPlan {
 	safety = append(safety, "Press Ctrl+C to stop; nothing further starts after that.")
 	p := core.ActionPlan{
 		Title:       title,
-		WhatHappens: "ATLAS will hand this terminal to the package manager, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in Scheduled Tasks › Log.",
+		WhatHappens: "ATLAS will hand this terminal to the package manager, so you see exactly what it does and can answer its questions. When it's finished, you'll come back here and the result is recorded in App Hangar › History.",
 		Why:         "You picked these in App Hangar.",
 		WhatChanges: append(changes, blocked...),
 		Safety:      strings.Join(safety, " "),

@@ -136,14 +136,34 @@ expect [Controller]
 absent Controllers can't be read
 snap devices controller
 keys =
-until 30 Scheduled jobs
+until 30 No routines yet || YOUR ROUTINES
 expect Scheduled Tasks
-expect Not scheduled
-absent Couldn't read the schedule
+expect [Routines]
+expect Routines run while ATLAS is open || Routines run in the background || Another open ATLAS runs your routines
+absent Couldn’t read your routines
 snap routines
+keys n
+until 10 Start a routine
+expect Weekly maintenance
+snap routine templates
+keys down
+keys enter
+until 10 Editing a routine
+expect Every Sunday at 10:00
+expect waits for you when it runs on its own
+snap routine editor
+keys esc
+keys esc
+until 10 [Routines]
+keys right
+until 10 [Calendar]
+snap calendar
+keys right
+until 10 [Notifications]
+snap routine notifications
 keys right
 until 10 [Log]
-snap log
+snap routine log
 keys 9
 until 300 Protection level, out of 100
 expect Privacy & Security

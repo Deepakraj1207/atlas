@@ -412,7 +412,7 @@ func TestUnfinishedRunIsShownAndComesFirst(t *testing.T) {
 	if steps := screens.NextSteps(m.ctx()); !strings.HasPrefix(steps[0], "ATLAS was closed while a package manager was working") {
 		t.Errorf("the unfinished run should be the first next step: %q", steps)
 	}
-	if v := open(t, m, nav.ScheduledTasks, "Log").View(); !strings.Contains(v, "Unfinished") || !strings.Contains(v, "Started updating ca-certificates") {
-		t.Errorf("the log should mark it unfinished:\n%s", v)
+	if v := recorded(m); !strings.Contains(v, "Started updating ca-certificates | Unfinished") {
+		t.Errorf("the record should mark it unfinished:\n%s", v)
 	}
 }

@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -224,11 +225,11 @@ func applyResultStatus(results []core.StepResult, out core.RecordOutcome, record
 	case count[core.StepDone] > 0 && count[core.StepFailed]+count[core.StepStopped] == 0:
 		st = components.Status{Text: fmt.Sprintf("Installed %d updates. Scan again to refresh version numbers in Program Remover.", count[core.StepDone]), Kind: components.StatusSuccess}
 	case count[core.StepDone] > 0:
-		st = components.Status{Text: fmt.Sprintf("%d updates installed, %d didn't finish. Details are in Scheduled Tasks › Log (=).", count[core.StepDone], count[core.StepFailed]+count[core.StepStopped]), Kind: components.StatusWarning}
+		st = components.Status{Text: fmt.Sprintf("%d updates installed, %d didn't finish: %s.", count[core.StepDone], count[core.StepFailed]+count[core.StepStopped], failedSteps(results)), Kind: components.StatusWarning}
 	case count[core.StepStopped] > 0:
-		st = components.Status{Text: "Updates stopped. Anything that didn't start was left as it was. See Scheduled Tasks › Log (=)."}
+		st = components.Status{Text: "Updates stopped. Anything that didn't start was left as it was."}
 	case count[core.StepFailed] > 0:
-		st = components.Status{Text: "The updates didn't work. The package manager's message is in Scheduled Tasks › Log (=).", Kind: components.StatusError}
+		st = components.Status{Text: "The updates didn't work: " + failedSteps(results) + ". The package manager's own message was shown in the terminal.", Kind: components.StatusError}
 	default:
 		st = components.Status{Text: "Nothing was updated.", Kind: components.StatusWarning}
 	}
@@ -335,7 +336,7 @@ func scanResultStatus(r core.ScanReport, err error, advanced bool) components.St
 	case core.ScanComplete:
 		return components.Status{Text: fmt.Sprintf("Scan complete: found %d apps%s. See Program Remover (4).", apps, extra), Kind: components.StatusSuccess}
 	case core.ScanPartial:
-		return components.Status{Text: fmt.Sprintf("Scan finished with gaps: found %d apps%s, but some sources couldn't be read. See Scheduled Tasks › Log (=).", apps, extra), Kind: components.StatusWarning}
+		return components.Status{Text: fmt.Sprintf("Scan finished with gaps: found %d apps%s, but ATLAS couldn't read %s.", apps, extra, screens.FailedSources(r.Sources)), Kind: components.StatusWarning}
 	case core.ScanFailed:
 		return components.Status{Text: "The scan didn't work: no software source could be read. Your previous list is unchanged.", Kind: components.StatusError}
 	case core.ScanNothingToScan:
@@ -351,4 +352,35 @@ func clearInventory(inv core.InventoryService) tea.Cmd {
 		defer cancel()
 		return inventoryClearedMsg{err: inv.ClearInventory(ctx)}
 	}
+}
+
+// failedSteps names the steps that didn't finish, with the package
+// manager's exit code, e.g. "Firefox (exit code 1)".
+func failedSteps(results []core.StepResult) string {
+	var names []string
+	for _, r := range results {
+		if r.Status != core.StepFailed && r.Status != core.StepStopped {
+			continue
+		}
+		n := r.Step.Label
+		if n == "" {
+			n = r.Step.Manager
+		}
+		switch {
+		case r.Status == core.StepStopped:
+			n += " (stopped)"
+		case r.Note != "":
+			n += " (" + strings.TrimSuffix(r.Note, ".") + ")"
+		case r.ExitCode != 0:
+			n += fmt.Sprintf(" (exit code %d)", r.ExitCode)
+		}
+		names = append(names, n)
+	}
+	if len(names) > 3 {
+		names = append(names[:3], fmt.Sprintf("%d more", len(names)-3))
+	}
+	if len(names) == 0 {
+		return "some steps"
+	}
+	return strings.Join(names, ", ")
 }

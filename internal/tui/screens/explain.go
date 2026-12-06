@@ -83,7 +83,7 @@ func ExplainPlan(ctx Context, subject, question string) core.ActionPlan {
 		Why:         "To get a plain-language explanation of what this is and whether it matters, without searching the web yourself.",
 		WhatChanges: []string{where + " Nothing on your computer changes.", "Cost: " + p.Billing},
 		Safety: "Only the text shown is sent: no file paths or the rest of your software list, and your user name and computer name are replaced. " +
-			strings.TrimSpace(handling+" AI answers can be wrong; check anything important before acting on it. The answer is advice only: ATLAS never runs anything it suggests. The question is recorded in Scheduled Tasks › Log."),
+			strings.TrimSpace(handling+" AI answers can be wrong; check anything important before acting on it. The answer is advice only: ATLAS never runs anything it suggests. ATLAS keeps a record of the question."),
 		Reversible: "Sending can't be undone. Nothing on your computer is changed, so there is nothing else to undo.",
 		Technical:  tech,
 		Available:  true,

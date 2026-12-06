@@ -338,7 +338,7 @@ func NextSteps(ctx Context) []string {
 	}
 	// A run that never reported back: say so before anything else.
 	if len(d.Activity) > 0 && d.Activity[0].Outcome == core.OutcomeStarted {
-		add("ATLAS was closed while a package manager was working (see Scheduled Tasks › Log (=)). Scan again to see what is really installed.")
+		add("ATLAS was closed while a package manager was working (" + d.Activity[0].Title + "). Scan again to see what is really installed.")
 	}
 	if d.Available && d.Loaded && d.Summary == nil && d.Scan == nil {
 		add("Scan your system to see what is installed. It only reads information and takes a few seconds.")
@@ -347,7 +347,7 @@ func NextSteps(ctx Context) []string {
 	if s := d.Summary; s != nil {
 		// Needs attention.
 		if s.Status == core.ScanPartial {
-			add("Some sources couldn't be read in the last scan. Scheduled Tasks › Log (=) shows which, and why.")
+			add("The last scan couldn't read " + FailedSources(s.Sources) + ". Scan again to try them.")
 		}
 		if d.UpdatesSinceScan {
 			add("You installed updates after your last scan. Scan again so Program Remover shows the new versions.")
@@ -429,3 +429,28 @@ func (h *Home) diagnostics(ctx Context) string {
 }
 
 var _ Screen = (*Home)(nil)
+
+// FailedSources names the sources a scan couldn't read, e.g. "winget and
+// Scoop", or "some sources" when none is named.
+func FailedSources(src []core.SourceResult) string {
+	var names []string
+	for _, r := range src {
+		if r.Status == core.SourceFailed {
+			n := r.Label
+			if n == "" {
+				n = r.Source
+			}
+			if m := strings.TrimSuffix(r.Message, "."); m != "" && !strings.EqualFold(m, "couldn't be read") {
+				n += " (" + m + ")"
+			}
+			names = append(names, n)
+		}
+	}
+	if len(names) == 0 {
+		return "some sources"
+	}
+	if len(names) == 1 {
+		return names[0]
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+}
