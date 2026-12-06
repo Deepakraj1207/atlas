@@ -15,6 +15,7 @@ import (
 
 	"github.com/deepakraj1207/atlas/internal/core"
 	"github.com/deepakraj1207/atlas/internal/routines"
+	"github.com/deepakraj1207/atlas/internal/updater"
 	"github.com/deepakraj1207/atlas/internal/winps"
 )
 
@@ -369,6 +370,16 @@ func runJob(newJob func([]core.UpdateStep) core.TerminalJob, steps []core.Update
 	return j.Results(), asks, err
 }
 
+// skipped: the update is one of the apps never touched.
+func skipped(u core.Update, skip []string) bool {
+	for _, n := range skip {
+		if strings.EqualFold(n, u.Name) || strings.EqualFold(n, u.PackageID) || strings.EqualFold(n, updater.DisplayName(u.Name)) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) updateApps(ctx context.Context, a core.RoutineItem) actResult {
 	scope := routines.Str(a.P, "scope")
 	if a.K == "apps" && scope == "sec" {
@@ -383,8 +394,21 @@ func (s *Service) updateApps(ctx context.Context, a core.RoutineItem) actResult 
 	}
 	var items []core.Update
 	want := strings.Split(strings.ToLower(routines.Str(a.P, "list")), ",")
+	// cats and skip are set by Program Updater's Schedule tab: the groups
+	// it includes and the apps it never touches.
+	var cats map[string]bool
+	if c := routines.Str(a.P, "cats"); c != "" {
+		cats = map[string]bool{}
+		for _, k := range strings.Split(c, ",") {
+			cats[strings.TrimSpace(k)] = true
+		}
+	}
+	skip := routines.SkipList(a.P)
 	for _, u := range chk.Updates {
-		if u.Held {
+		if u.Held || skipped(u, skip) {
+			continue
+		}
+		if cats != nil && !cats[updater.Category(u.PackageID, u.Origin)] {
 			continue
 		}
 		if a.K == "store" && !strings.EqualFold(u.Origin, "msstore") {

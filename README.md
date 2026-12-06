@@ -180,9 +180,14 @@ and Batch suggests what you could remove.
 
 ### 4️⃣ Check for updates
 
-Choose **Check for updates** on Home, or press **5** for **Program Updater**. ATLAS asks
-your package managers which software has newer versions. Press **u** to update
-everything, or **Space** to pick some and **Enter** to update those. Updates run in your
+Press **5** for **Program Updater** and **c** to check. On Windows it asks winget and
+Windows Update and groups what it finds: security, apps, Windows, Store, components and
+development tools. Press **U** to update all, or **Space** to pick some and **u** to update
+those. Every update is previewed first, then installs in the background from a queue (up
+to three at a time); **p** pauses it and **x** cancels. The **Schedule** tab gets the
+updates ready on a day and time you choose, and you confirm before they install.
+
+On Linux, **Programs** asks APT, DNF or Zypper, Snap and Flatpak, and updates run in your
 terminal through the package manager itself, so you see its real output.
 
 ### 5️⃣ Clean up and speed up
@@ -373,7 +378,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | `2` | 📈 **Live Monitor** | Overview, Processor, Graphics, Memory, Disks, Network, Battery, Processes, Health | Each part of the computer live, every process, and the devices and errors that need a look |
 | `3` | 🧩 **Driver Updater** | Updates · All drivers · Problems · Backup · History | New signed drivers from Windows Update installed after a restore point; every driver with its age and older versions; devices that aren't working; driver backups and old copies; what was installed |
 | `4` | 📋 **Program Remover** | Programs · Batch · Watched install · Quarantine · History | Uninstalls programs (normal, silent or forced), finds their leftovers and keeps them in a quarantine you can restore from; Linux removes through the package manager after re-checking what depends on it |
-| `5` | ⬆️ **Program Updater** | Programs | Checks winget, Chocolatey and Scoop, or APT, DNF or Zypper, Snap and Flatpak. Update all, or pick. Only what the computer confirms counts as updated |
+| `5` | ⬆️ **Program Updater** | Overview · Programs · Windows · Store · Components · Development · Schedule | Checks winget and Windows Update (Linux: APT, DNF or Zypper, Snap and Flatpak), pip and npm. Installs from a queue, ignores or pins versions, pauses Windows Update, and keeps a schedule in Scheduled Tasks |
 | `6` | 🎁 **App Hangar** | Catalog · History | Free tools that fit what you use, installed after a preview |
 | `7` | 💾 **Storage Checker** | Map · Folders · File types · Largest · Duplicates · Compare | What takes up space: a map of the drive, the folder tree, file types, the largest files, duplicates, and what changed since the previous scan |
 | `8` | 🧹 **Super Optimizer** | Overview · Cleanup · Startup · Services · (Registry) · Repair · Performance · Debloat | A score and Optimize everything; junk files (temporary files, caches, crash dumps, Recycle Bin); startup programs; services with StellarHub's profiles; the system's repair tools; power and visual settings; preinstalled apps and adverts |
@@ -436,7 +441,7 @@ Settings. A module shows only the tabs ATLAS can fill so far; the rest are on th
 | 📈 Live Monitor | `↑/↓` scroll a tab · Processes: `/` search, `o` sort by processor, memory or name, `e` end a process (with a preview) · `s` read the hardware details or Health again |
 | 🧩 Driver Updater | Updates: `s` search, `x` cancel, `Space` tick, `a` all or none, `Enter` install (with a preview), `b` restart in 1 minute or cancel it · All drivers: `Enter` open or close a class, `v` filter, `f` search, `e` disable or enable, `b` go back to an older version, `o` Device Manager · Problems: `Enter` find a driver, enable or remove, `a` remove all disconnected, `s` check again · Backup: `c` create, `f` folder, `Enter` reinstall, `o` open, `d` delete or remove ticked copies (`r` confirms) · History: `s` sort |
 | 📋 Program Remover | `/` search · `Enter` details · `f` filter · `o` sort · `u` uninstall (preview, `r`) · Review: `Space` select, `a` whole group, `r` remove · Done: `u` undo · Batch: `Space`, `a` all, `m` mode, `u` uninstall · Watched install: `n` start, `f` finish · Quarantine: `p` days, `u` restore, `d` delete, `E` empty |
-| ⬆️ Program Updater | `c` check · `u` update all · `Space` select · `Enter` update selected · `a` select all/none · `f` system components |
+| ⬆️ Program Updater | `c` check · `U` update all · `Space` select · `u` update · `Enter` release notes · Queue: `p` pause, `x` cancel, `t` retry, `i` open installer, `C` clear · Programs: `i` ignore version, `s` stay on version, `f` show · Windows: `w` weeks, `p` pause · Store: `t` automatic updates · Schedule: `Space` on/off, `←/→` change · Linux Programs: `u` update all, `Enter` update selected |
 | 🎁 App Hangar | `f` / `F` next / previous category · `Space` select · `Enter` install (with a preview) |
 | 💾 Storage Checker | `↑` `↓` choose · `Enter` scan · `x` stop · Map: `Enter` zoom in, `Backspace` up, `c` highlight a type, `f` free space, `v` view in Folders, `s` scan again, `n` another drive · Folders: `Enter` open or close, `c` collapse all · File types: `Enter` highlight on the map · Largest: `d` send to the Recycle Bin, `f` filter · Duplicates: `s` minimum size, `Enter` find or keep this copy, `d` delete the other copies, `a` delete all copies · everywhere: `o` show in file manager, `s` sort, `u` undo |
 | 🧹 Super Optimizer | Overview: `Enter` analyze, `o` optimize everything (then `r`), `u` undo · Cleanup: `Space` select, `a` recommended, `n` none, `d` days, `Enter` details (`Space` keep this time, `x` always skip), `c` clean (then `r`), `x` stop · Startup: `Space` turn on or off · Services: `p` profile, `Space` switch, `a` apply, `u` undo, `v` filter · Registry: `Space` select, `a` group, `f` fix (then `r`), `u` restore the backup · Repair: `Enter` run · Performance: `Space` next choice, `o` open in Settings · Debloat: `Space` turn a setting on or undo it, `Enter` remove an app (then `r`) |

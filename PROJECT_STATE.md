@@ -40,7 +40,10 @@ and 26 actions, its templates, Calendar, Notifications and Log, run while ATLAS 
 or by `atlas -autopilot` from sign-in. Unattended runs only read; what would change the
 PC waits for you to confirm (D101). Program Remover has StellarHub's five tabs and its
 six-step uninstall: normal, silent or forced, a leftover search, a quarantine you can
-restore from, batch uninstalls and watched installs (D102).
+restore from, batch uninstalls and watched installs (D102). Program Updater has StellarHub's
+seven tabs on Windows: a grouped Overview with an install queue (three winget installs at
+once), Programs with ignore and pin, Windows Update with pause and history, Store,
+Components, Development (pip, npm) and a Schedule kept as a Scheduled Tasks routine (D103).
 
 - GNU GPL v3.0 licence (D90; was MIT up to 0.2.2); `atlas -version` shows version, commit and build date.
 - Release workflow: Windows zips (x64, ARM64), Linux tarballs, `.deb` and `.rpm`
@@ -114,7 +117,8 @@ fixed one at a time, each with regression tests that fail on the old code:
 | **Home** | done | "What would you like to do?" action list; computer at a glance (OS, memory, disk, read-only); real figures for apps, updates, runtimes, things to clean up ("—" until known); health; overview; next steps; recent activity |
 | **Clear saved list** | done | Settings → preview → confirm; never touches installed software; recorded |
 | **Update checks** | done | winget, Chocolatey, Scoop (Windows); APT, DNF or Zypper (by distribution), Snap, Flatpak (Linux). Read-only, parallel, timeouts, cancellable |
-| **Program Updater › Programs** | done | Apps listed, system components behind `f`, held packages shown but never selected; select, update selected, update all |
+| **Program Updater** (D103) | done | Windows: Overview (groups, queue), Programs (ignore, pin, search, sort), Windows (groups, pause, history), Store (automatic updates), Components (runtimes, Defender, BIOS card), Development (pip, npm, tools), Schedule (routine in Scheduled Tasks). Linux: Programs (package managers, terminal handover), Development, Schedule |
+| **Home's update tile** | pending | Still counts the package-manager check; moves to Program Updater's results with the Home port |
 | **Installing updates** | done | Preview lists every change, permission prompts, rollback per manager, exact commands (Advanced). Then ATLAS hands the terminal to each package manager |
 | **Elevation** | done | sudo on Linux (password asked by sudo), Windows installers may show UAC, Chocolatey and global Scoop blocked with an explanation unless ATLAS runs as administrator |
 | **Results** | done | Per-step outcome, exit codes and restart notices recorded; updates leave the list only once the computer shows the new version (D79); Home suggests a rescan |

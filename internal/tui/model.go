@@ -65,6 +65,12 @@ type Options struct {
 	// RemoverNative says ATLAS uninstalls programs itself (Windows; tests
 	// can set it elsewhere).
 	RemoverNative bool
+	// Updater is Program Updater's engine; nil keeps the package-manager
+	// list alone.
+	Updater core.UpdaterService
+	// UpdaterNative shows StellarHub's Windows tabs (Overview, Windows,
+	// Store, Components) with winget's Programs list.
+	UpdaterNative bool
 	// Autopilot runs Scheduled Tasks; nil turns them off.
 	Autopilot core.AutopilotService
 	// Registry is the opt-in registry cleaner; nil where there is no registry.
@@ -175,7 +181,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -226,6 +232,10 @@ func New(opts Options) Model {
 	}
 	m.spinner.Style = m.theme.Accent
 	m.screens = newScreens()
+	m.data.Updater.Available = m.more.updater != nil
+	if m.more.updater != nil {
+		m.screens[nav.ProgramUpdater] = updaterModule(opts.UpdaterNative)
+	}
 	m.showRegistryTab()
 	m.status = m.startupStatus()
 	return m
@@ -287,6 +297,27 @@ func newScreens() map[nav.Section]screens.Screen {
 		nav.AITools:        screens.NewAITools(),
 		nav.Settings:       screens.NewSettings(),
 	}
+}
+
+// updaterModule is Program Updater: on Windows StellarHub's seven tabs;
+// elsewhere the package manager's list with Development and Schedule.
+func updaterModule(native bool) *screens.Module {
+	ui := screens.NewUpdaterUI()
+	tab := func(name string, s screens.Screen) screens.ModuleTab { return screens.ModuleTab{Name: name, Screen: s} }
+	if !native {
+		return screens.NewModule("Program Updater",
+			tab("Programs", screens.NewUpdates()),
+			tab("Development", screens.NewUpdDev(ui)),
+			tab("Schedule", screens.NewUpdSchedule()))
+	}
+	return screens.NewModule("Program Updater",
+		tab("Overview", screens.NewUpdOverview(ui)),
+		tab("Programs", screens.NewUpdApps(ui)),
+		tab("Windows", screens.NewUpdWindows(ui)),
+		tab("Store", screens.NewUpdStore(ui)),
+		tab("Components", screens.NewUpdComponents(ui)),
+		tab("Development", screens.NewUpdDev(ui)),
+		tab("Schedule", screens.NewUpdSchedule()))
 }
 
 // removerModule is Program Remover: StellarHub's five tabs, sharing one
@@ -546,6 +577,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateRemover(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateUpdater(msg); ok {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateAutopilot(msg); ok {

@@ -36,6 +36,9 @@ type more struct {
 	// remover is Program Remover's engine, rm its running work.
 	remover core.RemoverService
 	rm      rmState
+	// updater is Program Updater's engine, us its running work.
+	updater core.UpdaterService
+	us      updState
 
 	loading struct{ sec, deb, auto, drv, dev, sched, hist, svc, perf, junk, reg, hw, health, drives, cmp, rmInit bool }
 
@@ -80,6 +83,12 @@ func (x *more) stopAll() {
 	}
 	if x.rm.cancel != nil {
 		x.rm.cancel()
+	}
+	for _, c := range x.us.scans {
+		c()
+	}
+	for _, c := range x.us.inst {
+		c()
 	}
 	if x.drvSearchCancel != nil {
 		x.drvSearchCancel()
@@ -223,6 +232,14 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureRemover("quarantine")
 	case *screens.RemoverHistoryTab:
 		return m.ensureRemover("history")
+	case *screens.UpdOverview, *screens.UpdApps, *screens.UpdWindows, *screens.UpdComponents, *screens.UpdDev, *screens.UpdScheduleTab:
+		return m.ensureUpdater()
+	case *screens.UpdStore:
+		m, cmd := m.ensureUpdater()
+		if m.data.Updater.StoreAuto == nil && m.more.updater != nil {
+			return m, tea.Batch(cmd, func() tea.Msg { return screens.UpdLoadMsg{} })
+		}
+		return m, cmd
 	case *screens.Registry:
 		return m.ensureRegistry()
 	case *screens.Security:

@@ -276,6 +276,7 @@ type DataView struct {
 
 	// Remover is Program Remover.
 	Remover RemoverView
+	Updater UpdaterView
 }
 
 // StorageRun is the live state of a storage scan.
@@ -468,6 +469,12 @@ type InputCapturer interface {
 // BackHandler screens use Esc themselves while HandlesBack is true, for
 // example to close a detail view or clear a search. Otherwise Esc moves
 // focus out of the screen to the section list.
+// ArrowCapturer is a module tab that uses ←/→ itself while CapturesArrows
+// is true (a value it changes is focused), so they don't switch tabs.
+type ArrowCapturer interface {
+	CapturesArrows() bool
+}
+
 type BackHandler interface {
 	HandlesBack(ctx Context) bool
 }

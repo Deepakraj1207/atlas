@@ -388,6 +388,16 @@ var Acts = []Def{
 		Params: []Param{{Name: "scope", Type: "select", Def: "all", Label: "Which", Opts: opts("all", "All", "sec", "Security updates only", "list", "Only some")},
 			{Name: "list", Type: "text", Def: "", Label: "Apps (separated by commas)", Show: func(p map[string]any) bool { return Str(p, "scope") == "list" }}},
 		Say: func(p map[string]any) string {
+			if c := Str(p, "cats"); c != "" {
+				names := map[string]string{"apps": "apps", "runtimes": "components", "dev": "development tools"}
+				var l []string
+				for _, k := range strings.Split(c, ",") {
+					if n := names[strings.TrimSpace(k)]; n != "" {
+						l = append(l, n)
+					}
+				}
+				return "update " + Join(l, "and")
+			}
 			switch Str(p, "scope") {
 			case "sec":
 				return "install security updates"

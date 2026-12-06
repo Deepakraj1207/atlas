@@ -32,6 +32,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/platform"
 	"github.com/deepakraj1207/atlas/internal/regclean"
 	"github.com/deepakraj1207/atlas/internal/remover"
+	"github.com/deepakraj1207/atlas/internal/routines"
 	"github.com/deepakraj1207/atlas/internal/schedule"
 	"github.com/deepakraj1207/atlas/internal/security"
 	"github.com/deepakraj1207/atlas/internal/startup"
@@ -39,6 +40,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/sysmon"
 	"github.com/deepakraj1207/atlas/internal/tester"
 	"github.com/deepakraj1207/atlas/internal/tui"
+	"github.com/deepakraj1207/atlas/internal/updater"
 	"github.com/deepakraj1207/atlas/internal/updates"
 )
 
@@ -168,6 +170,33 @@ func Run(opts Options) error {
 			Junk: junkSvc, Drivers: drvSvc, Storage: stoSvc, Optimizer: optSvc, Updates: upd, Rec: rec, Log: logger})
 	}
 
+	var updSvc core.UpdaterService
+	if dataDir != "" {
+		us := updater.New(filepath.Join(dataDir, "updater"), updater.NewWindows())
+		us.Rec = rec
+		if rmSvc != nil {
+			us.Programs = func(ctx context.Context) []updater.Installed {
+				ps, _ := rmSvc.Programs(ctx)
+				out := make([]updater.Installed, 0, len(ps))
+				for _, p := range ps {
+					out = append(out, updater.Installed{Name: p.Name, Publisher: p.Publisher, URL: p.URL, KeyName: p.ID})
+				}
+				return out
+			}
+		}
+		if ap != nil {
+			win := runtime.GOOS == "windows"
+			us.OnSchedule = func(sc core.UpdSchedule) error {
+				rs, err := ap.Routines()
+				if err != nil {
+					return err
+				}
+				return ap.SaveRoutines(routines.ApplyUpdaterSchedule(rs, sc, win))
+			}
+		}
+		updSvc = us
+	}
+
 	model := tui.New(tui.Options{
 		ConfigResult:  res,
 		LogPath:       logPath,
@@ -193,6 +222,8 @@ func Run(opts Options) error {
 		Junk:          junkSvc,
 		Remover:       rmSvc,
 		RemoverNative: runtime.GOOS == "windows",
+		Updater:       updSvc,
+		UpdaterNative: runtime.GOOS == "windows",
 		Autopilot:     ap,
 		Registry:      regclean.New(dataDir, rec, logger),
 		Details:       hwinfo.New(),

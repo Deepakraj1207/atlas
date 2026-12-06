@@ -39,7 +39,23 @@ wait 1500
 gone 240 An update check is running
 keys 5
 until 10 Program Updater
-snap updates
+# Program Updater: checking only reads (winget, Windows Update's search).
+until 10 [Overview]
+keys c
+wait 5000
+snap updater overview
+keys right
+until 10 [Programs]
+snap updater programs
+keys right right right right
+until 10 [Development]
+keys c
+wait 5000
+snap updater development
+keys right
+until 10 [Schedule]
+expect Update automatically
+snap updater schedule
 keys 4
 until 10 Program Remover
 keys right

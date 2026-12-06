@@ -117,6 +117,9 @@ func (m *Module) switching(k string) bool {
 	if len(m.shown()) < 2 || m.CapturesInput() {
 		return false
 	}
+	if a, ok := m.tabs[m.cur].Screen.(ArrowCapturer); ok && a.CapturesArrows() {
+		return false
+	}
 	switch k {
 	case "left", "h", "right", "l":
 		return true

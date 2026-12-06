@@ -1269,3 +1269,55 @@ Short, dated records of choices that shape the code.
   - CSV export and file dialogs.
   - "Search online" and "Open location".
   - Animations.
+
+## D103. Program Updater is StellarHub's updater
+
+- **Context:** StellarHub's Program Updater (`ui/js/modules/updater.js`,
+  `engine/updater.py`) groups what can be updated on the PC (security, apps, Windows,
+  Store, components, development) and installs it from one queue. ATLAS listed package
+  manager updates and handed the terminal to each manager.
+- **Decision:** port it (GPL-3.0) as `internal/updater` (engine) and seven tabs on
+  Windows: Overview, Programs, Windows, Store, Components, Development and Schedule.
+  - **Checks only read.** `c` asks winget and Windows Update's search. Results are kept,
+    so the next start shows them with their age until you check again. Like StellarHub,
+    opening a tab doesn't check on its own.
+  - **Overview:** the pending count, the groups in StellarHub's order with "Best installed
+    first" on security, and the install queue. `U` updates all, `g` updates the focused
+    group, `a` selects a group. Optional updates (Windows previews, apps whose installed
+    version winget can't read) are listed but never in "Update all" or the count.
+  - **Queue:** every install is previewed first (Enter confirms: updates are what the user
+    asked for, and ATLAS can't undo them). Up to three winget updates install at once;
+    Windows Update, Defender, pip, npm and an installer opened for you run alone. `p`
+    pauses (what is installing finishes), `x` cancels (queued ones are cancelled, a
+    download stops, an install finishes and then counts as cancelled), `t` retries, `i`
+    opens a failed winget update's own installer, `C` clears. Updates that need
+    administrator rights wait as "Needs administrator rights"; ATLAS never elevates
+    itself. When the queue ends, apps (and pip/npm) are checked again.
+  - **Programs:** winget's apps. `f` shows Pending, Selected, or Ignored and pinned; `o`
+    sorts; `/` searches. `i` ignores a version, `s` keeps the app on its version (winget
+    pin), Enter on a hidden one shows it again. Apps winget doesn't know are listed below
+    with their website.
+  - **Windows:** Security, Quality and servicing, and Optional groups; the restart state;
+    pause 1-5 weeks (`w`, then `p`, after a preview; needs administrator rights); the
+    history (`o` orders it).
+  - **Store:** the Store's automatic updates (`t` turns them on or off, after a preview),
+    pending Store apps and those up to date.
+  - **Components:** runtimes (.NET, Visual C++, Java, WebView2), Defender's signatures or
+    the antivirus that replaces it, and the BIOS card (never installed by ATLAS).
+  - **Development:** Python with its outdated pip packages, Node.js with winget's update
+    and global npm packages, Git and the other tools. Packages are ticked; `u` previews
+    `python -m pip install -U …` or `npm install -g …@latest`.
+  - **Schedule:** StellarHub's settings (frequency, day, time window, what is included,
+    conditions, apps never touched) and the next run. ATLAS keeps them as one routine,
+    "Update automatically", in Scheduled Tasks, so the same engine runs and logs it. As
+    with every routine, unattended runs get the updates ready and nothing installs until
+    you confirm it (D101); StellarHub only saved the setting.
+  - **Linux:** Programs stays the package-manager list (APT, DNF or Zypper, Snap,
+    Flatpak) with its terminal handover; Development and Schedule are added.
+  - Every install, pause and Store change is recorded in ATLAS's activity log.
+- **Keys:** ←/→ and `h`/`l` switch a module's tabs, and digits open sections, so the
+  Schedule tab takes ←/→ only while a value is focused, and the pause length is `w`.
+- **Not reproduced:**
+  - Reading an MSI log to name the program holding a file, and "close it and retry".
+  - "Restart only if you're not using the PC": ATLAS never restarts the PC on its own.
+  - App icons and animations.
