@@ -648,11 +648,22 @@ try {
 [pscustomobject]$r | ConvertTo-Json -Compress`
 
 func (w winPlatform) restorePoint(ctx context.Context, desc string) core.RestorePointResult {
+	return w.restorePointOf(ctx, desc, "DEVICE_DRIVER_INSTALL")
+}
+
+// CreateRestorePoint makes a restore point of the given kind
+// (APPLICATION_UNINSTALL, DEVICE_DRIVER_INSTALL…), lifting Windows'
+// once-a-day limit for that one call, and checks one really appeared.
+func CreateRestorePoint(ctx context.Context, desc, kind string) core.RestorePointResult {
+	return winPlatform{}.restorePointOf(ctx, desc, kind)
+}
+
+func (w winPlatform) restorePointOf(ctx context.Context, desc, kind string) core.RestorePointResult {
 	if !w.admin() {
 		return core.RestorePointResult{Reason: "needs_admin"}
 	}
 	script := strings.Replace(restorePointScript, "__DESC__", b64(desc), 1)
-	script = strings.Replace(script, "__KIND__", "DEVICE_DRIVER_INSTALL", 1)
+	script = strings.Replace(script, "__KIND__", kind, 1)
 	ctx, cancel := context.WithTimeout(ctx, 7*time.Minute)
 	defer cancel()
 	var out struct {

@@ -341,6 +341,21 @@ func getValue(hive, path, name string, view int) string {
 
 func (w *WinSys) Subkeys(r RegRef) []string { return subkeys(r.Hive, r.Path, r.View) }
 
+func (w *WinSys) ValueNames(r RegRef) []string {
+	var out []string
+	for _, v := range values(r.Hive, r.Path, r.View) {
+		out = append(out, v.name)
+	}
+	return out
+}
+
+func (w *WinSys) Value(r RegRef) string {
+	if r.Value == nil {
+		return ""
+	}
+	return getValue(r.Hive, r.Path, *r.Value, r.View)
+}
+
 func (w *WinSys) HasValues(r RegRef) bool {
 	k, err := openKey(r)
 	if err != nil {
@@ -415,8 +430,6 @@ func cached[T any](w *WinSys, name string, build func() T) T {
 }
 
 // ---- index ----------------------------------------------------------------------
-
-const uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
 
 var uninstallSources = []struct {
 	hive string

@@ -231,6 +231,8 @@ func (p *Posix) EnvPaths() []EnvPath                    { return nil }
 func (p *Posix) Classes() Classes                       { return Classes{} }
 func (p *Posix) Subkeys(RegRef) []string                { return nil }
 func (p *Posix) HasValues(RegRef) bool                  { return false }
+func (p *Posix) ValueNames(RegRef) []string             { return nil }
+func (p *Posix) Value(RegRef) string                    { return "" }
 func (p *Posix) KeyExists(RegRef) bool                  { return false }
 func (p *Posix) ValueExists(RegRef) bool                { return false }
 func (p *Posix) MSIInstalled(string) bool               { return false }

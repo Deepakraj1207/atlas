@@ -325,3 +325,8 @@ func (linuxPlatform) openFolder(path string) error {
 	go func() { _ = cmd.Wait() }()
 	return nil
 }
+
+// CreateRestorePoint: Linux has no restore points.
+func CreateRestorePoint(ctx context.Context, desc, _ string) core.RestorePointResult {
+	return linuxPlatform{}.restorePoint(ctx, desc)
+}

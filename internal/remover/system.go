@@ -218,6 +218,10 @@ type System interface {
 	Classes() Classes
 	Subkeys(r RegRef) []string
 	HasValues(r RegRef) bool
+	// ValueNames are a key's value names.
+	ValueNames(r RegRef) []string
+	// Value is a value's data as text.
+	Value(r RegRef) string
 	KeyExists(r RegRef) bool
 	ValueExists(r RegRef) bool
 	MSIInstalled(code string) bool

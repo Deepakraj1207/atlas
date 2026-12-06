@@ -151,6 +151,20 @@ func (f *fakeWin) Subkeys(r RegRef) []string {
 	sort.Strings(out)
 	return out
 }
+func (f *fakeWin) ValueNames(r RegRef) []string {
+	var out []string
+	for n := range f.keys[keyID(r.Hive, r.View, r.Path)] {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+func (f *fakeWin) Value(r RegRef) string {
+	if r.Value == nil {
+		return ""
+	}
+	return f.keys[keyID(r.Hive, r.View, r.Path)][*r.Value]
+}
 func (f *fakeWin) HasValues(r RegRef) bool { return len(f.keys[keyID(r.Hive, r.View, r.Path)]) > 0 }
 func (f *fakeWin) KeyExists(r RegRef) bool { _, ok := f.keys[keyID(r.Hive, r.View, r.Path)]; return ok }
 func (f *fakeWin) ValueExists(r RegRef) bool {

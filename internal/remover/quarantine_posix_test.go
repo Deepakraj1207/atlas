@@ -110,7 +110,6 @@ func TestQuarantineFilesRoundTrip(t *testing.T) {
 	}
 }
 
-
 func TestDeleteModeIsNotRestorable(t *testing.T) {
 	sys, home := homeSys(t)
 	q := &Quarantine{Root: filepath.Join(home, "q"), Sys: sys, Ops: PosixOps{}}
@@ -127,7 +126,6 @@ func TestDeleteModeIsNotRestorable(t *testing.T) {
 		t.Errorf("%+v", ss)
 	}
 }
-
 
 func TestSessionsAreUniqueAndPurged(t *testing.T) {
 	sys, home := homeSys(t)
@@ -159,7 +157,6 @@ func TestSessionsAreUniqueAndPurged(t *testing.T) {
 	}
 }
 
-
 func TestCrashIsReconciled(t *testing.T) {
 	sys, home := homeSys(t)
 	q := &Quarantine{Root: filepath.Join(home, "q"), Sys: sys, Ops: PosixOps{}}
@@ -186,4 +183,3 @@ func TestCrashIsReconciled(t *testing.T) {
 		t.Error("not restored after a crash")
 	}
 }
-
