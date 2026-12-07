@@ -47,8 +47,7 @@ keys enter
 until 10 Backups and restore
 until 120 System Protection is on for || System Protection is off for || Restore points need administrator mode || Turned off by a policy || Volume Shadow Copy service is disabled
 until 30 ATLAS has not saved any backups yet. || in total.
-expect Program Remover quarantine
-expect Settings backup
+expect Registry entries and service settings saved before each change.
 snap backups
 keys 1
 until 10 Right now
