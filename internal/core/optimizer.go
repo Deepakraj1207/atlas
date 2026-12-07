@@ -124,8 +124,9 @@ type OptimizerService interface {
 	// ServicesSteps saves how the services are now, then returns the steps
 	// that change them. Nothing is changed if the backup can't be saved.
 	ServicesSteps(ctx context.Context, changes map[string]ServiceStart) ([]UpdateStep, error)
-	// UndoSteps returns the steps that put back the newest saved change.
-	UndoSteps(ctx context.Context) ([]UpdateStep, error)
+	// UndoSteps returns the steps that put back a saved change: id (a
+	// Settings › Backups row), or the newest when id is "".
+	UndoSteps(ctx context.Context, id string) ([]UpdateStep, error)
 	Repairs() []RepairTool
 	RepairSteps(id string) ([]UpdateStep, error)
 	NewJob(steps []UpdateStep) TerminalJob

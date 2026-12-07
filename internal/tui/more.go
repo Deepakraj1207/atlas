@@ -48,9 +48,13 @@ type more struct {
 	pf   pfState
 	// wk reads the weekly reports; wkSheet is the one open, wkKnown the
 	// last one announced.
-	wk      core.WeeklyService
-	wkSheet *core.WeeklyReport
-	wkKnown string
+	wk core.WeeklyService
+	// bk is Settings › Backups; bkLoading while System Protection is read,
+	// bkShown while the tab is on screen (its list is read on arrival).
+	bk                 core.BackupsService
+	bkLoading, bkShown bool
+	wkSheet            *core.WeeklyReport
+	wkKnown            string
 	// termDark is whether the terminal's background is dark.
 	termDark bool
 	hg       hgState
@@ -264,6 +268,8 @@ func (m Model) ensureLoaded() (Model, tea.Cmd) {
 		return m.ensureHangar()
 	case *screens.Registry:
 		return m.ensureRegistry()
+	case *screens.Backups:
+		return m.ensureBackups()
 	case *screens.Security:
 		if x.sec == nil {
 			return m, nil

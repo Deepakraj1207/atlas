@@ -146,7 +146,7 @@ type ApplyServicesMsg struct{ Changes map[string]core.ServiceStart }
 
 // UndoServicesMsg puts back the newest saved change. Only sent after a
 // preview.
-type UndoServicesMsg struct{}
+type UndoServicesMsg struct{ ID string }
 
 // RunRepairMsg runs a repair in the terminal. Only sent after a preview.
 type RunRepairMsg struct{ ID string }

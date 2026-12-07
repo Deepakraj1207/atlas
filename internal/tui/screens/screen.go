@@ -64,6 +64,8 @@ type DataView struct {
 	// Profile is Normal, Gaming or Quiet (Windows).
 	Profile ProfileView
 	Weekly  WeeklyView
+	// Backups is Settings › Backups and restore.
+	Backups BackupsView
 	// Available is false when the database could not be opened.
 	Available bool
 	StoreErr  string

@@ -18,6 +18,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/aitools"
 	"github.com/deepakraj1207/atlas/internal/analysis"
 	"github.com/deepakraj1207/atlas/internal/autopilot"
+	"github.com/deepakraj1207/atlas/internal/backups"
 	"github.com/deepakraj1207/atlas/internal/bench"
 	"github.com/deepakraj1207/atlas/internal/cleanup"
 	"github.com/deepakraj1207/atlas/internal/config"
@@ -229,6 +230,15 @@ func Run(opts Options) error {
 		}
 	}
 
+	var bkSvc core.BackupsService
+	if dataDir != "" {
+		d := backups.Deps{DataDir: dataDir, Drivers: drvSvc, Recycle: storage.Recycle, Rec: rec, Log: logger}
+		if rmSvc != nil {
+			d.Quarantine, d.QuarantineDir = rmSvc.Quarantine, filepath.Join(dataDir, "remover", "quarantine")
+		}
+		bkSvc = backups.New(d)
+	}
+
 	var pcSvc core.PCInfoService
 	if dataDir != "" {
 		pc := pcinfo.New(filepath.Join(dataDir, "pcinfo"))
@@ -281,6 +291,7 @@ func Run(opts Options) error {
 		RemoverNative: runtime.GOOS == "windows",
 		Profiles:      profSvc,
 		Weekly:        wkSvc,
+		Backups:       bkSvc,
 		Updater:       updSvc,
 		UpdaterNative: runtime.GOOS == "windows",
 		Hangar:        hgSvc,

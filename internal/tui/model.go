@@ -81,6 +81,8 @@ type Options struct {
 	Profiles core.ProfileService
 	// Weekly reads the weekly reports (nil without saved data).
 	Weekly core.WeeklyService
+	// Backups is Settings › Backups and restore; nil hides the tab.
+	Backups core.BackupsService
 	// TermDark is whether the terminal's background is dark, for
 	// Settings › Appearance › Match the terminal (nil: dark).
 	TermDark *bool
@@ -195,7 +197,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo, prof: opts.Profiles, wk: opts.Weekly},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo, prof: opts.Profiles, wk: opts.Weekly, bk: opts.Backups},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -260,6 +262,7 @@ func New(opts Options) Model {
 	m.status = m.startupStatus()
 	m.initProfiles()
 	m.initWeekly()
+	m.initBackups()
 	return m
 }
 
@@ -578,6 +581,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	nm, home := nm.ensureHome()
 	nm, live := nm.ensureLive()
+	nm = nm.trackBackupsLeaf()
 	nm, load := nm.ensureLoaded()
 	nm, tst := nm.syncTester()
 	nm, track := nm.trackHome()
@@ -596,6 +600,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	} else {
 		m = next
+	}
+	if next, cmd, ok := m.updateBackups(msg); ok {
+		return next, cmd
 	}
 	if next, cmd, ok := m.updateOptimizer(msg); ok {
 		return next, cmd

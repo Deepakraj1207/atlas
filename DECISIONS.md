@@ -1596,3 +1596,50 @@ Short, dated records of choices that shape the code.
 - **Not reproduced:** the toast's View button (the status line says where the report
   is), "Undo" after turning reports off (Settings › General turns them on again), the
   sample week, and dates in other languages.
+
+## D110. Backups and restore is StellarHub's
+
+- **Context:** StellarHub 3.0 (`engine/backups.py`, `ui/js/backups.js`) has a Settings
+  section that shows Windows' restore points and System Protection next to its own
+  backups, so a user finds every way back in one place. ATLAS had the pieces
+  (restore points before drivers, uninstalls and Super Optimizer; driver backups;
+  the quarantine) but no place that showed them together.
+- **Decision:** port it (GPL-3.0), engine in `internal/backups`, tab Settings › Backups
+  after Data (StellarHub's order), shown when ATLAS has a data folder.
+  - **System Protection card:** "System Protection is on for C:" with the restore
+    point count, the newest and the space used of the maximum; off: "System
+    Protection is off for C:" and the space control (2–30 %, 10 % by default; `e` then
+    `←` `→`), `Enter` turns it on after a preview (`Enable-ComputerRestore`, `vssadmin
+    resize shadowstorage`); on: `Enter` or `c` asks for a name and creates a restore
+    point after a preview, `e` changes the space. Normal mode: "Restore points need
+    administrator mode" and `Enter` goes to Settings › Administrator (ATLAS never
+    elevates itself). A policy or a disabled Volume Shadow Copy service is said as
+    StellarHub says it; `Enter` opens Services. Other fixed drives show whether they
+    are protected. `o` opens System Restore.
+  - **Creating:** the shared helper of the Driver Updater and Program Remover, which
+    lifts Windows' one-a-day limit for that one creation and checks a new point
+    appeared, after StellarHub's prechecks (administrator, policy, services,
+    protection). Unnamed: "ATLAS, manual restore point". It shows the time so far
+    ("Creating the restore point (0:42). This can take a few minutes.").
+  - **Deleting a restore point:** only that one: the shadow copy Windows made for it
+    when exactly one matches (same system volume, within 2 minutes, close to no other
+    point), else the System Restore API by its sequence number; if the list changed
+    since it was read, nothing is deleted. Destructive: `r` confirms, `Enter` doesn't.
+  - **ATLAS backups:** Super Optimizer's services and registry copies (`u` puts one back
+    through Super Optimizer's own undo, now by id; `o` shows it; `d` sends it to the
+    Recycle Bin), the driver backups, and the Program Remover quarantine, read only
+    (`Enter` goes to Program Remover › Quarantine). A group with backups older than 30
+    days offers `x` "Delete old ones". Three per group, then "Show n more". Moving to
+    the Recycle Bin is reversible, so `Enter` confirms it.
+  - **Settings backup:** `Enter` exports the settings; `i` goes to Settings › Data.
+  - Every creation, change and deletion is recorded in the activity history.
+  - Palette: "Create a restore point" (Windows) and "See ATLAS backups". The weekly
+    report's restore point tip now opens this tab.
+- **Changed from StellarHub:** ATLAS keeps all its backups in one data folder, so there
+  is no separate per-user Super Optimizer folder. The registry override that lifts
+  the one-a-day limit is put back by the same PowerShell call (`finally`) instead of
+  a marker file. Linux has no restore points: the card says so and only ATLAS's
+  backups are listed.
+- **Not reproduced:** the moving orbit, the administrator relaunch that reopens the
+  section and presses the same button again (ATLAS never relaunches itself), and the
+  sample data.

@@ -155,7 +155,7 @@ func TestServicesBackupFirstThenUndo(t *testing.T) {
 	if r, _ := s.Services(ctx); r.Undo != 1 {
 		t.Errorf("one change can be undone: %d", r.Undo)
 	}
-	undo, err := s.UndoSteps(ctx)
+	undo, err := s.UndoSteps(ctx, "")
 	if err != nil || len(undo) != 3 || undo[0].Action != core.ActionUndo {
 		t.Fatalf("undo: %v %+v", err, undo)
 	}
@@ -185,7 +185,13 @@ func TestNothingChangedDropsTheBackup(t *testing.T) {
 	}
 	steps, _ = s.ServicesSteps(ctx, map[string]core.ServiceStart{"Fax": disabled})
 	_, _ = s.Record(ctx, []core.StepResult{{Step: steps[0], Status: core.StepDone}})
-	undo, _ := s.UndoSteps(ctx)
+	if _, err := s.UndoSteps(ctx, "20000101T000000.000000000"); err == nil {
+		t.Error("a backup that isn't there was undone")
+	}
+	undo, err := s.UndoSteps(ctx, s.backups()[0])
+	if err != nil || len(undo) != 1 {
+		t.Fatalf("undo by id: %v %+v", err, undo)
+	}
 	_, _ = s.Record(ctx, []core.StepResult{{Step: undo[0], Status: core.StepFailed}})
 	if len(s.backups()) != 1 {
 		t.Error("an undo that didn't work keeps the saved values")

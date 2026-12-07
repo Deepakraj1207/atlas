@@ -159,7 +159,7 @@ func (m Model) updateOptimizer(msg tea.Msg) (Model, tea.Cmd, bool) {
 				st, err := svc.ServicesSteps(ctx, msg.Changes)
 				return optStepsMsg{steps: st, err: err, what: "services"}
 			case screens.UndoServicesMsg:
-				st, err := svc.UndoSteps(ctx)
+				st, err := svc.UndoSteps(ctx, msg.ID)
 				return optStepsMsg{steps: st, err: err, what: "undo"}
 			case screens.RunRepairMsg:
 				st, err := svc.RepairSteps(msg.ID)

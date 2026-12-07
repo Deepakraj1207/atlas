@@ -244,8 +244,8 @@ func (s *Service) ServicesSteps(ctx context.Context, changes map[string]core.Ser
 	return steps, nil
 }
 
-// UndoSteps puts back the newest saved change.
-func (s *Service) UndoSteps(ctx context.Context) ([]core.UpdateStep, error) {
+// UndoSteps puts back a saved change: id, or the newest when id is "".
+func (s *Service) UndoSteps(ctx context.Context, id string) ([]core.UpdateStep, error) {
 	if b := s.p.blocked(); b != "" {
 		return nil, errors.New(b)
 	}
@@ -253,7 +253,11 @@ func (s *Service) UndoSteps(ctx context.Context) ([]core.UpdateStep, error) {
 	if len(ids) == 0 {
 		return nil, errors.New("there are no service changes to undo")
 	}
-	id := ids[0]
+	if id == "" {
+		id = ids[0]
+	} else if !slices.Contains(ids, id) {
+		return nil, errors.New("that backup is gone")
+	}
 	b, err := s.load(id)
 	if err != nil {
 		return nil, fmt.Errorf("couldn't read the saved services: %w", err)

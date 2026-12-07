@@ -35,6 +35,8 @@ func settingsModule() *screens.Module {
 	// Profiles shows once there is a profile service (initProfiles).
 	prof := tab("Profiles", screens.SetProfiles)
 	prof.Hidden = true
+	// Backups shows once there is a backups service (initBackups).
+	bk := screens.ModuleTab{Name: "Backups", Screen: screens.NewBackups(), Hidden: true}
 	return screens.NewModule("Settings",
 		tab("Appearance", screens.SetAppearance),
 		tab("Home", screens.SetHome),
@@ -42,6 +44,7 @@ func settingsModule() *screens.Module {
 		tab("General", screens.SetGeneral),
 		tools,
 		tab("Data", screens.SetData),
+		bk,
 		tab("Shortcuts", screens.SetShortcuts),
 		tab("Administrator", screens.SetAdmin),
 		tab("Updates", screens.SetUpdates),

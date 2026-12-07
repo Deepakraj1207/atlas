@@ -233,3 +233,21 @@ func sizeUpTo(path string, limit int64) int64 {
 	}
 	return total
 }
+
+// Recycle sends one file or folder to the Recycle Bin (the Trash). It
+// refuses when the bin wouldn't really keep it, instead of deleting it for
+// good.
+func Recycle(path string) error {
+	home, _ := os.UserHomeDir()
+	r := newRecycler(home)
+	if why := r.noBin(path); why != "" {
+		return fmt.Errorf("the %s can't keep it, so it was left as is", core.RecycleBinName())
+	}
+	if err := r.recycle(path); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(path); err == nil {
+		return errors.New("it is still there")
+	}
+	return nil
+}

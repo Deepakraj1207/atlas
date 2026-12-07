@@ -47,7 +47,7 @@ func (f *fakeOptimizer) ServicesSteps(_ context.Context, ch map[string]core.Serv
 	return out, nil
 }
 
-func (f *fakeOptimizer) UndoSteps(context.Context) ([]core.UpdateStep, error) {
+func (f *fakeOptimizer) UndoSteps(context.Context, string) ([]core.UpdateStep, error) {
 	f.undone++
 	return []core.UpdateStep{f.step(core.ActionUndo, "Putting back DiagTrack")}, nil
 }
