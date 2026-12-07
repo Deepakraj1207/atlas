@@ -321,12 +321,17 @@ one app after another (`p` pause, `x` cancel, `t` retry), and **History** keeps 
   closing or opening apps, a command, waiting, sleep or restart). **Routines** lists them
   with what they do and when they run next; `n` starts one from eight ready-made routines
   or a blank one. **Calendar** shows the week's timed runs. **Notifications** sets the
-  system notifications, quiet hours, full screen and battery saver, and whether routines
-  start with the PC. **Log** shows each run, step by step, with the week's totals.
+  system notifications, quiet hours, full screen and battery saver, the weekly report
+  and its day, and whether routines start with the PC. **Log** shows each run, step by step, with the week's totals.
   Routines run while ATLAS is open, or in ATLAS's background process (`atlas
   -autopilot`) when it starts with the PC. **When a routine runs on its own, steps that
   only read run, and steps that change the PC are prepared and wait for you**: they show
   at the top of Routines, and run only after you confirm their preview with `r`.
+  Once a week (from 18:00 on the day you choose, when you are at the PC) the **weekly
+  report** sums up the week: space freed, apps and drivers updated, programs removed,
+  problems fixed, scheduled task runs and health, with one tip. It opens from Home ›
+  Recently or the palette ("Open the last weekly report"); Settings › General turns it
+  off.
 
 ### 8️⃣ Check your privacy and security
 

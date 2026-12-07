@@ -46,6 +46,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/tui"
 	"github.com/deepakraj1207/atlas/internal/updater"
 	"github.com/deepakraj1207/atlas/internal/updates"
+	"github.com/deepakraj1207/atlas/internal/weekly"
 )
 
 // Options come from the command line.
@@ -106,6 +107,7 @@ func Run(opts Options) error {
 	var cln core.CleanupService
 	var dsc core.DiscoverService
 	var rec core.ActivityRecorder
+	var actDB activityReader
 	elevated := platform.IsElevated()
 	dbPath, storeErr := "", ""
 	if dir, err := platform.DataDir(); err != nil {
@@ -117,7 +119,7 @@ func Run(opts Options) error {
 			storeErr = err.Error()
 		} else {
 			defer db.Close()
-			rec = db
+			rec, actDB = db, db
 			invSvc := inventory.NewService(inventory.DefaultScanners(), db, logger, inventory.DefaultTimeouts())
 			inv = invSvc
 			// After removals and updates, the inventory re-reads every
@@ -183,9 +185,14 @@ func Run(opts Options) error {
 		}
 	}
 	var ap core.AutopilotService
+	var wkSvc core.WeeklyService
 	if dataDir != "" {
-		ap = newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: exe, Home: home, Elevated: elevated, Calm: calm,
-			Junk: junkSvc, Drivers: drvSvc, Storage: stoSvc, Optimizer: optSvc, Updates: upd, Rec: rec, Log: logger})
+		var wk *weekly.Service
+		aps := newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: exe, Home: home, Elevated: elevated, Calm: calm,
+			Junk: junkSvc, Drivers: drvSvc, Storage: stoSvc, Optimizer: optSvc, Updates: upd, Rec: rec, Log: logger,
+			OnTick: func(ctx context.Context) { wk.Tick(ctx) }})
+		wk = newWeekly(dataDir, aps, actDB, rec, elevated, true, logger)
+		ap, wkSvc = aps, wk
 	}
 
 	var updSvc core.UpdaterService
@@ -273,6 +280,7 @@ func Run(opts Options) error {
 		Remover:       rmSvc,
 		RemoverNative: runtime.GOOS == "windows",
 		Profiles:      profSvc,
+		Weekly:        wkSvc,
 		Updater:       updSvc,
 		UpdaterNative: runtime.GOOS == "windows",
 		Hangar:        hgSvc,

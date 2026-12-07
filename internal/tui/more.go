@@ -46,6 +46,11 @@ type more struct {
 	// prof switches profiles (nil off Windows), pf the chooser and a switch.
 	prof core.ProfileService
 	pf   pfState
+	// wk reads the weekly reports; wkSheet is the one open, wkKnown the
+	// last one announced.
+	wk      core.WeeklyService
+	wkSheet *core.WeeklyReport
+	wkKnown string
 	// termDark is whether the terminal's background is dark.
 	termDark bool
 	hg       hgState

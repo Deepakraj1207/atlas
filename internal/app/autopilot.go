@@ -23,6 +23,7 @@ import (
 	"github.com/deepakraj1207/atlas/internal/storage"
 	"github.com/deepakraj1207/atlas/internal/sysmon"
 	"github.com/deepakraj1207/atlas/internal/updates"
+	"github.com/deepakraj1207/atlas/internal/weekly"
 )
 
 // selfExe is ATLAS's own program file, links resolved.
@@ -70,20 +71,24 @@ func RunAutopilot(opts Options) error {
 	elevated := platform.IsElevated()
 	home, _ := os.UserHomeDir()
 	var rec core.ActivityRecorder
+	var actDB activityReader
 	var upd core.UpdateService
 	if db, err := database.Open(context.Background(), filepath.Join(dataDir, database.FileName)); err != nil {
 		logger.Error("database unavailable for scheduled tasks", "error", err)
 	} else {
 		defer db.Close()
-		rec = db
+		rec, actDB = db, db
 		inv := inventory.NewService(inventory.DefaultScanners(), db, logger, inventory.DefaultTimeouts())
 		upd = updates.NewService(updates.DefaultManagers(elevated), db, logger, updates.DefaultTimeouts()).WithVerifier(inv)
 	}
 	// A profile with "Calm ATLAS" on (read from its file) holds runs back.
 	calm := profiles.New(filepath.Join(dataDir, "profiles"), cfgPath, nil, logger).Calm
+	var wk *weekly.Service
 	ap := newAutopilot(autopilot.Deps{DataDir: dataDir, Exe: selfExe(), Home: home, Elevated: elevated, Background: true, Calm: calm,
 		Junk: junk.New(dataDir, rec, logger), Drivers: drivers.New(dataDir, rec, logger), Storage: storage.New(home, dataDir, rec, logger),
-		Optimizer: optimizer.New(dataDir, rec, logger), Updates: upd, Rec: rec, Log: logger})
+		Optimizer: optimizer.New(dataDir, rec, logger), Updates: upd, Rec: rec, Log: logger,
+		OnTick: func(ctx context.Context) { wk.Tick(ctx) }})
+	wk = newWeekly(dataDir, ap, actDB, rec, elevated, false, logger)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	logger.Info("scheduled tasks running in the background", "version", opts.Version, "pid", os.Getpid())

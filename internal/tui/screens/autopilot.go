@@ -512,8 +512,8 @@ func (s *Autopilot) notifyRows(ctx Context) []nRow {
 		{"Quiet until", n.QTo, ""},
 		{"Not while in full screen", apOnOff(n.NoGame), "Wait while a game, video or presentation is in full screen; routines due then run afterwards."},
 		{"Not in battery saver", apOnOff(n.BatterySaver), "Only failures and things to decide notify you while the battery saver is on."},
-		{"Weekly summary", apOnOff(n.Weekly), "Kept for the weekly report, which isn’t in ATLAS yet."},
-		{"Summary day", dayName(n.WeeklyDay), ""},
+		{"Weekly report", apOnOff(n.Weekly), "Once a week, a short summary of what ATLAS did and how your PC’s health is trending. The same switch as Settings › General."},
+		{"Report day", dayName(n.WeeklyDay), "From 18:00, when you are at the PC."},
 	}
 }
 

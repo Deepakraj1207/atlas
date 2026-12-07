@@ -320,6 +320,11 @@ func (s *SettingsTab) rows(ctx Context) []setRow {
 					return send(SetRegistryCleanerMsg{On: !ctx.Config.Optimizer.RegistryCleaner})
 				}})
 		}
+		if ctx.Data.Weekly.Available {
+			rows = append(rows, setRow{id: "weekly", label: "Weekly report", toggle: boolp(ctx.Data.Weekly.On),
+				sub: "Once a week, a short summary of what ATLAS did and how your PC’s health is trending.",
+				act: func(ctx Context, _ int) tea.Cmd { return send(SetWeeklyReportMsg{On: !ctx.Data.Weekly.On}) }})
+		}
 		rows = append(rows,
 			setRow{id: "danger", label: "Confirm anything that cannot be undone", value: "Always", muted: true,
 				sub: "ATLAS always asks, and only r confirms it: Enter never does. Everything else can be undone."},

@@ -685,6 +685,9 @@ func (s *Service) record(ctx context.Context, r core.CleanResult) {
 	}
 	a := core.Activity{Kind: "optimizer.cleanup", Title: "Cleanup", Outcome: core.OutcomeSuccess,
 		Summary: HumanBytes(r.Freed) + " freed; " + plural(r.Deleted, "file") + " deleted."}
+	if r.Freed > 0 {
+		a.X = core.Tally{K: "freed", B: r.Freed}
+	}
 	var lines []string
 	for id, b := range r.Per {
 		lines = append(lines, id+": "+HumanBytes(b))

@@ -194,6 +194,7 @@ func (m Model) updateAutopilot(msg tea.Msg) (Model, tea.Cmd, bool) {
 		return m, func() tea.Msg { return apSavedMsg{done: msg.Done, err: ap.SaveRoutines(msg.Routines)} }, true
 	case screens.SaveRoutineNotifyMsg:
 		v.Notify = msg.N
+		m.data.Weekly.On = msg.N.Weekly
 		return m, func() tea.Msg { return apSavedMsg{err: ap.SaveNotify(msg.N)} }, true
 	case screens.PreviewRunMsg:
 		v.Checking = msg.Routine.ID

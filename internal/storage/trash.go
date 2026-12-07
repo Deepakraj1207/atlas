@@ -128,7 +128,11 @@ func (s *Service) recordTrash(ctx context.Context, req core.StorageTrashRequest,
 			summary += fmt.Sprintf(" %d couldn't be moved: %s", len(res.Failed), why)
 		}
 	}
-	s.record(ctx, "storage.trash", title, summary, err)
+	var x core.Tally
+	if res.Freed > 0 && len(res.Done) > 0 {
+		x = core.Tally{K: "freed", B: res.Freed}
+	}
+	s.recordX(ctx, "storage.trash", title, summary, err, x)
 }
 
 // Restore takes files back out of the bin, to where they were.
@@ -162,10 +166,15 @@ func (s *Service) Restore(ctx context.Context, paths []string) (int, error) {
 }
 
 func (s *Service) record(ctx context.Context, kind, title, summary string, err error) {
+	s.recordX(ctx, kind, title, summary, err, core.Tally{})
+}
+
+// recordX records an activity with what it counts for the weekly report.
+func (s *Service) recordX(ctx context.Context, kind, title, summary string, err error, x core.Tally) {
 	if s.rec == nil {
 		return
 	}
-	a := core.Activity{At: s.now(), Kind: kind, Title: title, Outcome: core.OutcomeSuccess, Summary: summary}
+	a := core.Activity{At: s.now(), Kind: kind, Title: title, Outcome: core.OutcomeSuccess, Summary: summary, X: x}
 	if err != nil {
 		a.Outcome, a.Summary = core.OutcomeFailed, core.Sentence(err.Error())
 	}

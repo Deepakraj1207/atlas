@@ -218,6 +218,7 @@ type homeItem struct {
 	section nav.Section
 	tab     string
 	comp    string // opens a component's card
+	weekly  bool   // "Weekly report ready": opens the report
 }
 
 // vital is one "Right now" row: StellarHub's VITALS.
@@ -425,8 +426,8 @@ func (h *Home) columns(ctx Context) [3][]homeItem {
 	}
 	cols[2] = append(cols[2], homeItem{key: "health", section: nav.LiveMonitor, tab: "Health"})
 	if h.recent {
-		for i := range recentActs(d) {
-			cols[2] = append(cols[2], homeItem{key: fmt.Sprintf("recent.%d", i), section: nav.Home})
+		for i, a := range recentActs(d) {
+			cols[2] = append(cols[2], homeItem{key: fmt.Sprintf("recent.%d", i), section: nav.Home, weekly: a.Kind == "weekly.report"})
 		}
 	} else {
 		next := upcoming(d.Autopilot.Routines, ctx.Now, 3)
@@ -514,6 +515,8 @@ func (h *Home) Update(msg tea.Msg, ctx Context) (Screen, tea.Cmd) {
 		}
 		it := cur[h.idx[h.col]]
 		switch {
+		case it.weekly:
+			return h, send(OpenWeeklyMsg{}) // the report's sheet, not a module
 		case it.comp != "":
 			h.sheet, h.act = it.comp, 0
 		case it.section != nav.Home:

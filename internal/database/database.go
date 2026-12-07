@@ -154,6 +154,11 @@ var migrations = []string{
 		status      TEXT NOT NULL,
 		result_json TEXT NOT NULL
 	);`,
+
+	// v4: what an activity counts for the weekly report (StellarHub's x).
+	`ALTER TABLE activity ADD COLUMN x_kind TEXT NOT NULL DEFAULT '';
+	ALTER TABLE activity ADD COLUMN x_bytes INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE activity ADD COLUMN x_n INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // SchemaVersion is the version this build migrates to.
@@ -338,9 +343,12 @@ func (d *DB) AddActivity(ctx context.Context, a core.Activity) (int64, error) {
 	if a.At.IsZero() {
 		a.At = time.Now()
 	}
+	if core.InRoutine(ctx) {
+		a.X = core.Tally{} // the Scheduled Tasks log counts it
+	}
 	res, err := d.sql.ExecContext(ctx,
-		`INSERT INTO activity (at, kind, title, outcome, summary, details) VALUES (?, ?, ?, ?, ?, ?)`,
-		fmtTime(a.At), a.Kind, a.Title, string(a.Outcome), a.Summary, a.Details)
+		`INSERT INTO activity (at, kind, title, outcome, summary, details, x_kind, x_bytes, x_n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		fmtTime(a.At), a.Kind, a.Title, string(a.Outcome), a.Summary, a.Details, a.X.K, a.X.B, a.X.N)
 	if err != nil {
 		return 0, fmt.Errorf("record activity: %w", err)
 	}
@@ -362,7 +370,7 @@ func (d *DB) RecentActivity(ctx context.Context, limit int) ([]core.Activity, er
 		limit = 100
 	}
 	rows, err := d.sql.QueryContext(ctx,
-		`SELECT id, at, kind, title, outcome, summary, details FROM activity ORDER BY at DESC, id DESC LIMIT ?`, limit)
+		`SELECT id, at, kind, title, outcome, summary, details, x_kind, x_bytes, x_n FROM activity ORDER BY at DESC, id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("read activity: %w", err)
 	}
@@ -371,7 +379,7 @@ func (d *DB) RecentActivity(ctx context.Context, limit int) ([]core.Activity, er
 	for rows.Next() {
 		var a core.Activity
 		var at, outcome string
-		if err := rows.Scan(&a.ID, &at, &a.Kind, &a.Title, &outcome, &a.Summary, &a.Details); err != nil {
+		if err := rows.Scan(&a.ID, &at, &a.Kind, &a.Title, &outcome, &a.Summary, &a.Details, &a.X.K, &a.X.B, &a.X.N); err != nil {
 			return nil, fmt.Errorf("read activity: %w", err)
 		}
 		a.At = parseTime(at)

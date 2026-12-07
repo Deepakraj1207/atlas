@@ -63,6 +63,7 @@ type Context struct {
 type DataView struct {
 	// Profile is Normal, Gaming or Quiet (Windows).
 	Profile ProfileView
+	Weekly  WeeklyView
 	// Available is false when the database could not be opened.
 	Available bool
 	StoreErr  string

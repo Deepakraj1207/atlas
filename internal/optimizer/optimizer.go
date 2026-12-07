@@ -409,7 +409,11 @@ func (s *Service) Record(ctx context.Context, results []core.StepResult) (string
 	if outcome == core.OutcomeSuccess && done == 0 {
 		outcome = core.OutcomeCancelled
 	}
-	s.recordActivity(ctx, core.Activity{Kind: "optimizer." + action, Title: title, Outcome: outcome, Summary: summary, Details: strings.Join(lines, "\n")})
+	a := core.Activity{Kind: "optimizer." + action, Title: title, Outcome: outcome, Summary: summary, Details: strings.Join(lines, "\n")}
+	if action == core.ActionRepair && done > 0 {
+		a.X = core.Tally{K: "fixed", N: done} // StellarHub: each repair that worked
+	}
+	s.recordActivity(ctx, a)
 	if action == core.ActionRepair {
 		return title + ": " + strings.ToLower(summary[:1]) + summary[1:], nil
 	}

@@ -193,6 +193,7 @@ func activityOf(action, title string, d map[string]any) core.Activity {
 	switch action {
 	case "uninstall":
 		a.Title = title + " uninstalled"
+		a.X = core.Tally{K: "rm", N: 1}
 		a.Summary = ModeName(fmt.Sprint(d["mode"])) + " mode."
 		if ok, _ := d["ok"].(bool); !ok {
 			a.Outcome, a.Summary = core.OutcomePartial, a.Summary+" The uninstaller finished with warnings."

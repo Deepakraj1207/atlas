@@ -79,6 +79,8 @@ type Options struct {
 	// Profiles switches Normal, Gaming and Quiet (Windows only; nil
 	// elsewhere).
 	Profiles core.ProfileService
+	// Weekly reads the weekly reports (nil without saved data).
+	Weekly core.WeeklyService
 	// TermDark is whether the terminal's background is dark, for
 	// Settings › Appearance › Match the terminal (nil: dark).
 	TermDark *bool
@@ -193,7 +195,7 @@ func New(opts Options) Model {
 		mon:      opts.Monitor,
 		stor:     opts.Storage,
 		start:    opts.Startup,
-		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo, prof: opts.Profiles},
+		more:     more{drv: opts.Drivers, bench: opts.Bench, tester: opts.Tester, sched: opts.Schedule, sec: opts.Security, opt: opts.Optimizer, junk: opts.Junk, reg: opts.Registry, details: opts.Details, ap: opts.Autopilot, remover: opts.Remover, updater: opts.Updater, hangar: opts.Hangar, pcinfo: opts.PCInfo, prof: opts.Profiles, wk: opts.Weekly},
 		explain:  opts.Explain,
 		elevated: opts.Elevated,
 		exec:     func(j core.TerminalJob, cb tea.ExecCallback) tea.Cmd { return tea.Exec(j, cb) },
@@ -257,6 +259,7 @@ func New(opts Options) Model {
 	m.openAt()
 	m.status = m.startupStatus()
 	m.initProfiles()
+	m.initWeekly()
 	return m
 }
 
@@ -423,7 +426,7 @@ func (m Model) Init() tea.Cmd {
 	if atlasCheckAtStart {
 		check = func() tea.Msg { return atlasCheckTick{} }
 	}
-	return tea.Batch(m.profileTick(), m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem(), check)
+	return tea.Batch(m.profileTick(), m.weeklyTick(), m.scheduleStatusClear(), loadData(m.inv), loadUpdates(m.upd), loadAnalysis(m.ana), loadDiscovery(m.dsc), loadExtensions(m.ext), loadPlaces(m.stor), loadStartup(m.start), m.readSystem(), check)
 }
 
 // Accessors used by tests.
@@ -637,6 +640,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	if next, cmd, ok := m.updateProfiles(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateWeekly(msg); ok {
 		return next, cmd
 	}
 	switch msg := msg.(type) {
@@ -1089,6 +1095,9 @@ func (m Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.more.pf.open {
 		return m.chooserKey(k)
 	}
+	if m.more.wkSheet != nil {
+		return m.weeklyKey(k)
+	}
 	if m.helpOpen {
 		switch k {
 		case "?", "esc", "q", "enter":
@@ -1340,7 +1349,7 @@ func (m Model) View() string {
 		return t.Warning.Width(max(l.Width, 1)).Render(msg)
 	}
 
-	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen && m.pal == nil && !m.more.pf.open {
+	if fs, ok := m.screens[m.nav.Current()].(screens.FullScreener); ok && m.preview == nil && !m.helpOpen && m.pal == nil && !m.more.pf.open && m.more.wkSheet == nil {
 		if v, ok := fs.FullScreen(l.Width, l.Height); ok {
 			return v
 		}
@@ -1477,6 +1486,8 @@ func (m Model) content() string {
 		body = m.paletteView(w, h)
 	case m.more.pf.open:
 		body = m.chooserView(w)
+	case m.more.wkSheet != nil:
+		body, m.overlayScroll = components.Scroll(m.theme, screens.WeeklySheet(m.theme, w, *m.more.wkSheet), w, h, m.overlayScroll)
 	case m.helpOpen:
 		body, m.overlayScroll = components.Scroll(m.theme, components.Help(m.theme, w, m.helpContext(), m.helpGroups()), w, h, m.overlayScroll)
 	case m.answer != nil:
@@ -1515,6 +1526,13 @@ func (m Model) hints() []components.KeyHint {
 	}
 	if m.more.pf.open {
 		return []components.KeyHint{{Key: "↑/↓", Desc: "choose"}, {Key: "enter", Desc: "switch"}, {Key: "esc", Desc: "close"}}
+	}
+	if r := m.more.wkSheet; r != nil {
+		hs := []components.KeyHint{{Key: "esc", Desc: "close"}, {Key: "d", Desc: "don’t send weekly reports"}}
+		if tip, ok := screens.WeeklyTipOf(*r); ok {
+			hs = append([]components.KeyHint{{Key: "enter", Desc: strings.ToLower(tip.Label[:1]) + tip.Label[1:]}}, hs...)
+		}
+		return hs
 	}
 	if m.helpOpen {
 		return []components.KeyHint{{Key: "esc", Desc: "close help"}, {Key: "↑/↓", Desc: "scroll"}}

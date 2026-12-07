@@ -98,6 +98,7 @@ func prepared(acts []core.RoutineItem) []bool {
 // limit and what happens afterwards. attended: you confirmed this run, so
 // every step runs; otherwise steps that change the PC are prepared.
 func (s *Service) run(ctx context.Context, r core.Routine, acts []core.RoutineItem, manual, attended bool, reason string, progress func(core.RunProgress)) (core.RunEntry, error) {
+	ctx = core.WithRoutine(ctx) // its work counts in the run log, not as activity
 	s.mu.Lock()
 	if s.running[r.ID] {
 		s.mu.Unlock()

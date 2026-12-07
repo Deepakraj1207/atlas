@@ -259,7 +259,7 @@ func TestMigratesVersion1DatabaseForward(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Simulate a Phase 2 database: drop v2+ tables and reset the version.
-	for _, q := range []string{"DROP TABLE analyses", "DROP TABLE updates", "DROP TABLE update_check_sources", "DROP TABLE update_checks", "PRAGMA user_version = 1"} {
+	for _, q := range []string{"ALTER TABLE activity DROP COLUMN x_kind", "ALTER TABLE activity DROP COLUMN x_bytes", "ALTER TABLE activity DROP COLUMN x_n", "DROP TABLE analyses", "DROP TABLE updates", "DROP TABLE update_check_sources", "DROP TABLE update_checks", "PRAGMA user_version = 1"} {
 		if _, err := db.sql.Exec(q); err != nil {
 			t.Fatal(err)
 		}
@@ -354,5 +354,33 @@ func TestRemoveActivity(t *testing.T) {
 	acts, _ := db.RecentActivity(ctx, 10)
 	if len(acts) != 1 || acts[0].ID != keep || acts[0].Title != "Kept" {
 		t.Errorf("activity after removal = %+v", acts)
+	}
+}
+
+func TestActivityTallyAndRoutines(t *testing.T) {
+	db, _ := openTemp(t)
+	ctx := context.Background()
+	if _, err := db.AddActivity(ctx, core.Activity{Kind: "optimizer.cleanup", Title: "Cleanup", Outcome: core.OutcomeSuccess, X: core.Tally{K: "freed", B: 5 << 30}}); err != nil {
+		t.Fatal(err)
+	}
+	// A scheduled task's work is counted from its own log.
+	if _, err := db.AddActivity(core.WithRoutine(ctx), core.Activity{Kind: "drivers.install", Title: "1 driver installed", Outcome: core.OutcomeSuccess, X: core.Tally{K: "drv", N: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	acts, err := db.RecentActivity(ctx, 10)
+	if err != nil || len(acts) != 2 {
+		t.Fatalf("%v %v", acts, err)
+	}
+	for _, a := range acts {
+		switch a.Kind {
+		case "optimizer.cleanup":
+			if a.X != (core.Tally{K: "freed", B: 5 << 30}) {
+				t.Errorf("tally %+v", a.X)
+			}
+		case "drivers.install":
+			if a.X != (core.Tally{}) {
+				t.Errorf("a routine's work kept its tally: %+v", a.X)
+			}
+		}
 	}
 }

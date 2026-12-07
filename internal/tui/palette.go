@@ -101,6 +101,8 @@ func palActions() []palAction {
 		{t: "Switch to light mode", when: not(config.ColorLight), run: mode(config.ColorLight)},
 		{t: "Switch to dark mode", when: not(config.ColorDark), run: mode(config.ColorDark)},
 		{t: "Match the light or dark background of the terminal", when: not(config.ColorSystem), run: mode(config.ColorSystem)},
+		// Weekly report (weekly.js)
+		{t: "Open the last weekly report", when: func(m Model) bool { return m.data.Weekly.Latest != nil }, run: func(m Model) (tea.Model, tea.Cmd) { return m.Update(screens.OpenWeeklyMsg{}) }},
 		// Profiles (profiles.js)
 		{t: "Switch to the Gaming profile", when: profileNot(config.ProfileGaming), run: chooseProfile(config.ProfileGaming)},
 		{t: "Switch to the Quiet profile", when: profileNot(config.ProfileQuiet), run: chooseProfile(config.ProfileQuiet)},

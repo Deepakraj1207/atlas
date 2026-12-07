@@ -200,6 +200,32 @@ type Activity struct {
 	Summary string
 	// Details is technical text for Advanced mode, one item per line.
 	Details string
+	// X is what the entry counts for the weekly report.
+	X Tally
+}
+
+type routineKey struct{}
+
+// WithRoutine marks work done by a scheduled task: what it frees or
+// updates is counted from the Scheduled Tasks log, so its activities
+// carry no tally (StellarHub counts each once).
+func WithRoutine(ctx context.Context) context.Context {
+	return context.WithValue(ctx, routineKey{}, true)
+}
+
+// InRoutine is true for work a scheduled task does.
+func InRoutine(ctx context.Context) bool {
+	v, _ := ctx.Value(routineKey{}).(bool)
+	return v
+}
+
+// Tally is what an activity counts for the weekly report (StellarHub's
+// activity x): K "freed" with B bytes, or "upd", "drv", "rm" or "fixed"
+// with N; empty for the rest.
+type Tally struct {
+	K string
+	B int64
+	N int
 }
 
 // Store persists scans, update checks and activity. Implemented by

@@ -566,7 +566,11 @@ func (s *Service) Install(ctx context.Context, ids []string, progress func(core.
 	case ok == 0:
 		rerr = errors.New("no driver was installed")
 	}
-	s.record(ctx, "drivers.install", title, summary, rerr)
+	var x core.Tally
+	if ok > 0 {
+		x = core.Tally{K: "drv", N: ok}
+	}
+	s.recordX(ctx, "drivers.install", title, summary, rerr, x)
 	return res, err
 }
 
@@ -1203,7 +1207,12 @@ func (s *Service) OpenFolder(path string) error {
 }
 
 func (s *Service) record(ctx context.Context, kind, title, summary string, err error) {
-	a := core.Activity{At: s.now(), Kind: kind, Title: title, Outcome: core.OutcomeSuccess, Summary: summary}
+	s.recordX(ctx, kind, title, summary, err, core.Tally{})
+}
+
+// recordX records an activity with what it counts for the weekly report.
+func (s *Service) recordX(ctx context.Context, kind, title, summary string, err error, x core.Tally) {
+	a := core.Activity{At: s.now(), Kind: kind, Title: title, Outcome: core.OutcomeSuccess, Summary: summary, X: x}
 	if err != nil {
 		a.Outcome = core.OutcomeFailed
 		a.Summary = strings.TrimSpace(summary + " " + err.Error())

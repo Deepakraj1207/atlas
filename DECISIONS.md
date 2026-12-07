@@ -1498,8 +1498,9 @@ Short, dated records of choices that shape the code.
     always-on-top widget", "Change the DNS server", "Scan for threats with Microsoft
     Defender" and hunter mode ("Which program is this window").
   - The palette's icons, spring highlight, sounds and the dock peek.
-  - "Create a restore point", "See … backups" and "Open the last weekly report"
-    come with those features. The three profile switches came with Profiles (D108).
+  - "Create a restore point" and "See … backups" come with that feature. The three
+    profile switches came with Profiles (D108), "Open the last weekly report" with
+    the weekly report (D109).
 
 ## D108. Profiles are StellarHub's Normal, Gaming and Quiet
 
@@ -1551,3 +1552,47 @@ Short, dated records of choices that shape the code.
   picker of "Add another app…" (you type the file name), and the pause of App
   Hangar's and Program Updater's downloads by Calm (they run only when you start
   them).
+
+## D109. The weekly report is StellarHub's
+
+- **Context:** StellarHub 3.0 (`engine/weekly.py`, `ui/js/weekly.js`) writes, once a
+  week, a short summary of what it did and how the PC's health is trending, with one
+  useful tip. It replaces Scheduled Tasks' weekly notification, which ATLAS kept as
+  a switch with nothing behind it.
+- **Decision:** port it (GPL-3.0), engine in `internal/weekly`.
+  - **When:** on the day chosen in Scheduled Tasks › Notifications (Sunday by
+    default), from 18:00 local time, at the first check (every 10 s on the
+    Scheduled Tasks loop, in the background process or in ATLAS) where you used the
+    PC in the last 10 minutes, outside quiet hours, with nothing in full screen and
+    no profile with Calm ATLAS on. A PC that was off catches up for 3 days; after
+    that the week is skipped. One report per ISO week ("2026-W48"); a week never
+    starts before the end of the last one. The first waits 5 days.
+  - **What:** only existing histories. The activity history now stores what an entry
+    counts (StellarHub's `x`; database v4): space freed by Cleanup, Storage Checker's
+    deletions and Duplicates, programs and drivers updated, programs uninstalled,
+    registry entries fixed and repairs that worked. Scheduled Tasks' log adds its runs,
+    space freed and updates; a routine's own work is counted there only, never twice.
+    Then Health over time, Home's counts of programs to update and junk, the restore
+    points and the routines.
+  - **Lines:** "Freed 4.2 GB of space.", "Updated 6 apps and 1 driver.", "Removed 2
+    programs.", "Fixed 3 problems.", "Scheduled tasks ran 5 times.", or "A quiet week:
+    nothing needed your attention."; "Health: steady." or "Health: one thing to look
+    at."
+  - **Tip:** the first that applies, never last week's: Health over time's alert, programs
+    to update, at least 2 GB to clean, no restore point in 30 days, slower startup,
+    no routines. Its button opens the module. A week with nothing to say and only
+    standing advice makes no report.
+  - **Where:** ATLAS's window says "Your week with ATLAS is ready" when a report arrives
+    while it is open; the background process sends a system notification ("4.2 GB
+    freed, 6 apps updated, health steady."). Home › Recently gets "Weekly report
+    ready", which opens the sheet "Your week"; the palette has "Open the last weekly
+    report". In the sheet `Enter` is the tip's button, `d` "Don't send weekly
+    reports", `Esc` closes it.
+  - **Switch:** Settings › General › Weekly report, the same switch as Scheduled Tasks ›
+    Notifications › Weekly report, whose day picker sets the day.
+- **Changed from StellarHub:** restore points are listed by Windows only to
+  administrators; StellarHub reads them in process with WMI, ATLAS asks PowerShell
+  (once a week, administrator mode only). Points ATLAS created count in any mode.
+- **Not reproduced:** the toast's View button (the status line says where the report
+  is), "Undo" after turning reports off (Settings › General turns them on again), the
+  sample week, and dates in other languages.

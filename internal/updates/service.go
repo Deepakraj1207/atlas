@@ -283,6 +283,9 @@ func ApplyActivity(results []core.StepResult, at time.Time) core.Activity {
 		}
 	}
 	a := core.Activity{At: at, Kind: "updates.apply"}
+	if len(done) > 0 {
+		a.X = core.Tally{K: "upd", N: len(done)}
+	}
 	switch {
 	case len(done) > 0 && len(failed)+len(stopped) == 0:
 		a.Title, a.Outcome = "Installed "+inventory.Plural(len(done), "update"), core.OutcomeSuccess

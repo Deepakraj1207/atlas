@@ -841,6 +841,9 @@ func (s *Service) recordFix(ctx context.Context, r core.RegFixResult) {
 	}
 	a := core.Activity{Kind: "optimizer.registry", Title: entries(r.Fixed) + " fixed", Outcome: core.OutcomeSuccess,
 		Summary: "Each one was backed up first (" + r.Folder + ")."}
+	if r.Fixed > 0 {
+		a.X = core.Tally{K: "fixed", N: r.Fixed}
+	}
 	if r.Fixed == 0 {
 		a.Summary = "Nothing was changed."
 	}

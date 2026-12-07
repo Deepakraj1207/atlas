@@ -68,7 +68,7 @@ func (s *Service) Install(ctx context.Context, it core.UpdItem, interactive bool
 		if r.Reboot {
 			sum = strings.TrimSpace(sum + " Restart the PC to finish.")
 		}
-		s.record(core.Activity{Kind: "updater.install", Title: DisplayName(it.Name) + " updated", Outcome: core.OutcomeSuccess, Summary: sum})
+		s.record(core.Activity{Kind: "updater.install", Title: DisplayName(it.Name) + " updated", Outcome: core.OutcomeSuccess, Summary: sum, X: core.Tally{K: "upd", N: 1}})
 	case "fail":
 		msg := r.Msg
 		if r.Info != nil {

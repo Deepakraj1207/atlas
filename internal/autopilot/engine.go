@@ -36,6 +36,9 @@ type Deps struct {
 	// Calm is true while a profile with "Calm ATLAS" is on (Gaming by
 	// default): runs wait as in full screen, and only errors notify.
 	Calm func() bool
+	// OnTick runs on every check while this process runs the routines (the
+	// weekly report).
+	OnTick func(ctx context.Context)
 
 	Junk      core.JunkService
 	Drivers   core.DriverService
@@ -209,6 +212,9 @@ func (s *Service) Engine(ctx context.Context) {
 	for {
 		if s.claim() {
 			s.tick(ctx)
+			if s.d.OnTick != nil {
+				s.d.OnTick(ctx)
+			}
 		}
 		select {
 		case <-ctx.Done():

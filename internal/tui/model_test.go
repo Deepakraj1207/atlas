@@ -130,6 +130,7 @@ func init() {
 	atlasCheckAtStart = false
 	testerTickEvery = 0
 	profileTickEvery = 0
+	weeklyTickEvery = 0
 	streamIdle = 50 * time.Millisecond
 }
 
